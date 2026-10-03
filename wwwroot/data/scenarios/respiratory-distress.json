@@ -1,0 +1,44 @@
+{
+  "id": "respiratory-distress",
+  "title": "Acute Respiratory Distress",
+  "category": "Emergency",
+  "difficulty": "Intermediate",
+  "estimatedDurationMinutes": 10,
+  "source": "Philippine Practice Guidelines for COPD Exacerbation 2021; AHA ACLS 2020",
+  "reviewStatus": "reviewed",
+  "curriculumTags": [
+    "CMO 15 s. 2017: Care of Clients with Oxygenation Problems",
+    "PNLE Area: Physiological Integrity"
+  ],
+  "description": "Evaluate and stabilize a 58-year-old female presenting with tachypnea (RR 28), severe wheezing, and critical room-air hypoxemia (SpO₂ 89%).",
+  "patient": {
+    "id": "patient-001",
+    "fullName": "Maria Santos",
+    "age": 58,
+    "gender": "Female",
+    "bedLocation": "ED Bed 03",
+    "chiefComplaint": "Severe shortness of breath, chest tightness, unable to complete sentences.",
+    "medicalHistory": "COPD (chronic bronchitis), 25 pack-year smoking history, Hypertension.",
+    "vitals": {
+      "bloodPressureSystolic": 150,
+      "bloodPressureDiastolic": 95,
+      "heartRate": 112,
+      "respiratoryRate": 28,
+      "oxygenSaturation": 89,
+      "temperatureCelsius": 37.4,
+      "workOfBreathing": "Intercostal retractions, tripod positioning"
+    }
+  },
+  "objectives": [
+    "Recognize acute hypoxemia (SpO₂ < 90%) and compensatory sinus tachycardia.",
+    "Perform focused pulmonary inspection and auscultation.",
+    "Select high-flow oxygen via Non-Rebreather Mask (10–15 L/min) to target 94–98% SpO₂.",
+    "Reassess vital response within 2 minutes of therapy initiation."
+  ],
+  "availableEquipment": [
+    { "id": "eq-steth", "name": "Stethoscope", "type": "Diagnostic", "description": "Auscultate lung sounds and heart rate." },
+    { "id": "eq-cannula", "name": "Nasal Cannula (2L)", "type": "LowFlowOxygen", "description": "Low-flow delivery (24-28% FiO₂)." },
+    { "id": "eq-nrb", "name": "Non-Rebreather (15L)", "type": "HighFlowOxygen", "description": "High-flow delivery (80-95% FiO₂) with pre-filled reservoir bag." },
+    { "id": "eq-pulseox", "name": "Pulse Oximeter", "type": "Diagnostic", "description": "Continuous SpO₂ and plethysmograph monitoring." }
+  ]
+}

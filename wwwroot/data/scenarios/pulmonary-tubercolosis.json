@@ -1,0 +1,43 @@
+{
+  "id": "pulmonary-tuberculosis",
+  "title": "Pulmonary Tuberculosis (PTB) with Hemoptysis",
+  "category": "ClinicalAssessment",
+  "difficulty": "Intermediate",
+  "estimatedDurationMinutes": 12,
+  "source": "National Tuberculosis Control Program (NTP) Manual of Procedures 6th Ed., DOH Philippines",
+  "reviewStatus": "draft",
+  "curriculumTags": [
+    "CMO 15 s. 2017: Community Health Nursing & Airborne Infection Control",
+    "PNLE Area: Safe & Quality Nursing Care"
+  ],
+  "description": "A 44-year-old construction worker presents with productive cough for 4 weeks, night sweats, significant weight loss, and an episode of blood-tinged sputum.",
+  "patient": {
+    "id": "patient-003",
+    "fullName": "Danilo Cruz",
+    "age": 44,
+    "gender": "Male",
+    "bedLocation": "Isolation Room 02",
+    "chiefComplaint": "Chronic productive cough with 1 tablespoon of bright red blood this morning.",
+    "medicalHistory": "Heavy smoker; living in an informal settlement with 6 family members in a single room.",
+    "vitals": {
+      "bloodPressureSystolic": 110,
+      "bloodPressureDiastolic": 70,
+      "heartRate": 92,
+      "respiratoryRate": 22,
+      "oxygenSaturation": 93,
+      "temperatureCelsius": 38.2,
+      "workOfBreathing": "Apical crackles, cachectic appearance"
+    }
+  },
+  "objectives": [
+    "Implement immediate Airborne Precautions (N95 respirator and negative-pressure placement).",
+    "Perform chest auscultation focusing on apical lung segments.",
+    "Collect early-morning sputum specimen for GeneXpert MTB/RIF assay.",
+    "Provide patient and family health education on the DOH DOTS regimen and contact tracing."
+  ],
+  "availableEquipment": [
+    { "id": "eq-n95", "name": "N95 Particulate Respirator", "type": "PersonalProtective", "description": "Mandatory PPE before room entry." },
+    { "id": "eq-sputumcup", "name": "Sputum Collection Cup", "type": "Diagnostic", "description": "Sterile specimen container for GeneXpert." },
+    { "id": "eq-steth", "name": "Stethoscope", "type": "Diagnostic", "description": "Auscultate apical crepitations." }
+  ]
+}

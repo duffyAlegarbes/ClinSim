@@ -1,0 +1,43 @@
+{
+  "id": "dengue-warning-signs",
+  "title": "Dengue with Warning Signs",
+  "category": "Emergency",
+  "difficulty": "Advanced",
+  "estimatedDurationMinutes": 15,
+  "source": "DOH Clinical Practice Guidelines for Dengue in Children and Adults (Administrative Order 2012-0006)",
+  "reviewStatus": "reviewed",
+  "curriculumTags": [
+    "CMO 15 s. 2017: Care of Clients with Infectious and Communicable Diseases",
+    "PNLE Area: Fluid & Electrolyte Imbalance"
+  ],
+  "description": "A 21-year-old student presents on Day 4 of fever with defervescence, severe persistent abdominal pain, mucosal bleeding, and rising hematocrit.",
+  "patient": {
+    "id": "patient-002",
+    "fullName": "Joshua Ramos",
+    "age": 21,
+    "gender": "Male",
+    "bedLocation": "ED Bed 07",
+    "chiefComplaint": "Persistent epigastric pain, spontaneous epistaxis (nosebleed), dizziness when standing.",
+    "medicalHistory": "Prior Dengue infection 3 years ago; no chronic comorbidities.",
+    "vitals": {
+      "bloodPressureSystolic": 95,
+      "bloodPressureDiastolic": 75,
+      "heartRate": 118,
+      "respiratoryRate": 24,
+      "oxygenSaturation": 96,
+      "temperatureCelsius": 37.1,
+      "workOfBreathing": "Narrow pulse pressure (20 mmHg), cold clammy extremities"
+    }
+  },
+  "objectives": [
+    "Identify Dengue Warning Signs during the critical phase of defervescence.",
+    "Calculate narrowed pulse pressure (≤ 20 mmHg) indicating impending Dengue Shock.",
+    "Order STAT complete blood count (Hematocrit and Platelet count) and Dengue NS1/IgM.",
+    "Initiate isotonic crystalloid infusion (0.9% NaCl or Plasmalyte) at 5–7 mL/kg/hour."
+  ],
+  "availableEquipment": [
+    { "id": "eq-bp", "name": "Sphygmomanometer", "type": "Diagnostic", "description": "Assess pulse pressure." },
+    { "id": "eq-ivset", "name": "IV Infusion Set", "type": "NursingSkills", "description": "Large bore cannula (18G) with IV crystalloids." },
+    { "id": "eq-tourniquet", "name": "Tourniquet", "type": "Diagnostic", "description": "Assess capillary fragility." }
+  ]
+}
