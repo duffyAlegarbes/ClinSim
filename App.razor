@@ -1,0 +1,15 @@
+﻿<Router AppAssembly="@typeof(App).Assembly">
+    <Found Context="routeData">
+        <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
+        <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+    </Found>
+    <NotFound>
+        <LayoutView Layout="@typeof(MainLayout)">
+            <div class="p-6 text-center space-y-4">
+                <h1 class="text-2xl font-bold text-clinical-danger font-mono">404 — Not Found</h1>
+                <p class="text-slate-400 text-sm">The requested page does not exist.</p>
+                <a href="" class="inline-block px-4 py-2 bg-clinical-primary text-black font-semibold rounded-lg text-sm">Return to Dashboard</a>
+            </div>
+        </LayoutView>
+    </NotFound>
+</Router>

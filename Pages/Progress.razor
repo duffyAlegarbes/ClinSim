@@ -1,0 +1,46 @@
+@page "/progress"
+@inject NavigationManager Nav
+
+<div class="max-w-5xl mx-auto space-y-6">
+    <div>
+        <h1 class="text-2xl font-bold text-slate-100">My Progress & Competencies</h1>
+        <p class="text-sm text-slate-400">Educational milestone tracking across clinical domains</p>
+    </div>
+
+    <!-- Domain Progress Bars -->
+    <div class="bg-clinical-surface border border-clinical-border rounded-xl p-6 space-y-4">
+        <h2 class="text-sm font-mono uppercase text-slate-400">Clinical Competency Mastery</h2>
+        
+        <div class="space-y-3">
+            <div>
+                <div class="flex justify-between text-xs font-mono mb-1">
+                    <span class="text-slate-300">Emergency Care</span>
+                    <span class="text-clinical-primary">75%</span>
+                </div>
+                <div class="w-full bg-clinical-elevated h-2 rounded-full overflow-hidden">
+                    <div class="bg-clinical-primary h-full w-3/4"></div>
+                </div>
+            </div>
+
+            <div>
+                <div class="flex justify-between text-xs font-mono mb-1">
+                    <span class="text-slate-300">Clinical Assessment</span>
+                    <span class="text-clinical-success">90%</span>
+                </div>
+                <div class="w-full bg-clinical-elevated h-2 rounded-full overflow-hidden">
+                    <div class="bg-clinical-success h-full w-[90%]"></div>
+                </div>
+            </div>
+
+            <div>
+                <div class="flex justify-between text-xs font-mono mb-1">
+                    <span class="text-slate-300">Nursing Skills & Asepsis</span>
+                    <span class="text-clinical-warning">60%</span>
+                </div>
+                <div class="w-full bg-clinical-elevated h-2 rounded-full overflow-hidden">
+                    <div class="bg-clinical-warning h-full w-[60%]"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

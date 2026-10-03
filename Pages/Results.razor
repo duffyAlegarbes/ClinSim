@@ -1,0 +1,54 @@
+@page "/results"
+@inject NavigationManager Nav
+
+<div class="max-w-4xl mx-auto space-y-6">
+    <div class="bg-clinical-surface border border-clinical-border rounded-xl p-6 text-center space-y-2">
+        <span class="text-xs font-mono uppercase text-clinical-success">Simulation Complete</span>
+        <h1 class="text-3xl font-bold text-slate-100">Performance Debrief</h1>
+        <p class="text-xs text-slate-400">Simulation Performance Score (Educational Evaluation Only)</p>
+        <div class="text-5xl font-extrabold font-mono text-clinical-primary pt-3">87 / 100</div>
+    </div>
+
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
+        <div class="bg-clinical-surface border border-clinical-border rounded-xl p-4">
+            <span class="text-xs text-slate-400 font-mono">Correct Actions</span>
+            <p class="text-2xl font-bold font-mono text-clinical-success mt-1">4</p>
+        </div>
+        <div class="bg-clinical-surface border border-clinical-border rounded-xl p-4">
+            <span class="text-xs text-slate-400 font-mono">Incorrect Actions</span>
+            <p class="text-2xl font-bold font-mono text-clinical-warning mt-1">1</p>
+        </div>
+        <div class="bg-clinical-surface border border-clinical-border rounded-xl p-4">
+            <span class="text-xs text-slate-400 font-mono">Safety Mistakes</span>
+            <p class="text-2xl font-bold font-mono text-clinical-success mt-1">0</p>
+        </div>
+        <div class="bg-clinical-surface border border-clinical-border rounded-xl p-4">
+            <span class="text-xs text-slate-400 font-mono">Time Elapsed</span>
+            <p class="text-2xl font-bold font-mono text-slate-100 mt-1">03:45</p>
+        </div>
+    </div>
+
+    <!-- Clinical Feedback -->
+    <div class="bg-clinical-surface border border-clinical-border rounded-xl p-6 space-y-4">
+        <h2 class="text-sm font-mono uppercase text-slate-400">Clinical Feedback</h2>
+        <div class="space-y-3 text-sm">
+            <div class="p-3 bg-clinical-elevated rounded-lg border-l-4 border-clinical-success">
+                <strong class="text-clinical-success block">Strengths:</strong>
+                <p class="text-slate-300 text-xs mt-1">Accurately inspected patient breathing dynamics and identified SpO₂ of 89% as acute hypoxemia requiring immediate intervention.</p>
+            </div>
+            <div class="p-3 bg-clinical-elevated rounded-lg border-l-4 border-clinical-warning">
+                <strong class="text-clinical-warning block">Remediation:</strong>
+                <p class="text-slate-300 text-xs mt-1">Ensure high-flow reservoir bag is fully pre-inflated before placing mask onto patient face.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="flex justify-end gap-3">
+        <button @onclick="@(() => Nav.NavigateTo("progress"))" class="px-4 py-2 border border-clinical-border rounded-lg text-slate-300 text-sm hover:bg-clinical-elevated">
+            View My Progress
+        </button>
+        <button @onclick="@(() => Nav.NavigateTo("scenarios"))" class="bg-clinical-primary text-black font-semibold px-4 py-2 rounded-lg hover:opacity-90">
+            Return to Scenarios
+        </button>
+    </div>
+</div>
