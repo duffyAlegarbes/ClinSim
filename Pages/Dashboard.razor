@@ -1,0 +1,57 @@
+@page "/"
+@page "/dashboard"
+@inject NavigationManager Nav
+
+<div class="max-w-6xl mx-auto space-y-6">
+    <!-- Welcome Header -->
+    <div class="bg-clinical-surface border border-clinical-border rounded-xl p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-100">Welcome to ClinSim</h1>
+            <p class="text-sm text-slate-400 mt-1">Interactive First-Person Clinical Simulation Environment</p>
+        </div>
+        <button @onclick="@(() => Nav.NavigateTo("scenarios"))" class="bg-clinical-primary text-black font-semibold px-4 py-2 rounded-lg hover:opacity-90 transition">
+            Browse All Scenarios
+        </button>
+    </div>
+
+    <!-- Continue Simulation Card -->
+    <div class="bg-gradient-to-r from-clinical-surface to-clinical-elevated border border-clinical-border rounded-xl p-6">
+        <div class="flex items-center justify-between mb-4">
+            <span class="text-xs font-mono px-2.5 py-1 bg-clinical-warning/20 text-clinical-warning border border-clinical-warning/30 rounded">
+                Active Scenario In Progress
+            </span>
+            <span class="text-xs text-slate-400 font-mono">ED Bed 03</span>
+        </div>
+        <h2 class="text-xl font-bold text-slate-100">Respiratory Distress — Maria Santos (58)</h2>
+        <p class="text-slate-400 text-sm mt-1 max-w-2xl">
+            Shortness of breath, tachypneic (RR 28), SpO₂ 89%. Practice rapid recognition and targeted oxygen delivery.
+        </p>
+        <div class="mt-4 flex gap-3">
+            <button @onclick="@(() => Nav.NavigateTo("briefing"))" class="bg-clinical-primary text-black text-sm font-semibold px-4 py-2 rounded-lg hover:opacity-90 transition">
+                View Briefing & Begin
+            </button>
+            <button @onclick="@(() => Nav.NavigateTo("simulation"))" class="bg-clinical-elevated border border-clinical-border text-slate-200 text-sm font-semibold px-4 py-2 rounded-lg hover:border-clinical-primary transition">
+                Enter Direct HUD
+            </button>
+        </div>
+    </div>
+
+    <!-- Quick Stats Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-clinical-surface border border-clinical-border rounded-xl p-4">
+            <span class="text-xs text-slate-400 font-mono uppercase">Completed Simulations</span>
+            <p class="text-2xl font-bold font-mono text-clinical-primary mt-2">4</p>
+            <span class="text-xs text-clinical-success mt-1 block">100% adherence on safety checks</span>
+        </div>
+        <div class="bg-clinical-surface border border-clinical-border rounded-xl p-4">
+            <span class="text-xs text-slate-400 font-mono uppercase">Average Score</span>
+            <p class="text-2xl font-bold font-mono text-slate-100 mt-2">87.5%</p>
+            <span class="text-xs text-slate-400 mt-1 block">Benchmark: 80% passing</span>
+        </div>
+        <div class="bg-clinical-surface border border-clinical-border rounded-xl p-4">
+            <span class="text-xs text-slate-400 font-mono uppercase">Mastery Focus</span>
+            <p class="text-2xl font-bold font-mono text-clinical-warning mt-2">Emergency</p>
+            <span class="text-xs text-slate-400 mt-1 block">Oxygen therapy titrations</span>
+        </div>
+    </div>
+</div>
