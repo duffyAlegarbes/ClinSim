@@ -1,0 +1,52 @@
+@page "/briefing"
+@inject NavigationManager Nav
+
+<div class="max-w-4xl mx-auto space-y-6">
+    <div class="flex items-center justify-between">
+        <div>
+            <span class="text-xs font-mono text-clinical-primary uppercase">Scenario Briefing</span>
+            <h1 class="text-2xl font-bold text-slate-100">Respiratory Distress</h1>
+        </div>
+        <button @onclick="@(() => Nav.NavigateTo("scenarios"))" class="text-xs text-slate-400 hover:text-slate-200">
+            &larr; Back to Library
+        </button>
+    </div>
+
+    <!-- Patient Overview -->
+    <div class="bg-clinical-surface border border-clinical-border rounded-xl p-6">
+        <h2 class="text-sm font-mono uppercase text-slate-400 mb-4">Patient Profile</h2>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm font-mono">
+            <div><span class="text-slate-500 block text-xs">Name:</span> <strong class="text-slate-200">Maria Santos</strong></div>
+            <div><span class="text-slate-500 block text-xs">Age:</span> <strong class="text-slate-200">58 Years</strong></div>
+            <div><span class="text-slate-500 block text-xs">Location:</span> <strong class="text-slate-200">ED Bed 03</strong></div>
+            <div><span class="text-slate-500 block text-xs">Initial SpO₂:</span> <strong class="text-clinical-danger">89% (Room Air)</strong></div>
+        </div>
+        <div class="mt-4 pt-4 border-t border-clinical-border">
+            <span class="text-slate-500 block text-xs font-mono">Chief Complaint:</span>
+            <p class="text-slate-300 text-sm mt-1">
+                "I can't catch my breath... chest feels tight." The patient is in an orthopneic position with visible sternocleidomastoid retractions.
+            </p>
+        </div>
+    </div>
+
+    <!-- Objectives -->
+    <div class="bg-clinical-surface border border-clinical-border rounded-xl p-6">
+        <h2 class="text-sm font-mono uppercase text-slate-400 mb-4">Learning Objectives</h2>
+        <ul class="space-y-2 text-sm text-slate-300 list-disc list-inside">
+            <li>Assess respiratory mechanics and abnormal vital signs.</li>
+            <li>Recognize hypoxemia below target clinical thresholds.</li>
+            <li>Select and administer high-flow oxygen via Non-Rebreather Mask (10–15 L/min).</li>
+            <li>Reassess oxygen saturation and auscultate breath sounds.</li>
+        </ul>
+    </div>
+
+    <!-- Start Action -->
+    <div class="flex justify-end gap-3">
+        <button @onclick="@(() => Nav.NavigateTo("scenarios"))" class="px-4 py-2 border border-clinical-border rounded-lg text-slate-300 text-sm hover:bg-clinical-elevated">
+            Cancel
+        </button>
+        <button @onclick="@(() => Nav.NavigateTo("simulation"))" class="bg-clinical-primary text-black font-semibold px-6 py-2 rounded-lg hover:opacity-90 transition">
+            Start Simulation &rarr;
+        </button>
+    </div>
+</div>

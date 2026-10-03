@@ -1,0 +1,71 @@
+@page "/scenarios"
+@inject NavigationManager Nav
+
+<div class="max-w-6xl mx-auto space-y-6">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-100">Scenario Library</h1>
+            <p class="text-sm text-slate-400">Select a clinical case to review briefing and begin simulation</p>
+        </div>
+        <!-- Search Bar -->
+        <input @bind="searchQuery" @bind:event="oninput" placeholder="Search scenarios..." 
+               class="bg-clinical-surface border border-clinical-border rounded-lg px-4 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-clinical-primary w-full md:w-64" />
+    </div>
+
+    <!-- Category Filters -->
+    <div class="flex flex-wrap gap-2">
+        @foreach (var category in Categories)
+        {
+            <button @onclick="() => selectedCategory = category" 
+                    class="px-3 py-1.5 text-xs rounded-full border transition @(selectedCategory == category ? "bg-clinical-primary text-black border-clinical-primary font-semibold" : "bg-clinical-surface text-slate-300 border-clinical-border hover:border-slate-400")">
+                @category
+            </button>
+        }
+    </div>
+
+    <!-- Scenario Cards Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        @foreach (var scenario in FilteredScenarios)
+        {
+            <div class="bg-clinical-surface border border-clinical-border rounded-xl p-5 flex flex-col justify-between hover:border-clinical-primary transition">
+                <div>
+                    <div class="flex items-center justify-between text-xs font-mono mb-2">
+                        <span class="text-clinical-primary uppercase">@scenario.Category</span>
+                        <span class="text-slate-400">@scenario.Duration</span>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-100">@scenario.Title</h3>
+                    <p class="text-xs text-slate-400 mt-1">@scenario.Description</p>
+                </div>
+                <div class="mt-6 pt-4 border-t border-clinical-border flex items-center justify-between">
+                    <span class="text-xs font-mono text-clinical-warning">@scenario.Difficulty</span>
+                    <button @onclick="@(() => Nav.NavigateTo("briefing"))" class="bg-clinical-elevated hover:bg-clinical-primary hover:text-black border border-clinical-border text-xs px-3 py-1.5 rounded transition">
+                        Briefing
+                    </button>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private string searchQuery = "";
+    private string selectedCategory = "All";
+
+    private record ScenarioItem(string Title, string Category, string Difficulty, string Duration, string Description);
+
+    private List<string> Categories = new() { "All", "Emergency", "Clinical Assessment", "Nursing Skills" };
+
+    private List<ScenarioItem> AllScenarios = new()
+    {
+        new("Respiratory Distress", "Emergency", "Intermediate", "10 min", "Manage acute shortness of breath and desaturation in an ED patient."),
+        new("Vital Signs Assessment", "Clinical Assessment", "Beginner", "5 min", "Accurately measure and record BP, HR, RR, and oxygen saturation."),
+        new("Oxygen Administration", "Nursing Skills", "Beginner", "8 min", "Select and titrate appropriate nasal cannula and non-rebreather setups."),
+        new("Hypoglycemia Protocol", "Emergency", "Intermediate", "12 min", "Assess altered mental state, confirm BGL, and administer oral/IV glucose."),
+        new("Wound Dressing & Asepsis", "Nursing Skills", "Beginner", "15 min", "Demonstrate aseptic non-touch technique on an abdominal surgical incision.")
+    };
+
+    private IEnumerable<ScenarioItem> FilteredScenarios =>
+        AllScenarios.Where(s => 
+            (selectedCategory == "All" || s.Category == selectedCategory) &&
+            (string.IsNullOrWhiteSpace(searchQuery) || s.Title.Contains(searchQuery, StringComparison.OrdinalIgnoreCase) || s.Description.Contains(searchQuery, StringComparison.OrdinalIgnoreCase)));
+}

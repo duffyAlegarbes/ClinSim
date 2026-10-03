@@ -1,0 +1,121 @@
+@page "/simulation"
+@inject NavigationManager Nav
+
+<div class="max-w-6xl mx-auto space-y-4">
+    <!-- Top HUD Bar: Monitor Telemetry -->
+    <div class="bg-clinical-surface border border-clinical-border rounded-xl p-3 flex flex-wrap items-center justify-between gap-4 font-mono text-sm">
+        <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-clinical-danger animate-pulse"></span>
+            <span class="font-bold text-slate-200">Maria Santos (58)</span>
+            <span class="text-slate-500 text-xs">| Shortness of Breath</span>
+        </div>
+        <div class="flex items-center gap-6">
+            <div><span class="text-slate-500 text-xs block">BP</span> <span class="text-clinical-warning font-bold">150/95</span></div>
+            <div><span class="text-slate-500 text-xs block">HR</span> <span class="text-clinical-warning font-bold">112 bpm</span></div>
+            <div><span class="text-slate-500 text-xs block">RR</span> <span class="text-clinical-danger font-bold">28 /min</span></div>
+            <div><span class="text-slate-500 text-xs block">SpO₂</span> <span class="@(oxygenApplied ? "text-clinical-success" : "text-clinical-danger") font-bold">@(oxygenApplied ? "96%" : "89%")</span></div>
+        </div>
+        <div>
+            <button @onclick="@(() => Nav.NavigateTo("results"))" class="bg-clinical-elevated border border-clinical-border hover:border-clinical-primary text-xs px-3 py-1.5 rounded transition">
+                End & Debrief
+            </button>
+        </div>
+    </div>
+
+    <!-- Active Objective Banner -->
+    <div class="bg-clinical-elevated border-l-4 border-clinical-primary p-3 rounded-r-lg flex items-center justify-between text-sm">
+        <div>
+            <span class="text-clinical-primary font-mono text-xs uppercase font-bold">Current Step:</span>
+            <span class="text-slate-200 ml-2">@currentObjective</span>
+        </div>
+        <span class="text-xs font-mono text-slate-400">Step @stepIndex of 3</span>
+    </div>
+
+    <!-- First-Person 2.5D Viewport -->
+    <div class="relative bg-gradient-to-b from-[#0F1622] to-clinical-surface border border-clinical-border rounded-2xl h-96 flex flex-col justify-between p-6 overflow-hidden">
+        
+        <!-- Room Environment / Patient in Midground -->
+        <div class="flex items-center justify-center h-full">
+            <div class="text-center space-y-3 cursor-pointer group" @onclick="InteractWithPatient">
+                <div class="w-32 h-32 mx-auto rounded-full bg-clinical-elevated border-2 @(patientInspected ? "border-clinical-success" : "border-clinical-primary animate-pulse") flex items-center justify-center group-hover:scale-105 transition">
+                    <span class="text-4xl">🧑‍🦱</span>
+                </div>
+                <div class="bg-black/60 backdrop-blur px-3 py-1 rounded-full text-xs font-mono text-slate-300 border border-clinical-border inline-block">
+                    @(patientInspected ? "Patient Assessed (Wheezing)" : "Click to Inspect Patient")
+                </div>
+            </div>
+        </div>
+
+        <!-- First-Person Virtual Hands HUD -->
+        <div class="flex justify-between items-end px-8 select-none pointer-events-none">
+            <div class="bg-clinical-elevated/80 border border-clinical-border rounded-t-xl px-6 py-4 font-mono text-xs text-center backdrop-blur">
+                <div class="text-3xl mb-1">✋</div>
+                <span class="text-slate-400 block">LEFT HAND</span>
+                <span class="text-clinical-primary font-semibold">@leftHandItem</span>
+            </div>
+
+            <div class="bg-clinical-elevated/80 border border-clinical-border rounded-t-xl px-6 py-4 font-mono text-xs text-center backdrop-blur">
+                <div class="text-3xl mb-1">🤚</div>
+                <span class="text-slate-400 block">RIGHT HAND</span>
+                <span class="text-clinical-primary font-semibold">@rightHandItem</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Equipment Tray -->
+    <div class="bg-clinical-surface border border-clinical-border rounded-xl p-4">
+        <span class="text-xs font-mono text-slate-400 uppercase block mb-3">Bedside Equipment Tray</span>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <button @onclick="@(() => PickEquipment("Stethoscope"))" class="p-3 bg-clinical-elevated border border-clinical-border hover:border-clinical-primary rounded-lg text-left transition">
+                <span class="text-xs font-mono text-clinical-primary block">Diagnostic</span>
+                <span class="text-sm font-semibold text-slate-200">Stethoscope</span>
+            </button>
+            <button @onclick="@(() => PickEquipment("Nasal Cannula"))" class="p-3 bg-clinical-elevated border border-clinical-border hover:border-clinical-primary rounded-lg text-left transition">
+                <span class="text-xs font-mono text-clinical-warning block">Low Flow</span>
+                <span class="text-sm font-semibold text-slate-200">Nasal Cannula</span>
+            </button>
+            <button @onclick="@(() => PickEquipment("Non-Rebreather"))" class="p-3 bg-clinical-elevated border border-clinical-border hover:border-clinical-primary rounded-lg text-left transition">
+                <span class="text-xs font-mono text-clinical-success block">High Flow</span>
+                <span class="text-sm font-semibold text-slate-200">Non-Rebreather (15L)</span>
+            </button>
+            <button @onclick="ApplyOxygen" disabled="@(!canApplyOxygen)" class="p-3 bg-clinical-elevated border border-clinical-border @(canApplyOxygen ? "hover:border-clinical-success text-slate-200" : "opacity-40 cursor-not-allowed text-slate-500") rounded-lg text-left transition">
+                <span class="text-xs font-mono text-clinical-success block">Action</span>
+                <span class="text-sm font-semibold">Apply to Patient</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string leftHandItem = "Ready / Empty";
+    private string rightHandItem = "Ready / Empty";
+    private string currentObjective = "Inspect patient & check work of breathing.";
+    private int stepIndex = 1;
+    private bool patientInspected = false;
+    private bool oxygenApplied = false;
+    private bool canApplyOxygen => rightHandItem.Contains("Non-Rebreather") && !oxygenApplied;
+
+    private void InteractWithPatient()
+    {
+        patientInspected = true;
+        leftHandItem = "Stethoscope";
+        currentObjective = "Select Non-Rebreather mask from tray to treat severe hypoxemia.";
+        stepIndex = 2;
+    }
+
+    private void PickEquipment(string item)
+    {
+        rightHandItem = item;
+        if (item == "Non-Rebreather" && patientInspected)
+        {
+            currentObjective = "Apply Non-Rebreather mask with 15 L/min O₂ flow.";
+        }
+    }
+
+    private void ApplyOxygen()
+    {
+        oxygenApplied = true;
+        currentObjective = "SpO₂ recovering to 96%. Scenario complete! Proceed to Debrief.";
+        stepIndex = 3;
+    }
+}
