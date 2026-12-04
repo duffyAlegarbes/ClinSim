@@ -13,4 +13,6 @@ builder.Services.AddScoped<ScenarioProvider>();
 
 builder.Services.AddScoped<AnatomyCatalogService>();
 
+builder.Services.AddScoped<PhysiologyEngine>();
+
 await builder.Build().RunAsync();
