@@ -1,9 +1,9 @@
 @inject IJSRuntime JS
 
-<div class="relative w-full h-16 bg-black/60 rounded-lg border border-clinical-border overflow-hidden px-2 py-1 flex flex-col justify-between">
+<div class="relative w-full h-16 bg-slate-50/80 rounded-xl overflow-hidden px-3 py-1 flex flex-col justify-between">
     <div class="flex justify-between items-center text-[10px] font-mono z-10 select-none">
-        <span class="font-bold" style="color: @Color">@Label</span>
-        <span class="text-slate-300 font-bold">@ValueDisplay</span>
+        <span class="font-bold tracking-wider" style="color: @Color">@Label</span>
+        <span class="text-slate-600 font-bold">@ValueDisplay</span>
     </div>
     <canvas @ref="canvasRef" class="absolute inset-0 w-full h-full"></canvas>
 </div>
