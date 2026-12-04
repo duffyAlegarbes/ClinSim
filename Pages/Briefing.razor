@@ -1,52 +1,115 @@
 @page "/briefing"
+@page "/briefing/{id}"
+@inject ScenarioProvider Provider
 @inject NavigationManager Nav
 
-<div class="max-w-4xl mx-auto space-y-6">
-    <div class="flex items-center justify-between">
-        <div>
-            <span class="text-xs font-mono text-clinical-primary uppercase">Scenario Briefing</span>
-            <h1 class="text-2xl font-bold text-slate-100">Respiratory Distress</h1>
+<div class="max-w-4xl mx-auto space-y-6 pb-16">
+    @if (scenario == null)
+    {
+        <div class="py-20 text-center font-mono text-slate-400 animate-pulse">
+            Loading scenario briefing...
         </div>
-        <button @onclick="@(() => Nav.NavigateTo("scenarios"))" class="text-xs text-slate-400 hover:text-slate-200">
-            &larr; Back to Library
-        </button>
-    </div>
+    }
+    else
+    {
+        <!-- Header -->
+        <div class="flex items-center justify-between border-b border-studio-border pb-4">
+            <div>
+                <div class="flex items-center gap-2 font-mono text-xs text-studio-blue font-bold uppercase">
+                    <span>Clinical Briefing</span>
+                    <span>•</span>
+                    <span>@scenario.Category</span>
+                </div>
+                <h1 class="text-3xl font-extrabold text-slate-900 mt-1">@scenario.Title</h1>
+            </div>
 
-    <!-- Patient Overview -->
-    <div class="bg-clinical-surface border border-clinical-border rounded-xl p-6">
-        <h2 class="text-sm font-mono uppercase text-slate-400 mb-4">Patient Profile</h2>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm font-mono">
-            <div><span class="text-slate-500 block text-xs">Name:</span> <strong class="text-slate-200">Maria Santos</strong></div>
-            <div><span class="text-slate-500 block text-xs">Age:</span> <strong class="text-slate-200">58 Years</strong></div>
-            <div><span class="text-slate-500 block text-xs">Location:</span> <strong class="text-slate-200">ED Bed 03</strong></div>
-            <div><span class="text-slate-500 block text-xs">Initial SpO₂:</span> <strong class="text-clinical-danger">89% (Room Air)</strong></div>
+            <button @onclick="@(() => Nav.NavigateTo("scenarios"))" class="text-xs text-slate-500 hover:text-slate-900 font-semibold">
+                &larr; Back to Case Library
+            </button>
         </div>
-        <div class="mt-4 pt-4 border-t border-clinical-border">
-            <span class="text-slate-500 block text-xs font-mono">Chief Complaint:</span>
-            <p class="text-slate-300 text-sm mt-1">
-                "I can't catch my breath... chest feels tight." The patient is in an orthopneic position with visible sternocleidomastoid retractions.
-            </p>
+
+        <!-- Faculty Audit & Evidence Citation Box (§9 Guardrails) -->
+        <div class="bg-blue-50/70 border border-blue-100 rounded-2xl p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-xs">
+            <div>
+                <span class="font-bold text-studio-blue block">Clinical Source / Guideline Citation:</span>
+                <span class="text-slate-600">@scenario.Source</span>
+            </div>
+            <span class="px-3 py-1 rounded-full text-[11px] font-mono font-bold @(scenario.ReviewStatus == "reviewed" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800")">
+                Status: @scenario.ReviewStatus.ToUpperInvariant()
+            </span>
         </div>
-    </div>
 
-    <!-- Objectives -->
-    <div class="bg-clinical-surface border border-clinical-border rounded-xl p-6">
-        <h2 class="text-sm font-mono uppercase text-slate-400 mb-4">Learning Objectives</h2>
-        <ul class="space-y-2 text-sm text-slate-300 list-disc list-inside">
-            <li>Assess respiratory mechanics and abnormal vital signs.</li>
-            <li>Recognize hypoxemia below target clinical thresholds.</li>
-            <li>Select and administer high-flow oxygen via Non-Rebreather Mask (10–15 L/min).</li>
-            <li>Reassess oxygen saturation and auscultate breath sounds.</li>
-        </ul>
-    </div>
+        <!-- Patient Profile Card (Archealth Styling) -->
+        <div class="bg-white border border-studio-border rounded-[28px] p-6 shadow-soft space-y-4">
+            <span class="text-xs font-semibold text-slate-600 block">
+                <span class="text-studio-blue font-bold mr-1">•</span> Patient Demographics & Location
+            </span>
 
-    <!-- Start Action -->
-    <div class="flex justify-end gap-3">
-        <button @onclick="@(() => Nav.NavigateTo("scenarios"))" class="px-4 py-2 border border-clinical-border rounded-lg text-slate-300 text-sm hover:bg-clinical-elevated">
-            Cancel
-        </button>
-        <button @onclick="@(() => Nav.NavigateTo("simulation"))" class="bg-clinical-primary text-black font-semibold px-6 py-2 rounded-lg hover:opacity-90 transition">
-            Start Simulation &rarr;
-        </button>
-    </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 font-mono text-xs">
+                <div class="bg-slate-50 p-3 rounded-2xl">
+                    <span class="text-slate-400 block text-[10px]">Patient Name</span>
+                    <strong class="text-slate-900 text-sm">@scenario.Patient.FullName</strong>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-2xl">
+                    <span class="text-slate-400 block text-[10px]">Age / Gender</span>
+                    <strong class="text-slate-900 text-sm">@scenario.Patient.Age / @scenario.Patient.Gender</strong>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-2xl">
+                    <span class="text-slate-400 block text-[10px]">Hospital Bed</span>
+                    <strong class="text-studio-blue text-sm">@scenario.Patient.BedLocation</strong>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-2xl">
+                    <span class="text-slate-400 block text-[10px]">Baseline SpO₂</span>
+                    <strong class="text-rose-600 text-sm">@scenario.Patient.Vitals.OxygenSaturation% (Room Air)</strong>
+                </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 space-y-2 text-xs">
+                <div>
+                    <span class="font-bold text-slate-700 block">Chief Complaint:</span>
+                    <p class="text-slate-600 italic mt-0.5">"@scenario.Patient.ChiefComplaint"</p>
+                </div>
+                <div>
+                    <span class="font-bold text-slate-700 block">Medical History:</span>
+                    <p class="text-slate-600 mt-0.5">@scenario.Patient.MedicalHistory</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Learning Objectives -->
+        <div class="bg-white border border-studio-border rounded-[28px] p-6 shadow-soft space-y-3">
+            <span class="text-xs font-semibold text-slate-600 block">
+                <span class="text-studio-blue font-bold mr-1">•</span> Formative Learning Objectives
+            </span>
+            <ul class="space-y-2 text-xs text-slate-600">
+                @foreach (var obj in scenario.Objectives)
+                {
+                    <li class="flex items-start gap-2.5">
+                        <span class="text-studio-blue font-bold mt-0.5">✓</span>
+                        <span>@obj</span>
+                    </li>
+                }
+            </ul>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex items-center justify-end gap-3 pt-2">
+            <button @onclick="@(() => Nav.NavigateTo("scenarios"))" class="px-5 py-2.5 border border-studio-border rounded-full text-xs font-bold text-slate-600 hover:bg-slate-50 transition">
+                Cancel
+            </button>
+            <button @onclick="@(() => Nav.NavigateTo("simulation"))" class="px-7 py-3 bg-studio-blue hover:bg-blue-600 text-white text-xs font-bold rounded-full shadow-floating transition">
+                Enter Simulation &rarr;
+            </button>
+        </div>
+    }
 </div>
+
+@code {
+    [Parameter] public string? Id { get; set; }
+    private Scenario? scenario;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        scenario = await Provider.GetScenarioByIdAsync(Id ?? "respiratory-distress");
+    }
+}

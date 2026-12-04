@@ -1,71 +1,134 @@
 @page "/scenarios"
+@inject ScenarioProvider Provider
 @inject NavigationManager Nav
 
-<div class="max-w-6xl mx-auto space-y-6">
+<div class="space-y-6 pb-12">
+    <!-- Header -->
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-slate-100">Scenario Library</h1>
-            <p class="text-sm text-slate-400">Select a clinical case to review briefing and begin simulation</p>
+            <div class="flex items-center gap-3">
+                <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">
+                    Clinical Case <span class="text-studio-blue">Library</span>
+                </h1>
+                <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-studio-blue border border-blue-200 text-xs font-bold font-mono">
+                    CHED CMO 15 s. 2017
+                </span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">Select a Philippine clinical scenario to review patient briefing and begin simulation</p>
         </div>
-        <!-- Search Bar -->
-        <input @bind="searchQuery" @bind:event="oninput" placeholder="Search scenarios..." 
-               class="bg-clinical-surface border border-clinical-border rounded-lg px-4 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-clinical-primary w-full md:w-64" />
+
+        <!-- Search Input -->
+        <div class="relative w-full md:w-80">
+            <span class="absolute inset-y-0 left-3 flex items-center text-slate-400">🔍</span>
+            <input @bind="searchQuery" @bind:event="oninput" placeholder="Search conditions, keywords, tags..." 
+                   class="w-full bg-white border border-studio-border rounded-full pl-9 pr-4 py-2 text-xs text-slate-900 focus:outline-none focus:border-studio-blue shadow-soft" />
+        </div>
     </div>
 
     <!-- Category Filters -->
     <div class="flex flex-wrap gap-2">
-        @foreach (var category in Categories)
+        @foreach (var cat in categories)
         {
-            <button @onclick="() => selectedCategory = category" 
-                    class="px-3 py-1.5 text-xs rounded-full border transition @(selectedCategory == category ? "bg-clinical-primary text-black border-clinical-primary font-semibold" : "bg-clinical-surface text-slate-300 border-clinical-border hover:border-slate-400")">
-                @category
+            <button @onclick="() => selectedCategory = cat" 
+                    class="px-4 py-1.5 text-xs rounded-full font-medium transition @(selectedCategory == cat ? "bg-studio-blue text-white shadow-floating font-bold" : "bg-white text-slate-600 border border-studio-border hover:bg-slate-50")">
+                @cat
             </button>
         }
     </div>
 
-    <!-- Scenario Cards Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        @foreach (var scenario in FilteredScenarios)
-        {
-            <div class="bg-clinical-surface border border-clinical-border rounded-xl p-5 flex flex-col justify-between hover:border-clinical-primary transition">
-                <div>
-                    <div class="flex items-center justify-between text-xs font-mono mb-2">
-                        <span class="text-clinical-primary uppercase">@scenario.Category</span>
-                        <span class="text-slate-400">@scenario.Duration</span>
+    <!-- Scenarios Grid -->
+    @if (isLoading)
+    {
+        <div class="py-16 text-center text-slate-400 font-mono text-sm animate-pulse">
+            Loading clinical scenario manifest...
+        </div>
+    }
+    else if (!FilteredScenarios.Any())
+    {
+        <div class="bg-white rounded-3xl p-12 text-center border border-studio-border shadow-soft">
+            <span class="text-3xl block mb-2">📂</span>
+            <h3 class="text-sm font-bold text-slate-800">No matching clinical scenarios found</h3>
+            <p class="text-xs text-slate-400 mt-1">Try adjusting your search terms or category filter.</p>
+        </div>
+    }
+    else
+    {
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            @foreach (var item in FilteredScenarios)
+            {
+                <div class="bg-white border border-studio-border rounded-[28px] p-6 shadow-soft flex flex-col justify-between hover:border-studio-blue hover:shadow-floating transition group">
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between text-xs font-mono">
+                            <span class="text-studio-blue font-bold uppercase tracking-wider text-[10px]">@item.Category</span>
+                            <span class="text-slate-400 text-[11px]">⏱️ @item.EstimatedDurationMinutes mins</span>
+                        </div>
+
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-900 group-hover:text-studio-blue transition">@item.Title</h3>
+                            <p class="text-xs text-slate-500 mt-1 line-clamp-3 leading-relaxed">@item.Description</p>
+                        </div>
+
+                        <!-- Faculty Audit Badge (§9 Guardrails) -->
+                        <div class="pt-2 flex flex-wrap gap-1.5 items-center">
+                            @if (item.ReviewStatus == "reviewed")
+                            {
+                                <span class="inline-flex items-center gap-1 text-[10px] font-mono bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full font-semibold">
+                                    ✓ Faculty Verified
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="inline-flex items-center gap-1 text-[10px] font-mono bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-0.5 rounded-full font-semibold">
+                                    ⚠️ Draft Content
+                                </span>
+                            }
+                            <span class="text-[10px] font-mono bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">
+                                @item.Difficulty
+                            </span>
+                        </div>
+
+                        <!-- Curriculum Tag -->
+                        @if (item.CurriculumTags.Any())
+                        {
+                            <div class="pt-1 text-[10px] text-slate-400 font-mono">
+                                <span class="text-slate-500 font-bold block mb-0.5">Aligned Standard:</span>
+                                @item.CurriculumTags.First()
+                            </div>
+                        }
                     </div>
-                    <h3 class="text-lg font-bold text-slate-100">@scenario.Title</h3>
-                    <p class="text-xs text-slate-400 mt-1">@scenario.Description</p>
+
+                    <!-- Card Footer -->
+                    <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
+                        <span class="text-xs text-slate-400 font-mono">@item.Patient.FullName (@item.Patient.Age)</span>
+                        <button @onclick="@(() => Nav.NavigateTo($"briefing/{item.Id}"))" 
+                                class="px-4 py-2 bg-slate-50 hover:bg-studio-blue hover:text-white text-slate-700 font-bold text-xs rounded-full transition shadow-sm">
+                            View Briefing &rarr;
+                        </button>
+                    </div>
                 </div>
-                <div class="mt-6 pt-4 border-t border-clinical-border flex items-center justify-between">
-                    <span class="text-xs font-mono text-clinical-warning">@scenario.Difficulty</span>
-                    <button @onclick="@(() => Nav.NavigateTo("briefing"))" class="bg-clinical-elevated hover:bg-clinical-primary hover:text-black border border-clinical-border text-xs px-3 py-1.5 rounded transition">
-                        Briefing
-                    </button>
-                </div>
-            </div>
-        }
-    </div>
+            }
+        </div>
+    }
 </div>
 
 @code {
+    private List<Scenario> scenarios = new();
+    private bool isLoading = true;
     private string searchQuery = "";
     private string selectedCategory = "All";
+    private readonly string[] categories = new[] { "All", "Emergency", "ClinicalAssessment", "NursingSkills" };
 
-    private record ScenarioItem(string Title, string Category, string Difficulty, string Duration, string Description);
-
-    private List<string> Categories = new() { "All", "Emergency", "Clinical Assessment", "Nursing Skills" };
-
-    private List<ScenarioItem> AllScenarios = new()
+    protected override async Task OnInitializedAsync()
     {
-        new("Respiratory Distress", "Emergency", "Intermediate", "10 min", "Manage acute shortness of breath and desaturation in an ED patient."),
-        new("Vital Signs Assessment", "Clinical Assessment", "Beginner", "5 min", "Accurately measure and record BP, HR, RR, and oxygen saturation."),
-        new("Oxygen Administration", "Nursing Skills", "Beginner", "8 min", "Select and titrate appropriate nasal cannula and non-rebreather setups."),
-        new("Hypoglycemia Protocol", "Emergency", "Intermediate", "12 min", "Assess altered mental state, confirm BGL, and administer oral/IV glucose."),
-        new("Wound Dressing & Asepsis", "Nursing Skills", "Beginner", "15 min", "Demonstrate aseptic non-touch technique on an abdominal surgical incision.")
-    };
+        scenarios = await Provider.GetScenariosAsync();
+        isLoading = false;
+    }
 
-    private IEnumerable<ScenarioItem> FilteredScenarios =>
-        AllScenarios.Where(s => 
-            (selectedCategory == "All" || s.Category == selectedCategory) &&
-            (string.IsNullOrWhiteSpace(searchQuery) || s.Title.Contains(searchQuery, StringComparison.OrdinalIgnoreCase) || s.Description.Contains(searchQuery, StringComparison.OrdinalIgnoreCase)));
+    private IEnumerable<Scenario> FilteredScenarios =>
+        scenarios.Where(s =>
+            (selectedCategory == "All" || s.Category.ToString() == selectedCategory) &&
+            (string.IsNullOrWhiteSpace(searchQuery) ||
+             s.Title.Contains(searchQuery, StringComparison.OrdinalIgnoreCase) ||
+             s.Description.Contains(searchQuery, StringComparison.OrdinalIgnoreCase) ||
+             s.Patient.FullName.Contains(searchQuery, StringComparison.OrdinalIgnoreCase)));
 }
