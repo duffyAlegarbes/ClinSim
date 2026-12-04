@@ -1,0 +1,80 @@
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<div class="relative w-full h-[520px] bg-white border border-studio-border rounded-[32px] overflow-hidden shadow-soft select-none">
+    
+    <!-- Three.js Canvas Container -->
+    <div @ref="canvasContainer" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
+
+    <!-- 3D Viewport HUD Overlay -->
+    <div class="absolute top-5 left-6 z-10 flex items-center gap-2 pointer-events-none">
+        <span class="px-3 py-1 text-xs font-mono bg-blue-50 text-studio-blue border border-blue-200 rounded-full font-bold shadow-sm">
+            Three.js WebGL Engine
+        </span>
+        <span class="text-xs font-mono text-slate-400">Cardiovascular Atlas</span>
+    </div>
+
+    <!-- Quick Reset Button -->
+    <div class="absolute top-5 right-6 z-10">
+        <button @onclick="Reset3DView" class="px-3 py-1.5 bg-white/90 backdrop-blur border border-studio-border hover:bg-slate-50 text-xs font-mono rounded-xl shadow-sm transition">
+            ↺ Reset Camera
+        </button>
+    </div>
+</div>
+
+@code {
+    [Parameter] public EventCallback<string> OnStructureSelected { get; set; }
+
+    private ElementReference canvasContainer;
+    private DotNetObjectReference<AnatomyViewport>? dotNetRef;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            dotNetRef = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("anatomyViewer.init", canvasContainer, dotNetRef);
+        }
+    }
+
+    [JSInvokable]
+    public async Task OnStructureSelectedFrom3D(string structureId)
+    {
+        await OnStructureSelected.InvokeAsync(structureId);
+    }
+
+    public async Task HighlightStructure(string id)
+    {
+        await JS.InvokeVoidAsync("anatomyViewer.highlightStructure", id);
+    }
+
+    public async Task IsolateStructure(string id)
+    {
+        await JS.InvokeVoidAsync("anatomyViewer.isolateStructure", id);
+    }
+
+    public async Task SetLayerVisible(string layer, bool isVisible)
+    {
+        await JS.InvokeVoidAsync("anatomyViewer.setLayerVisible", layer, isVisible);
+    }
+
+    public async Task SetExplode(double factor)
+    {
+        await JS.InvokeVoidAsync("anatomyViewer.setExplodeFactor", factor);
+    }
+
+    public async Task SetClipPlane(bool enabled)
+    {
+        await JS.InvokeVoidAsync("anatomyViewer.setClipPlaneEnabled", enabled);
+    }
+
+    public async Task Reset3DView()
+    {
+        await JS.InvokeVoidAsync("anatomyViewer.resetView");
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        dotNetRef?.Dispose();
+    }
+}

@@ -1,0 +1,215 @@
+@page "/anatomy"
+@inject AnatomyCatalogService Catalog
+@inject NavigationManager Nav
+
+<div class="space-y-6 pb-16">
+    
+    <!-- Editorial Header (Image 1 Style) -->
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+            <div class="flex items-center gap-3">
+                <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">
+                    3D Anatomy <span class="text-studio-blue">Dissection Explorer</span>
+                </h1>
+                <span class="px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-xs font-bold text-studio-blue font-mono">
+                    Terminologia Anatomica
+                </span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">Peel layers, isolate chambers, explore cross-sections, and study clinical relevance</p>
+        </div>
+
+        <button @onclick="ResetAll" class="px-4 py-2 border border-studio-border bg-white hover:bg-slate-50 text-xs font-bold rounded-full transition shadow-sm">
+            ↺ Reset Dissection
+        </button>
+    </div>
+
+    <!-- Main Grid: 3D Viewport (8 cols) & Structure Card / Tree (4 cols) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- Left: 3D Viewport & Dissection Control Bar (8 cols) -->
+        <div class="lg:col-span-8 space-y-4">
+            
+            <AnatomyViewport @ref="viewport" OnStructureSelected="SelectStructure" />
+
+            <!-- Dissection Toolset Bar (Peel, Explode Slider, Clip) -->
+            <div class="bg-white border border-studio-border rounded-[28px] p-5 shadow-soft space-y-4">
+                <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                    <span class="text-xs font-bold text-slate-800 uppercase font-mono">Dissection Tools</span>
+                    <span class="text-xs text-slate-400 font-mono">Drag slider to separate sub-parts</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
+                    
+                    <!-- Exploded View Slider -->
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs font-mono">
+                            <span class="text-slate-600 font-bold">Exploded View:</span>
+                            <span class="text-studio-blue font-bold">@((int)(explodeFactor * 100))%</span>
+                        </div>
+                        <input type="range" min="0" max="1" step="0.05" @bind="explodeFactor" @bind:event="oninput" @bind:after="UpdateExplode" class="w-full accent-studio-blue cursor-pointer" />
+                    </div>
+
+                    <!-- Layer Peeling Toggles -->
+                    <div class="flex gap-2">
+                        <button @onclick='() => ToggleLayer("vessels")' class="flex-1 py-2 text-xs font-mono rounded-xl border transition @(layerVessels ? "bg-blue-50 text-studio-blue border-blue-200 font-bold" : "bg-slate-50 text-slate-400 border-slate-200")">
+                            Great Vessels
+                        </button>
+                        <button @onclick='() => ToggleLayer("coronary")' class="flex-1 py-2 text-xs font-mono rounded-xl border transition @(layerCoronary ? "bg-blue-50 text-studio-blue border-blue-200 font-bold" : "bg-slate-50 text-slate-400 border-slate-200")">
+                            Coronary
+                        </button>
+                    </div>
+
+                    <!-- Clipping Plane Toggle -->
+                    <button @onclick="ToggleClip" class="py-2.5 px-4 text-xs font-mono font-bold rounded-xl border transition @(isClipped ? "bg-rose-50 text-rose-600 border-rose-200" : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100")">
+                        ✂ @(isClipped ? "Exit Cross-Section" : "Sagittal Cross-Section")
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right: Structure Detail & Accessible Hierarchy Tree (4 cols) -->
+        <div class="lg:col-span-4 space-y-4">
+            
+            <!-- Structure Detail Card -->
+            @if (activeStructure != null)
+            {
+                <div class="bg-white border border-studio-border rounded-[32px] p-6 shadow-soft space-y-4">
+                    <div class="flex justify-between items-start border-b border-slate-100 pb-3">
+                        <div>
+                            <span class="text-[10px] font-mono text-studio-blue font-bold uppercase block">@activeStructure.System</span>
+                            <h2 class="text-xl font-extrabold text-slate-900">@activeStructure.Name</h2>
+                            <span class="text-xs text-slate-400 italic block font-serif">@activeStructure.TaName</span>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            @activeStructure.Provenance
+                        </span>
+                    </div>
+
+                    <!-- Filipino Translation (§5.1 & §5.7) -->
+                    <div class="bg-blue-50/60 p-3 rounded-2xl border border-blue-100/80 text-xs">
+                        <span class="text-[10px] font-bold text-studio-blue uppercase font-mono block">Filipino / Tagalog:</span>
+                        <strong class="text-slate-800 text-sm">@activeStructure.FilipinoName</strong>
+                    </div>
+
+                    <div class="space-y-3 text-xs leading-relaxed text-slate-600">
+                        <div>
+                            <strong class="text-slate-800 block">Description & Function:</strong>
+                            <p class="mt-0.5">@activeStructure.Description @activeStructure.Function</p>
+                        </div>
+
+                        <div class="p-3 bg-slate-50 rounded-2xl border border-slate-100">
+                            <strong class="text-slate-800 block font-mono text-[11px] text-amber-700">Clinical Relevance (PNLE Pearl):</strong>
+                            <p class="mt-1 text-slate-600">@activeStructure.ClinicalNotes</p>
+                        </div>
+                    </div>
+
+                    <!-- Dissect Actions -->
+                    <div class="flex gap-2 pt-2">
+                        <button @onclick="@(() => Isolate(activeStructure.Id))" class="flex-1 py-2.5 bg-studio-blue text-white rounded-full text-xs font-bold shadow-floating hover:opacity-90 transition">
+                            Isolate Part
+                        </button>
+                        <button @onclick="ResetAll" class="px-4 py-2.5 border border-studio-border text-slate-600 rounded-full text-xs font-bold hover:bg-slate-50 transition">
+                            Show All
+                        </button>
+                    </div>
+                </div>
+            }
+
+            <!-- Accessible Structure Tree (Keyboard Fallback) -->
+            <div class="bg-white border border-studio-border rounded-[28px] p-5 shadow-soft space-y-3">
+                <span class="text-xs font-bold text-slate-800 font-mono uppercase block">Anatomy Index</span>
+                
+                <div class="space-y-1.5 max-h-60 overflow-y-auto pr-1">
+                    @foreach (var s in structures)
+                    {
+                        <div @onclick="@(() => SelectStructure(s.Id))" 
+                             class="p-2.5 rounded-xl text-xs flex justify-between items-center cursor-pointer transition @(activeStructure?.Id == s.Id ? "bg-blue-50 border border-blue-200 text-studio-blue font-bold" : "hover:bg-slate-50 text-slate-700")">
+                            <div>
+                                <span class="block">@s.Name</span>
+                                <span class="text-[10px] text-slate-400 italic">@s.TaName</span>
+                            </div>
+                            <span class="text-[10px] font-mono text-slate-400">@s.Layer</span>
+                        </div>
+                    }
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+@code {
+    private AnatomyViewport? viewport;
+    private List<AnatomyStructure> structures = new();
+    private AnatomyStructure? activeStructure;
+
+    private double explodeFactor = 0.0;
+    private bool layerVessels = true;
+    private bool layerCoronary = true;
+    private bool isClipped = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        structures = await Catalog.GetStructuresAsync();
+        activeStructure = structures.FirstOrDefault();
+    }
+
+    private async Task SelectStructure(string id)
+    {
+        activeStructure = structures.FirstOrDefault(s => s.Id == id);
+        if (viewport != null)
+        {
+            await viewport.HighlightStructure(id);
+        }
+    }
+
+    private async Task Isolate(string id)
+    {
+        if (viewport != null)
+        {
+            await viewport.IsolateStructure(id);
+        }
+    }
+
+    private async Task ToggleLayer(string layer)
+    {
+        if (layer == "vessels") layerVessels = !layerVessels;
+        if (layer == "coronary") layerCoronary = !layerCoronary;
+
+        if (viewport != null)
+        {
+            await viewport.SetLayerVisible(layer, layer == "vessels" ? layerVessels : layerCoronary);
+        }
+    }
+
+    private async Task UpdateExplode()
+    {
+        if (viewport != null)
+        {
+            await viewport.SetExplode(explodeFactor);
+        }
+    }
+
+    private async Task ToggleClip()
+    {
+        isClipped = !isClipped;
+        if (viewport != null)
+        {
+            await viewport.SetClipPlane(isClipped);
+        }
+    }
+
+    private async Task ResetAll()
+    {
+        explodeFactor = 0.0;
+        layerVessels = true;
+        layerCoronary = true;
+        isClipped = false;
+        if (viewport != null)
+        {
+            await viewport.Reset3DView();
+        }
+    }
+}
