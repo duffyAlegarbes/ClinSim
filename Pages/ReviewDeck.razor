@@ -1,0 +1,138 @@
+@page "/review"
+@using ClinSim.Services
+@using ClinSim.Models
+@inject SpacedRepetitionService DeckService
+@inject NavigationManager Nav
+
+<div class="max-w-3xl mx-auto space-y-6 pb-20">
+    
+    <!-- Header -->
+    <div class="flex items-center justify-between border-b border-studio-border pb-4">
+        <div>
+            <div class="flex items-center gap-2">
+                <span class="text-xs font-mono font-bold text-studio-blue uppercase">Daily Clinical Memory Engine</span>
+                <span class="px-2 py-0.5 rounded-full bg-blue-50 text-studio-blue text-[10px] font-mono font-bold">SM-2 Spaced Repetition</span>
+            </div>
+            <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">Review Deck</h1>
+            <p class="text-xs text-slate-500">5–10 minute retrieval practice for Philippine nursing & clinical trainees</p>
+        </div>
+
+        <button @onclick="@(() => Nav.NavigateTo("simulation"))" class="text-xs text-slate-500 hover:text-slate-900 font-semibold font-mono">
+            &larr; Back to Sim
+        </button>
+    </div>
+
+    @if (dueCards.Count == 0)
+    {
+        <div class="bg-white border border-studio-border rounded-[32px] p-12 text-center shadow-soft space-y-3">
+            <span class="text-4xl block">🎉</span>
+            <h3 class="text-lg font-bold text-slate-900">You're All Caught Up for Today!</h3>
+            <p class="text-xs text-slate-500 max-w-md mx-auto">Zero cards due right now. Next spaced repetition reviews are scheduled automatically based on your mastery intervals.</p>
+            <div class="pt-3">
+                <button @onclick="@(() => Nav.NavigateTo("challenges"))" class="px-5 py-2.5 bg-studio-blue text-white font-bold text-xs rounded-full shadow-floating hover:opacity-90 transition">
+                    Try Clinical Challenges &rarr;
+                </button>
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- Progress Counter -->
+        <div class="flex justify-between items-center text-xs font-mono text-slate-500 px-1">
+            <span>Card @(currentIndex + 1) of @dueCards.Count</span>
+            <span>Category: <strong class="text-studio-blue">@CurrentCard.Category</strong></span>
+        </div>
+
+        <!-- The Interactive Flip Card (Archealth Styling) -->
+        <div class="bg-white border border-studio-border rounded-[32px] p-8 min-h-[300px] shadow-soft flex flex-col justify-between transition-all">
+            <div class="space-y-4">
+                <div class="flex justify-between items-center text-xs font-mono">
+                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Clinical Prompt</span>
+                    <span class="text-[10px] text-slate-400 bg-slate-50 px-2.5 py-1 rounded-full border border-slate-100 font-bold">
+                        Linked: @CurrentCard.SourceCaseLink
+                    </span>
+                </div>
+
+                <!-- Card Front (Question) -->
+                <h3 class="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+                    @CurrentCard.Front
+                </h3>
+
+                <!-- Card Back (Revealed Answer) -->
+                @if (isFlipped)
+                {
+                    <div class="pt-5 border-t border-slate-100 space-y-2 bg-slate-50/70 p-5 rounded-2xl border border-slate-200/70">
+                        <span class="text-[10px] font-mono uppercase font-bold text-emerald-700 block">Evidence-Based Rationale:</span>
+                        <p class="text-xs text-slate-700 leading-relaxed font-sans">
+                            @CurrentCard.Back
+                        </p>
+                    </div>
+                }
+            </div>
+
+            <!-- Card Bottom Controls -->
+            <div class="pt-6">
+                @if (!isFlipped)
+                {
+                    <button @onclick="() => isFlipped = true" class="w-full py-3.5 bg-studio-blue hover:bg-blue-600 text-white font-bold text-xs rounded-full shadow-floating transition">
+                        Reveal Clinical Answer (Space)
+                    </button>
+                }
+                else
+                {
+                    <!-- SM-2 Confidence Buttons -->
+                    <div class="space-y-2">
+                        <span class="text-[10px] font-mono text-slate-400 uppercase font-bold block text-center">Rate your recall accuracy:</span>
+                        <div class="grid grid-cols-4 gap-2 text-xs font-mono font-bold">
+                            <button @onclick="() => GradeCard(0)" class="py-3 rounded-2xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition">
+                                <span class="block text-sm">Again</span>
+                                <span class="text-[9px] font-normal text-rose-500 block">&lt; 10 min</span>
+                            </button>
+                            <button @onclick="() => GradeCard(2)" class="py-3 rounded-2xl bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition">
+                                <span class="block text-sm">Hard</span>
+                                <span class="text-[9px] font-normal text-amber-500 block">1 day</span>
+                            </button>
+                            <button @onclick="() => GradeCard(3)" class="py-3 rounded-2xl bg-blue-50 text-studio-blue border border-blue-200 hover:bg-blue-100 transition">
+                                <span class="block text-sm">Good</span>
+                                <span class="text-[9px] font-normal text-blue-400 block">3 days</span>
+                            </button>
+                            <button @onclick="() => GradeCard(5)" class="py-3 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition">
+                                <span class="block text-sm">Easy</span>
+                                <span class="text-[9px] font-normal text-emerald-500 block">6+ days</span>
+                            </button>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private List<Flashcard> dueCards = new();
+    private int currentIndex = 0;
+    private bool isFlipped = false;
+
+    private Flashcard CurrentCard => dueCards[currentIndex];
+
+    protected override void OnInitialized()
+    {
+        dueCards = DeckService.GetDueCards();
+    }
+
+    private void GradeCard(int rating)
+    {
+        DeckService.ReviewCard(CurrentCard.Id, rating);
+        isFlipped = false;
+        
+        if (currentIndex < dueCards.Count - 1)
+        {
+            currentIndex++;
+        }
+        else
+        {
+            dueCards = DeckService.GetDueCards();
+            currentIndex = 0;
+        }
+    }
+}

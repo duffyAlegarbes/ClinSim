@@ -3,6 +3,7 @@
 @using ClinSim.Models
 @inject PhysiologyEngine Sim
 @inject NavigationManager Nav
+@inject SpacedRepetitionService DeckService
 
 <div class="max-w-5xl mx-auto space-y-6 pb-20">
     
@@ -40,9 +41,9 @@
             </div>
         </div>
 
-        <!-- Add Misses to Review Deck Button (§5.6b Spaced Repetition) -->
-        <button class="px-4 py-2.5 rounded-2xl bg-slate-50 border border-studio-border text-xs font-mono text-studio-blue font-bold hover:bg-blue-50 transition flex items-center gap-2">
-            <span>🗂️</span> Add Misses to Spaced Review Deck
+        <!-- Add Misses to Review Deck Button -->
+        <button @onclick="AddMissesToDeck" class="px-4 py-2.5 rounded-2xl bg-slate-50 border border-studio-border text-xs font-mono text-studio-blue font-bold hover:bg-blue-50 transition flex items-center gap-2">
+            <span>🗂️</span> @(deckAdded ? "Added to Spaced Review Deck ✓" : "Add Misses to Spaced Review Deck")
         </button>
     </div>
 
@@ -146,3 +147,17 @@
     </div>
 
 </div>
+
+@code {
+    private bool deckAdded = false;
+
+    private void AddMissesToDeck()
+    {
+        DeckService.AddMissedCard(
+            "What is the priority oxygen delivery intervention for a COPD patient in severe distress with SpO₂ 89%?",
+            "High-Flow Oxygen via Non-Rebreather Mask at 10–15 L/min with an inflated reservoir bag.",
+            "Respiratory Distress"
+        );
+        deckAdded = true;
+    }
+}
