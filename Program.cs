@@ -15,4 +15,6 @@ builder.Services.AddScoped<AnatomyCatalogService>();
 
 builder.Services.AddScoped<PhysiologyEngine>();
 
+builder.Services.AddSingleton<SpacedRepetitionService>();
+
 await builder.Build().RunAsync();
