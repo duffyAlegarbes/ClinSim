@@ -26,32 +26,39 @@
         </button>
     </div>
 
-    <!-- Live Mini Waveform Row: Bound to Real-Time Ticking State -->
+    <!-- Live Mini Waveform Row: Crisp Archealth Labels -->
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div class="bg-white p-3.5 rounded-[22px] border border-studio-border shadow-soft">
-            <WaveformCanvas Label="@($"ECG: {Sim.CurrentVitals.HeartRate}")" 
-                            ValueDisplay="@(Sim.CurrentVitals.HeartRate > 100 ? "Sinus Tachy" : "Normal Sinus")" 
-                            Color="@(Sim.CurrentVitals.HeartRate > 100 ? "#F59E0B" : "#10B981")" 
-                            WaveformType="ecg" />
-        </div>
-        <div class="bg-white p-3.5 rounded-[22px] border border-studio-border shadow-soft">
-            <WaveformCanvas Label="@($"Resp: {Sim.CurrentVitals.RespiratoryRate}")" 
-                            ValueDisplay="@(Sim.CurrentVitals.RespiratoryRate > 20 ? "Tachypnea" : "Eupneic")" 
-                            Color="@(Sim.CurrentVitals.RespiratoryRate > 20 ? "#F59E0B" : "#10B981")" 
-                            WaveformType="resp" />
-        </div>
-        <div class="bg-white p-3.5 rounded-[22px] border border-studio-border shadow-soft">
-            <WaveformCanvas Label="@($"SpO₂: {Sim.CurrentVitals.OxygenSaturation}%")" 
-                            ValueDisplay="@(Sim.CurrentVitals.OxygenSaturation < 92 ? "Hypoxemic" : "Acceptable")" 
-                            Color="@(Sim.CurrentVitals.OxygenSaturation < 92 ? "#E11D48" : "#0284C7")" 
-                            WaveformType="spo2" />
-        </div>
-        <div class="bg-white p-4 rounded-[22px] border border-studio-border shadow-soft flex flex-col justify-between font-mono">
-            <span class="text-[10px] font-bold text-slate-400 uppercase">IBP: 120/80</span>
-            <span class="text-xl font-bold @(Sim.CurrentVitals.BloodPressureSystolic > 140 ? "text-rose-600" : "text-slate-800")">
-                @Sim.CurrentVitals.BloodPressureSystolic / @Sim.CurrentVitals.BloodPressureDiastolic
-            </span>
-            <span class="text-[10px] text-slate-400">MAP: @((Sim.CurrentVitals.BloodPressureSystolic + (2 * Sim.CurrentVitals.BloodPressureDiastolic)) / 3) mmHg</span>
+        <WaveformCanvas Label="@($"ECG: {Sim.CurrentVitals.HeartRate}")" 
+                        ValueDisplay="@(Sim.CurrentVitals.HeartRate > 100 ? "Sinus Tachy" : "Normal Sinus")" 
+                        Color="#10B981" 
+                        WaveformType="ecg" />
+
+        <WaveformCanvas Label="@($"Resp: {Sim.CurrentVitals.RespiratoryRate}")" 
+                        ValueDisplay="@(Sim.CurrentVitals.RespiratoryRate > 20 ? "Tachypneic" : "Eupneic")" 
+                        Color="#D97706" 
+                        WaveformType="resp" />
+
+        <WaveformCanvas Label="@($"SpO₂: {Sim.CurrentVitals.OxygenSaturation}%")" 
+                        ValueDisplay="@(Sim.CurrentVitals.OxygenSaturation < 92 ? "Hypoxemic" : "Acceptable")" 
+                        Color="#0284C7" 
+                        WaveformType="spo2" />
+
+        <div class="bg-white border border-studio-border rounded-[22px] p-3.5 shadow-soft flex flex-col justify-between h-24 font-mono">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                    <span class="text-xs font-bold text-slate-800">IBP: 120/80</span>
+                </div>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                    MAP: @((Sim.CurrentVitals.BloodPressureSystolic + (2 * Sim.CurrentVitals.BloodPressureDiastolic)) / 3)
+                </span>
+            </div>
+            <div class="flex items-baseline gap-1 mt-1">
+                <span class="text-2xl font-extrabold @(Sim.CurrentVitals.BloodPressureSystolic > 140 ? "text-rose-600" : "text-slate-800")">
+                    @Sim.CurrentVitals.BloodPressureSystolic / @Sim.CurrentVitals.BloodPressureDiastolic
+                </span>
+                <span class="text-[10px] text-slate-400 font-bold">mmHg</span>
+            </div>
         </div>
     </div>
 
@@ -127,55 +134,10 @@
 
         </div>
 
-        <!-- Right: Patient Card & Live Clinical Event Log (4 cols) -->
+        <!-- Right: Diagnostic Workstation (SBAR, Interview, Exam, Orders, Differentials) -->
         <div class="lg:col-span-4 space-y-5">
-            
-            <!-- Exact Archealth Dark Forest Teal Card -->
-            <div class="bg-[#133E36] text-white rounded-[32px] p-6 shadow-floating space-y-4">
-                <div class="flex items-center gap-3.5 border-b border-emerald-800/70 pb-4">
-                    <div class="w-12 h-12 rounded-full bg-emerald-900 border-2 border-emerald-400 flex items-center justify-center text-xl">
-                        👩🏽
-                    </div>
-                    <div>
-                        <h3 class="text-base font-bold text-white">Maria Santos</h3>
-                        <p class="text-xs text-emerald-300 font-mono">Patient Number: #03</p>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-3 text-xs">
-                    <div>
-                        <span class="text-[10px] uppercase font-bold text-emerald-400 block mb-1">Location</span>
-                        <p class="text-emerald-100 text-[11px] leading-relaxed">ED Bed 03, Ward 4</p>
-                    </div>
-                    <div>
-                        <span class="text-[10px] uppercase font-bold text-emerald-400 block mb-1">Target SpO₂</span>
-                        <p class="text-emerald-100 text-[11px] font-mono font-bold">94% – 98%</p>
-                    </div>
-                </div>
-
-                <!-- Live Checkup Vitals Box -->
-                <div class="pt-3 border-t border-emerald-800/70">
-                    <span class="text-[10px] uppercase font-bold text-emerald-300 block mb-2 font-mono">Live Telemetry:</span>
-                    <div class="grid grid-cols-3 gap-2 text-center font-mono">
-                        <div class="bg-[#18473E] p-2 rounded-xl">
-                            <span class="text-[9px] text-emerald-300 block">SYS</span>
-                            <span class="font-bold text-white text-sm">@Sim.CurrentVitals.BloodPressureSystolic</span>
-                        </div>
-                        <div class="bg-[#18473E] p-2 rounded-xl">
-                            <span class="text-[9px] text-emerald-300 block">DIA</span>
-                            <span class="font-bold text-white text-sm">@Sim.CurrentVitals.BloodPressureDiastolic</span>
-                        </div>
-                        <div class="bg-[#18473E] p-2 rounded-xl">
-                            <span class="text-[9px] text-emerald-300 block">PULSE</span>
-                            <span class="font-bold text-emerald-300 text-sm">@Sim.CurrentVitals.HeartRate</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Live Event Log Component (Event-Sourced Replay Data) -->
+            <PatientContextPanel />
             <EventLogTimeline Events="Sim.EventLog" />
-
         </div>
 
     </div>

@@ -62,13 +62,13 @@
         </div>
     </div>
 
-    <!-- Procedural Waveform Renderer -->
+    <!-- Clean Procedural Waveform Sweeper (Transparent Background) -->
     <script>
         window.initWaveformCanvas = function(canvas, color, type) {
             if (!canvas) return;
             const ctx = canvas.getContext('2d');
-            let width = canvas.width = canvas.parentElement.clientWidth;
-            let height = canvas.height = canvas.parentElement.clientHeight;
+            let width = canvas.width = canvas.parentElement.clientWidth || 200;
+            let height = canvas.height = canvas.parentElement.clientHeight || 40;
             let x = 0;
             let prevY = height / 2;
 
@@ -84,27 +84,28 @@
                 if (type === 'ecg') {
                     const cycle = t % 100;
                     if (cycle > 40 && cycle < 44) return mid + 6;
-                    if (cycle >= 44 && cycle < 49) return mid - 20;
-                    if (cycle >= 49 && cycle < 53) return mid + 10;
-                    if (cycle > 65 && cycle < 75) return mid - 5;
+                    if (cycle >= 44 && cycle < 49) return mid - 18;
+                    if (cycle >= 49 && cycle < 53) return mid + 8;
+                    if (cycle > 65 && cycle < 75) return mid - 4;
                     return mid;
                 } else if (type === 'resp') {
                     const cycle = (t % 180) / 180;
                     return mid - Math.sin(cycle * Math.PI * 2) * 8;
                 } else {
                     const cycle = (t % 100) / 100;
-                    return mid - Math.sin(cycle * Math.PI * 2) * 10;
+                    return mid - Math.sin(cycle * Math.PI * 2) * 9;
                 }
             }
 
             let t = 0;
             function animate() {
-                ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
-                ctx.fillRect(x, 0, 4, height);
+                // Clear the moving cursor without dirty gray fading
+                ctx.clearRect(x, 0, 5, height);
 
                 const y = getPoint(t);
                 ctx.strokeStyle = color;
-                ctx.lineWidth = 2;
+                ctx.lineWidth = 2.2;
+                ctx.lineCap = 'round';
                 ctx.beginPath();
                 ctx.moveTo(x === 0 ? 0 : x - 1, prevY);
                 ctx.lineTo(x, y);
@@ -112,7 +113,7 @@
 
                 prevY = y;
                 x = (x + 1) % width;
-                t += 1.6;
+                t += 1.8;
                 requestAnimationFrame(animate);
             }
             animate();

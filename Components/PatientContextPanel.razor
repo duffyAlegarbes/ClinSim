@@ -1,117 +1,312 @@
-<div class="bg-clinical-surface border border-clinical-border rounded-xl flex flex-col h-full overflow-hidden">
-    <!-- Header / Demographics Card -->
-    <div class="p-4 border-b border-clinical-border bg-gradient-to-r from-clinical-surface to-clinical-elevated">
-        <div class="flex items-center justify-between">
-            <span class="text-[11px] font-mono text-clinical-primary font-bold">PHILIPPINE GENERAL ED • BED 03</span>
-            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-clinical-danger/20 text-clinical-danger border border-clinical-danger/30">
-                Acuity Level 2 (Emergency)
-            </span>
-        </div>
-        <div class="mt-2 flex items-center gap-3">
-            <div class="w-10 h-10 rounded-full bg-clinical-elevated border border-clinical-border flex items-center justify-center text-lg">
-                👩🏽
-            </div>
-            <div>
-                <h3 class="text-sm font-bold text-slate-100">Maria Santos, 58 F</h3>
-                <p class="text-[11px] text-slate-400">Chief Complaint: Severe dyspnea, tachypnea</p>
-            </div>
-        </div>
+@using ClinSim.Models
+@using ClinSim.Services
+@inject PhysiologyEngine Sim
 
-        <!-- Removable Condition Pills (From Reference Image 1) -->
-        <div class="mt-3 flex flex-wrap gap-1.5">
-            @foreach (var condition in activeConditions)
-            {
-                <span class="inline-flex items-center gap-1 text-[10px] font-mono bg-clinical-elevated text-slate-300 border border-clinical-border px-2 py-0.5 rounded-full">
-                    @condition
-                    <button @onclick="() => RemoveCondition(condition)" class="hover:text-clinical-danger text-xs leading-none">&times;</button>
-                </span>
-            }
-        </div>
-    </div>
-
-    <!-- Navigation Tabs (Optimized for iPad & Mobile Touch) -->
-    <div class="flex border-b border-clinical-border bg-clinical-bg/50 text-xs font-mono overflow-x-auto">
-        <button @onclick='() => currentTab = "sbar"' class="flex-1 min-w-[70px] py-2.5 px-2 text-center border-b-2 transition @(currentTab == "sbar" ? "border-clinical-primary text-clinical-primary font-bold bg-clinical-surface" : "border-transparent text-slate-400 hover:text-slate-200")">
-            SBAR
+<div class="bg-white border border-studio-border rounded-[28px] shadow-soft flex flex-col h-full overflow-hidden">
+    
+    <!-- Navigation Tabs (SBAR, Interview, Exam, Orders, Differentials) -->
+    <div class="flex border-b border-studio-border bg-slate-50/70 text-xs font-mono overflow-x-auto">
+        <button @onclick='() => currentTab = "sbar"' class="py-3 px-3.5 border-b-2 font-bold transition @(currentTab == "sbar" ? "border-studio-blue text-studio-blue bg-white" : "border-transparent text-slate-500 hover:text-slate-800")">
+            SBAR Handover
         </button>
-        <button @onclick='() => currentTab = "history"' class="flex-1 min-w-[70px] py-2.5 px-2 text-center border-b-2 transition @(currentTab == "history" ? "border-clinical-primary text-clinical-primary font-bold bg-clinical-surface" : "border-transparent text-slate-400 hover:text-slate-200")">
-            History
+        <button @onclick='() => currentTab = "history"' class="py-3 px-3.5 border-b-2 font-bold transition @(currentTab == "history" ? "border-studio-blue text-studio-blue bg-white" : "border-transparent text-slate-500 hover:text-slate-800")">
+            Interview (@interviewQuestions.Count(q => q.IsAsked)/@interviewQuestions.Count)
         </button>
-        <button @onclick='() => currentTab = "exam"' class="flex-1 min-w-[70px] py-2.5 px-2 text-center border-b-2 transition @(currentTab == "exam" ? "border-clinical-primary text-clinical-primary font-bold bg-clinical-surface" : "border-transparent text-slate-400 hover:text-slate-200")">
-            Exam
+        <button @onclick='() => currentTab = "exam"' class="py-3 px-3.5 border-b-2 font-bold transition @(currentTab == "exam" ? "border-studio-blue text-studio-blue bg-white" : "border-transparent text-slate-500 hover:text-slate-800")">
+            Exam (@examActions.Count(e => e.IsPerformed)/@examActions.Count)
         </button>
-        <button @onclick='() => currentTab = "orders"' class="flex-1 min-w-[70px] py-2.5 px-2 text-center border-b-2 transition @(currentTab == "orders" ? "border-clinical-primary text-clinical-primary font-bold bg-clinical-surface" : "border-transparent text-slate-400 hover:text-slate-200")">
-            Orders
+        <button @onclick='() => currentTab = "orders"' class="py-3 px-3.5 border-b-2 font-bold transition @(currentTab == "orders" ? "border-studio-blue text-studio-blue bg-white" : "border-transparent text-slate-500 hover:text-slate-800")">
+            Orders (@orders.Count(o => o.IsOrdered)/@orders.Count)
+        </button>
+        <button @onclick='() => currentTab = "differential"' class="py-3 px-3.5 border-b-2 font-bold transition @(currentTab == "differential" ? "border-studio-blue text-studio-blue bg-white" : "border-transparent text-slate-500 hover:text-slate-800")">
+            Differentials
         </button>
     </div>
 
-    <!-- Tab Content -->
-    <div class="p-4 flex-1 overflow-y-auto text-xs space-y-3">
+    <!-- Tab Panels Container -->
+    <div class="p-5 flex-1 overflow-y-auto space-y-4 text-xs">
+        
         @if (currentTab == "sbar")
         {
-            <div class="space-y-2">
-                <div class="p-2.5 bg-clinical-elevated rounded-lg border-l-2 border-clinical-primary">
-                    <strong class="text-clinical-primary block font-mono">S — Situation</strong>
-                    <p class="text-slate-300 mt-0.5">58-year-old female presenting with acute respiratory distress, severe orthopnea, and cyanotic lips.</p>
+            <div class="space-y-3">
+                <div class="p-3 bg-blue-50/70 border border-blue-100 rounded-2xl">
+                    <span class="text-studio-blue font-bold font-mono text-[11px] block uppercase">S — Situation</span>
+                    <p class="text-slate-700 mt-1 leading-relaxed">58-year-old female brought to ED via triage wheelchair in acute respiratory distress, severe orthopnea, and cyanotic perioral tinge.</p>
                 </div>
-                <div class="p-2.5 bg-clinical-elevated rounded-lg border-l-2 border-slate-500">
-                    <strong class="text-slate-400 block font-mono">B — Background</strong>
-                    <p class="text-slate-300 mt-0.5">Known history of COPD with chronic bronchitis; 25 pack-year smoking history; hypertensive on Amlodipine.</p>
+                <div class="p-3 bg-slate-50 border border-slate-200/80 rounded-2xl">
+                    <span class="text-slate-600 font-bold font-mono text-[11px] block uppercase">B — Background</span>
+                    <p class="text-slate-700 mt-1 leading-relaxed">Known history of COPD with chronic bronchitis; 25 pack-year smoking history; hypertensive on Amlodipine 5mg OD.</p>
                 </div>
-                <div class="p-2.5 bg-clinical-elevated rounded-lg border-l-2 border-clinical-warning">
-                    <strong class="text-clinical-warning block font-mono">A — Assessment</strong>
-                    <p class="text-slate-300 mt-0.5">Audible expiratory wheezes; intercostal retractions; initial SpO₂ 89% on ambient room air.</p>
+                <div class="p-3 bg-amber-50/70 border border-amber-200/80 rounded-2xl">
+                    <span class="text-amber-800 font-bold font-mono text-[11px] block uppercase">A — Assessment</span>
+                    <p class="text-slate-700 mt-1 leading-relaxed">Tachypneic (RR 28), SpO₂ 89% on ambient air, diffuse bilateral polyphonic wheezes, heart rate 112 bpm.</p>
                 </div>
-                <div class="p-2.5 bg-clinical-elevated rounded-lg border-l-2 border-clinical-success">
-                    <strong class="text-clinical-success block font-mono">R — Recommendation</strong>
-                    <p class="text-slate-300 mt-0.5">Immediate high-flow oxygen administration via Non-Rebreather, ABG draw, and nebulized bronchodilators.</p>
+                <div class="p-3 bg-emerald-50/70 border border-emerald-200/80 rounded-2xl">
+                    <span class="text-emerald-800 font-bold font-mono text-[11px] block uppercase">R — Recommendation</span>
+                    <p class="text-slate-700 mt-1 leading-relaxed">Initiate high-flow O₂ therapy via Non-Rebreather (10–15 L/min), obtain STAT ABG, and position patient in High-Fowler's.</p>
                 </div>
             </div>
         }
-        else if (currentTab == "history")
+
+        @if (currentTab == "history")
         {
-            <div class="space-y-2 text-slate-300">
-                <p><strong>Onset:</strong> Dyspnea worsened rapidly over the past 2 hours following heavy smoke exposure.</p>
-                <p><strong>Allergies:</strong> NKDA (No Known Drug Allergies).</p>
-                <p><strong>Medications:</strong> Salbutamol MDI PRN, Amlodipine 5mg OD.</p>
+            <div class="space-y-3">
+                <span class="text-slate-500 font-mono text-[11px] block font-bold">Select clinical interview questions:</span>
+                
+                @foreach (var q in interviewQuestions)
+                {
+                    <div class="p-3.5 rounded-2xl border transition @(q.IsAsked ? "bg-slate-50/80 border-slate-200" : "bg-white border-studio-border hover:border-studio-blue shadow-sm cursor-pointer")"
+                         @onclick="() => AskQuestion(q)">
+                        <div class="flex justify-between items-start">
+                            <span class="font-bold text-slate-800 flex items-center gap-2">
+                                <span class="text-studio-blue">💬</span> @q.QuestionText
+                            </span>
+                            @if (q.IsAsked)
+                            {
+                                <span class="text-[10px] font-mono text-emerald-600 font-bold">Asked ✓</span>
+                            }
+                        </div>
+
+                        @if (q.IsAsked)
+                        {
+                            <div class="mt-2.5 pt-2 border-t border-slate-200/70 text-slate-700 leading-relaxed italic">
+                                "Maria: @q.PatientResponse"
+                            </div>
+                            <div class="mt-2 text-[10px] font-mono text-studio-blue font-bold">
+                                💡 Revealed Cue: @q.ClinicalCueRevealed
+                            </div>
+                        }
+                    </div>
+                }
             </div>
         }
-        else if (currentTab == "exam")
+
+        @if (currentTab == "exam")
         {
-            <div class="space-y-2">
-                <button @onclick="@(() => revealedAuscultation = true)" class="w-full text-left p-2.5 bg-clinical-elevated hover:border-clinical-primary border border-clinical-border rounded-lg transition">
-                    <span class="font-mono text-clinical-primary block font-bold">🩺 Perform Lung Auscultation</span>
-                    <span class="text-slate-400 text-[11px]">@(revealedAuscultation ? "Bilateral diffuse polyphonic wheezing and prolonged expiratory phase." : "Click stethoscope to listen")</span>
-                </button>
+            <div class="space-y-3">
+                <span class="text-slate-500 font-mono text-[11px] block font-bold">Perform targeted physical assessments:</span>
+
+                @foreach (var exam in examActions)
+                {
+                    <div class="p-3.5 rounded-2xl border transition @(exam.IsPerformed ? "bg-slate-50/80 border-slate-200" : "bg-white border-studio-border hover:border-studio-blue shadow-sm cursor-pointer")"
+                         @onclick="() => PerformExam(exam)">
+                        <div class="flex justify-between items-start">
+                            <span class="font-bold text-slate-800 flex items-center gap-2">
+                                <span>🩺</span> @exam.ActionName
+                            </span>
+                            @if (exam.IsPerformed)
+                            {
+                                <span class="text-[10px] font-mono text-emerald-600 font-bold">Evaluated ✓</span>
+                            }
+                        </div>
+
+                        @if (exam.IsPerformed)
+                        {
+                            <div class="mt-2 pt-2 border-t border-slate-200/70 text-slate-800 leading-relaxed font-mono text-[11px] bg-white p-2 rounded-xl">
+                                <strong>Assessment Finding:</strong> @exam.FindingRevealed
+                            </div>
+                        }
+                    </div>
+                }
             </div>
         }
-        else if (currentTab == "orders")
+
+        @if (currentTab == "orders")
         {
-            <div class="space-y-2 font-mono text-[11px]">
-                <div class="p-2 bg-clinical-elevated border border-clinical-border rounded flex justify-between items-center">
-                    <span>12-Lead ECG Strip</span>
-                    <span class="text-clinical-warning">Sinus Tachycardia</span>
-                </div>
-                <div class="p-2 bg-clinical-elevated border border-clinical-border rounded flex justify-between items-center">
-                    <span>Arterial Blood Gas (ABG)</span>
-                    <span class="text-slate-400">Ordered</span>
-                </div>
-                <div class="p-2 bg-clinical-elevated border border-clinical-border rounded flex justify-between items-center">
-                    <span>Portable Chest X-Ray</span>
-                    <span class="text-clinical-primary">Hyperinflated lungs</span>
-                </div>
+            <div class="space-y-3">
+                <span class="text-slate-500 font-mono text-[11px] block font-bold">STAT Laboratory & Imaging Orders:</span>
+
+                @foreach (var order in orders)
+                {
+                    <div class="p-3.5 rounded-2xl border transition @(order.IsOrdered ? "bg-slate-50/80 border-slate-200" : "bg-white border-studio-border hover:border-studio-blue shadow-sm cursor-pointer")"
+                         @onclick="() => PlaceOrder(order)">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <span class="text-[10px] font-mono text-studio-blue uppercase font-bold block">@order.Category</span>
+                                <span class="font-bold text-slate-800">@order.TestName</span>
+                            </div>
+                            <span class="text-[10px] font-mono px-2 py-0.5 rounded-full @(order.IsOrdered ? "bg-emerald-50 text-emerald-700 font-bold border border-emerald-200" : "bg-slate-100 text-slate-500")">
+                                @(order.IsOrdered ? "Result Available" : "Click to Order")
+                            </span>
+                        </div>
+
+                        @if (order.IsOrdered)
+                        {
+                            <div class="mt-2.5 pt-2 border-t border-slate-200/70 space-y-1 bg-white p-2.5 rounded-xl border border-slate-100">
+                                <span class="text-[10px] font-mono text-slate-400 uppercase font-bold block">Diagnostic Telemetry:</span>
+                                <strong class="text-slate-900 block font-mono">@order.ResultSummary</strong>
+                                <p class="text-slate-600 text-[11px] leading-relaxed">@order.DetailedReport</p>
+                            </div>
+                        }
+                    </div>
+                }
             </div>
         }
+
+        @if (currentTab == "differential")
+        {
+            <div class="space-y-3">
+                <span class="text-slate-500 font-mono text-[11px] block font-bold">Select the primary working clinical diagnosis:</span>
+
+                @foreach (var diff in differentials)
+                {
+                    <div class="p-3.5 rounded-2xl border transition cursor-pointer @(selectedDifferentialId == diff.Id ? (diff.IsPrimary ? "bg-emerald-50 border-emerald-300 ring-2 ring-emerald-400" : "bg-rose-50 border-rose-300 ring-2 ring-rose-400") : "bg-white border-studio-border hover:border-slate-300 shadow-sm")"
+                         @onclick="() => SelectDifferential(diff)">
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold text-slate-800">@diff.DiagnosisName</span>
+                            @if (selectedDifferentialId == diff.Id)
+                            {
+                                <span class="text-xs font-mono font-bold @(diff.IsPrimary ? "text-emerald-700" : "text-rose-700")">
+                                    @(diff.IsPrimary ? "✓ Primary Diagnosis" : "✗ Incorrect Differential")
+                                </span>
+                            }
+                        </div>
+
+                        @if (selectedDifferentialId == diff.Id)
+                        {
+                            <div class="mt-2 pt-2 border-t border-slate-200/60 text-[11px] leading-relaxed text-slate-700">
+                                <strong>Clinical Rationale:</strong> @diff.Rationale
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+
     </div>
 </div>
 
 @code {
     private string currentTab = "sbar";
-    private bool revealedAuscultation = false;
-    private List<string> activeConditions = new() { "COPD Exacerbation", "Acute Hypoxemia", "Tachycardia" };
+    private string selectedDifferentialId = "";
 
-    private void RemoveCondition(string cond)
+    private List<InterviewQuestion> interviewQuestions = new()
     {
-        activeConditions.Remove(cond);
+        new() {
+            Id = "q1",
+            QuestionText = "Kailan po nagsimula ang matinding hirap sa paghinga?",
+            PatientResponse = "Kaninang umaga lang po pagkatapos magwalis sa labas na maraming usok... biglang sumikip ang dibdib ko.",
+            ClinicalCueRevealed = "Acute onset triggered by biomass smoke exposure; rapidly worsening over 2 hours."
+        },
+        new() {
+            Id = "q2",
+            QuestionText = "May iniinom po ba kayong maintenance na gamot sa baga?",
+            PatientResponse = "May Salbutamol inhaler po ako kaso naubos na noong isang linggo pa... hindi ko na nabili ulit.",
+            ClinicalCueRevealed = "Medication non-adherence due to depleted Salbutamol inhaler."
+        },
+        new() {
+            Id = "q3",
+            QuestionText = "May lagnat, panginginig, o plema po ba kayong napansin?",
+            PatientResponse = "Walang lagnat dok, pero may makapal na madilaw-dilaw na plema na mahirap ilabas.",
+            ClinicalCueRevealed = "Purulent sputum without fever (Anthonisen Type 1 COPD exacerbation)."
+        }
+    };
+
+    private List<ExamAction> examActions = new()
+    {
+        new() {
+            Id = "e1",
+            ActionName = "Auscultate Anterior & Posterior Lung Fields",
+            Technique = "Auscultation",
+            FindingRevealed = "Diffuse bilateral polyphonic expiratory wheezing; markedly prolonged expiratory phase; diminished breath sounds at bases."
+        },
+        new() {
+            Id = "e2",
+            ActionName = "Inspect Work of Breathing & Posture",
+            Technique = "Inspection",
+            FindingRevealed = "Orthopneic tripod position; prominent sternocleidomastoid & scalene accessory muscle retractions; pursed-lip breathing."
+        },
+        new() {
+            Id = "e3",
+            ActionName = "Palpate Lower Extremities for Edema",
+            Technique = "Palpation",
+            FindingRevealed = "No bilateral pitting pedal edema; calf compartments soft, non-tender, negative Homan's sign."
+        }
+    };
+
+    private List<DiagnosticOrder> orders = new()
+    {
+        new() {
+            Id = "o1",
+            TestName = "Arterial Blood Gas (ABG) on Room Air",
+            Category = "Laboratory",
+            ResultSummary = "pH 7.31 • PaCO₂ 52 mmHg • PaO₂ 58 mmHg • HCO₃ 28 mEq/L",
+            DetailedReport = "Acute on chronic respiratory acidosis with moderate-to-severe hypoxemia (PaO₂ 58 mmHg corresponds to SpO₂ 89%)."
+        },
+        new() {
+            Id = "o2",
+            TestName = "Portable Chest Radiograph (AP View)",
+            Category = "Imaging",
+            ResultSummary = "Hyperinflated lung fields, flattened bilateral diaphragms.",
+            DetailedReport = "Increased retrosternal clear space; no focal consolidation, no pneumothorax, no acute pulmonary vascular congestion."
+        },
+        new() {
+            Id = "o3",
+            TestName = "12-Lead Electrocardiogram (ECG)",
+            Category = "Diagnostic",
+            ResultSummary = "Sinus Tachycardia at 112 bpm • P-pulmonale in lead II",
+            DetailedReport = "No ischemic ST-segment elevation or T-wave inversion. P-pulmonale reflects chronic right atrial strain."
+        }
+    };
+
+    private List<DifferentialDiagnosis> differentials = new()
+    {
+        new() {
+            Id = "copd",
+            DiagnosisName = "Acute Exacerbation of COPD with Hypoxemic Respiratory Failure",
+            IsPrimary = true,
+            Rationale = "Fits the clinical triad: smoking history, acute bronchospasm with wheezing, respiratory acidosis (PaCO₂ 52), and prompt response to oxygen therapy."
+        },
+        new() {
+            Id = "pe",
+            DiagnosisName = "Acute Massive Pulmonary Embolism (PE)",
+            IsPrimary = false,
+            Rationale = "Unlikely: patient has bilateral polyphonic wheezes rather than clear lungs, no calf DVT signs, and classic COPD hyperinflation on CXR."
+        },
+        new() {
+            Id = "hf",
+            DiagnosisName = "Cardiogenic Pulmonary Edema / Acute Heart Failure",
+            IsPrimary = false,
+            Rationale = "Unlikely: chest X-ray shows hyperinflation without Kerley B lines or cardiomegaly; no bilateral pedal edema or elevated JVP."
+        },
+        new() {
+            Id = "pneumothorax",
+            DiagnosisName = "Tension Pneumothorax",
+            IsPrimary = false,
+            Rationale = "Contraindicated: breath sounds and wheezes are bilateral and symmetrical; no tracheal deviation or unilateral hyperresonance."
+        }
+    };
+
+    private void AskQuestion(InterviewQuestion q)
+    {
+        if (!q.IsAsked)
+        {
+            q.IsAsked = true;
+            Sim.RecordInterviewQuestion(q.QuestionText, q.PatientResponse);
+        }
+    }
+
+    private void PerformExam(ExamAction e)
+    {
+        if (!e.IsPerformed)
+        {
+            e.IsPerformed = true;
+            Sim.RecordExamAction(e.ActionName, e.FindingRevealed);
+        }
+    }
+
+    private void PlaceOrder(DiagnosticOrder o)
+    {
+        if (!o.IsOrdered)
+        {
+            o.IsOrdered = true;
+            Sim.RecordDiagnosticOrder(o.TestName, o.ResultSummary);
+        }
+    }
+
+    private void SelectDifferential(DifferentialDiagnosis d)
+    {
+        selectedDifferentialId = d.Id;
+        Sim.SelectDifferential(d.Id, d.IsPrimary, d.Rationale);
     }
 }
