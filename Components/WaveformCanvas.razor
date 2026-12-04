@@ -1,18 +1,28 @@
 @inject IJSRuntime JS
 
-<div class="relative w-full h-16 bg-slate-50/80 rounded-xl overflow-hidden px-3 py-1 flex flex-col justify-between">
-    <div class="flex justify-between items-center text-[10px] font-mono z-10 select-none">
-        <span class="font-bold tracking-wider" style="color: @Color">@Label</span>
-        <span class="text-slate-600 font-bold">@ValueDisplay</span>
+<div class="bg-white border border-studio-border rounded-[22px] p-3.5 shadow-soft flex flex-col justify-between h-24">
+    <!-- Top Header: High-Contrast Label & Status Pill (Archealth Style) -->
+    <div class="flex justify-between items-center font-mono select-none">
+        <div class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full" style="background-color: @Color"></span>
+            <span class="text-xs font-bold text-slate-800 tracking-tight">@Label</span>
+        </div>
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+            @ValueDisplay
+        </span>
     </div>
-    <canvas @ref="canvasRef" class="absolute inset-0 w-full h-full"></canvas>
+
+    <!-- Dedicated Bottom Waveform Zone (Zero text overlap) -->
+    <div class="relative w-full h-10 mt-1 overflow-hidden rounded-lg">
+        <canvas @ref="canvasRef" class="w-full h-full block"></canvas>
+    </div>
 </div>
 
 @code {
-    [Parameter] public string Label { get; set; } = "ECG II";
-    [Parameter] public string ValueDisplay { get; set; } = "112 bpm";
-    [Parameter] public string Color { get; set; } = "#10B981"; // Monitor green
-    [Parameter] public string WaveformType { get; set; } = "ecg"; // ecg, spo2, resp
+    [Parameter] public string Label { get; set; } = "ECG: 91";
+    [Parameter] public string ValueDisplay { get; set; } = "Sinus Tachy";
+    [Parameter] public string Color { get; set; } = "#10B981"; // Emerald green
+    [Parameter] public string WaveformType { get; set; } = "ecg";
 
     private ElementReference canvasRef;
 
