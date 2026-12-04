@@ -1,5 +1,8 @@
+using System.Text.Json.Serialization;
+
 namespace ClinSim.Models;
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum DifficultyLevel
 {
     Beginner,
@@ -7,6 +10,7 @@ public enum DifficultyLevel
     Advanced
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum ScenarioCategory
 {
     Emergency,
@@ -15,10 +19,13 @@ public enum ScenarioCategory
     OperatingRoom
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum EquipmentType
 {
     Diagnostic,
     LowFlowOxygen,
     HighFlowOxygen,
-    PersonalProtective
+    PersonalProtective,
+    NursingSkills,
+    Emergency
 }
