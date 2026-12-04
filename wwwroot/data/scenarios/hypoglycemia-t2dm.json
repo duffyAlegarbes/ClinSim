@@ -1,0 +1,42 @@
+{
+  "id": "hypoglycemia-t2dm",
+  "title": "Acute Hypoglycemia in Type 2 Diabetes",
+  "category": "Emergency",
+  "difficulty": "Beginner",
+  "estimatedDurationMinutes": 8,
+  "source": "Philippine Society of Endocrinology, Diabetes and Metabolism (PSEDM) Clinical Practice Guidelines 2020",
+  "reviewStatus": "reviewed",
+  "curriculumTags": [
+    "CMO 15 s. 2017: Endocrine & Metabolic Nursing Alterations",
+    "PNLE Area: Pharmacological & Parenteral Therapies"
+  ],
+  "description": "A 54-year-old female with Type 2 Diabetes on Glibenclamide and Insulin glargine took her morning medication but skipped breakfast, presenting diaphoresis, tremors, and BGL 42 mg/dL.",
+  "patient": {
+    "id": "patient-007",
+    "fullName": "Lourdes Villanueva",
+    "age": 54,
+    "gender": "Female",
+    "bedLocation": "ED Observation Bay 04",
+    "chiefComplaint": "Confusion, profuse cold sweating, palpitations, extreme hunger.",
+    "medicalHistory": "Type 2 Diabetes Mellitus x 8 years, Diabetic Nephropathy Stage 2.",
+    "vitals": {
+      "bloodPressureSystolic": 138,
+      "bloodPressureDiastolic": 82,
+      "heartRate": 116,
+      "respiratoryRate": 18,
+      "oxygenSaturation": 98,
+      "temperatureCelsius": 36.4,
+      "workOfBreathing": "Diaphoretic, tremulous, Glasgow Coma Scale (GCS) 13"
+    }
+  },
+  "objectives": [
+    "Recognize autonomic symptoms (sweating, tremor, tachycardia) and neuroglycopenic signs of hypoglycemia.",
+    "Check immediate capillary blood glucose via glucometer (confirm BGL < 70 mg/dL).",
+    "Administer 50 mL of 50% Dextrose in Water (D50W) IV push for symptomatic/unresponsive patient.",
+    "Recheck BGL after 15 minutes (Rule of 15) and initiate complex carbohydrate snack."
+  ],
+  "availableEquipment": [
+    { "id": "eq-glucometer", "name": "Point-of-Care Glucometer", "type": "Diagnostic", "description": "Rapid capillary blood glucose analysis." },
+    { "id": "eq-d50w", "name": "50% Dextrose in Water (D50W) 50mL Vial", "type": "Emergency", "description": "Immediate IV glucose administration." }
+  ]
+}

@@ -12,7 +12,14 @@ public class ScenarioProvider
     {
         "respiratory-distress.json",
         "dengue-warning-signs.json",
-        "pulmonary-tuberculosis.json"
+        "pulmonary-tuberculosis.json",
+        "postpartum-hemorrhage.json",
+        "leptospirosis-flood.json",
+        "hypertensive-urgency.json",
+        "hypoglycemia-t2dm.json",
+        "acute-gastroenteritis.json",
+        "pediatric-asthma.json",
+        "community-acquired-pneumonia.json"
     };
 
     public ScenarioProvider(HttpClient http)

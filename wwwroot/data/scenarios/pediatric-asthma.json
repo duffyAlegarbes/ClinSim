@@ -1,0 +1,42 @@
+{
+  "id": "pediatric-asthma",
+  "title": "Pediatric Bronchial Asthma Exacerbation",
+  "category": "ClinicalAssessment",
+  "difficulty": "Intermediate",
+  "estimatedDurationMinutes": 12,
+  "source": "Global Initiative for Asthma (GINA) Pediatric Guidelines 2023; PAFP Guidelines",
+  "reviewStatus": "draft",
+  "curriculumTags": [
+    "CMO 15 s. 2017: Care of Mother, Child and Adolescent (NCM 107)",
+    "PNLE Area: Pediatric Nursing"
+  ],
+  "description": "A 7-year-old boy presents with severe wheezing, subcostal retractions, and nasal flaring triggered by cold weather and viral upper respiratory infection.",
+  "patient": {
+    "id": "patient-009",
+    "fullName": "Lucas Dizon",
+    "age": 7,
+    "gender": "Male",
+    "bedLocation": "Pedia ED Bed 01",
+    "chiefComplaint": "Labored breathing, cough, wheezing, unable to finish feeding or talking.",
+    "medicalHistory": "Bronchial asthma diagnosed at age 4; mother has allergic rhinitis.",
+    "vitals": {
+      "bloodPressureSystolic": 102,
+      "bloodPressureDiastolic": 64,
+      "heartRate": 132,
+      "respiratoryRate": 36,
+      "oxygenSaturation": 91,
+      "temperatureCelsius": 37.5,
+      "workOfBreathing": "Marked subcostal retractions, nasal flaring, audible wheezes"
+    }
+  },
+  "objectives": [
+    "Differentiate pediatric respiratory distress from failure (retractions, nasal flaring, grunting).",
+    "Administer supplemental humidified oxygen via pediatric nasal cannula to maintain SpO₂ > 94%.",
+    "Deliver nebulized Salbutamol (2.5 mg) with Ipratropium bromide every 20 minutes for 3 doses.",
+    "Administer oral systemic corticosteroids (Prednisolone 1–2 mg/kg) and reassess pediatric respiratory score."
+  ],
+  "availableEquipment": [
+    { "id": "eq-pedneb", "name": "Pediatric Jet Nebulizer Mask", "type": "NursingSkills", "description": "Inhaled bronchodilator delivery system." },
+    { "id": "eq-spacer", "name": "Metered-Dose Inhaler with Valved Holding Chamber", "type": "NursingSkills", "description": "Aerosol delivery device." }
+  ]
+}

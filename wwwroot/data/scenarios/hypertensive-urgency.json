@@ -1,0 +1,42 @@
+{
+  "id": "hypertensive-urgency",
+  "title": "Hypertensive Crisis with Impending Target Organ Damage",
+  "category": "Emergency",
+  "difficulty": "Intermediate",
+  "estimatedDurationMinutes": 10,
+  "source": "Philippine Heart Association Clinical Practice Guidelines on Hypertension 2021",
+  "reviewStatus": "reviewed",
+  "curriculumTags": [
+    "CMO 15 s. 2017: Medical-Surgical Nursing — Cardiovascular Alterations",
+    "PNLE Area: Physiological Adaptation"
+  ],
+  "description": "A 62-year-old barangay tanod presents with BP 210/120 mmHg, throbbing occipital headache, and visual blurring after missing medication for 2 weeks.",
+  "patient": {
+    "id": "patient-006",
+    "fullName": "Eduardo Ramos",
+    "age": 62,
+    "gender": "Male",
+    "bedLocation": "ED Resuscitation Bay 01",
+    "chiefComplaint": "Severe pounding headache, dizziness, epistaxis, blurry vision.",
+    "medicalHistory": "Hypertension x 15 years, prior TIA 2 years ago, non-compliant on Losartan.",
+    "vitals": {
+      "bloodPressureSystolic": 210,
+      "bloodPressureDiastolic": 120,
+      "heartRate": 94,
+      "respiratoryRate": 20,
+      "oxygenSaturation": 97,
+      "temperatureCelsius": 36.8,
+      "workOfBreathing": "Alert, oriented, funduscopic examination shows arteriolar narrowing"
+    }
+  },
+  "objectives": [
+    "Differentiate Hypertensive Emergency (with target organ damage) from Hypertensive Urgency.",
+    "Avoid precipitous BP drop; target controlled reduction of MAP by no more than 20–25% over the first hour.",
+    "Administer oral/IV antihypertensive titration (Nicardipine infusion or Clonidine/Captopril per protocol).",
+    "Perform serial neurological checks (GCS and stroke scale) and 12-lead ECG."
+  ],
+  "availableEquipment": [
+    { "id": "eq-dinamap", "name": "Automated NIBP Monitor", "type": "Diagnostic", "description": "Serial automated BP cycling every 5 minutes." },
+    { "id": "eq-nicardipine", "name": "IV Nicardipine Infusion", "type": "NursingSkills", "description": "Titratable calcium channel blocker for acute BP control." }
+  ]
+}

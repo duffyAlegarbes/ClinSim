@@ -1,0 +1,43 @@
+{
+  "id": "postpartum-hemorrhage",
+  "title": "Postpartum Hemorrhage (PPH) — Uterine Atony",
+  "category": "Emergency",
+  "difficulty": "Advanced",
+  "estimatedDurationMinutes": 12,
+  "source": "WHO Recommendations for the Prevention and Treatment of Postpartum Haemorrhage 2018; DOH BEmONC Manual",
+  "reviewStatus": "reviewed",
+  "curriculumTags": [
+    "CMO 15 s. 2017: Care of Mother, Child and Adolescent (NCM 107)",
+    "PNLE Area: Maternal and Child Health"
+  ],
+  "description": "A 28-year-old G3P3 woman delivers a 4.1 kg infant and experiences continuous vaginal bleeding > 700 mL within 30 minutes postpartum with a boggy fundus.",
+  "patient": {
+    "id": "patient-004",
+    "fullName": "Rosario Mercado",
+    "age": 28,
+    "gender": "Female",
+    "bedLocation": "Delivery Suite 02",
+    "chiefComplaint": "Heavy persistent vaginal bleeding, dizziness, blurred vision.",
+    "medicalHistory": "Multiparity, prolonged labor (14 hours), no history of bleeding disorders.",
+    "vitals": {
+      "bloodPressureSystolic": 88,
+      "bloodPressureDiastolic": 55,
+      "heartRate": 124,
+      "respiratoryRate": 24,
+      "oxygenSaturation": 95,
+      "temperatureCelsius": 36.6,
+      "workOfBreathing": "Pallor, diaphoresis, soft boggy uterus palpable 3 cm above umbilicus"
+    }
+  },
+  "objectives": [
+    "Identify uterine atony as the primary cause of immediate postpartum hemorrhage (the 4 Ts: Tone).",
+    "Initiate immediate vigorous bimanual fundal massage until uterus becomes firm.",
+    "Administer Oxytocin 20 units in 1L Normal Saline at 60 drops/min and second-line uterotonics (Methylergonovine / Misoprostol).",
+    "Insert two large-bore IV lines (16G or 18G) and catheterize bladder to relieve uterine displacement."
+  ],
+  "availableEquipment": [
+    { "id": "eq-oxytocin", "name": "Oxytocin 10 IU Ampule", "type": "NursingSkills", "description": "First-line uterotonic agent." },
+    { "id": "eq-foley", "name": "Foley Catheter Set", "type": "NursingSkills", "description": "Decompress bladder to allow uterine contraction." },
+    { "id": "eq-ivlarge", "name": "Dual 16G IV Cannula Set", "type": "Emergency", "description": "Rapid volume resuscitation." }
+  ]
+}

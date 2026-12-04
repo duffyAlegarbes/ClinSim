@@ -1,0 +1,42 @@
+{
+  "id": "leptospirosis-flood",
+  "title": "Leptospirosis following Typhoon Inundation",
+  "category": "ClinicalAssessment",
+  "difficulty": "Intermediate",
+  "estimatedDurationMinutes": 10,
+  "source": "DOH Clinical Practice Guidelines for the Diagnosis and Management of Leptospirosis 2020",
+  "reviewStatus": "reviewed",
+  "curriculumTags": [
+    "CMO 15 s. 2017: Care of Clients with Infectious Diseases & Disaster Nursing",
+    "PNLE Area: Physiological Integrity & Community Epidemiology"
+  ],
+  "description": "A 36-year-old tricycle driver presents 8 days after wading in knee-deep floodwaters during Typhoon Carina with severe calf tenderness, conjunctival suffusion, and oliguria.",
+  "patient": {
+    "id": "patient-005",
+    "fullName": "Nestor Bautista",
+    "age": 36,
+    "gender": "Male",
+    "bedLocation": "Medical Ward Bed 11",
+    "chiefComplaint": "Intense bilateral calf pain, high fever, tea-colored urine, yellowish sclera.",
+    "medicalHistory": "Waded in floodwaters in Marikina 8 days ago with open skin abrasions on feet.",
+    "vitals": {
+      "bloodPressureSystolic": 105,
+      "bloodPressureDiastolic": 68,
+      "heartRate": 108,
+      "respiratoryRate": 20,
+      "oxygenSaturation": 96,
+      "temperatureCelsius": 39.1,
+      "workOfBreathing": "Bilateral conjunctival suffusion (red eyes without exudates), severe gastrocnemius tenderness"
+    }
+  },
+  "objectives": [
+    "Recognize the clinical presentation of moderate-to-severe Leptospirosis (Weil's disease triad).",
+    "Differentiate conjunctival suffusion from infectious conjunctivitis.",
+    "Order STAT Serum Creatinine, Blood Urea Nitrogen (BUN), Microscopic Agglutination Test (MAT), and urinalysis.",
+    "Administer IV Penicillin G 1.5 million units q6h or IV Ceftriaxone 1g OD and monitor urine output strictly."
+  ],
+  "availableEquipment": [
+    { "id": "eq-penicillin", "name": "IV Penicillin G / Ceftriaxone", "type": "NursingSkills", "description": "Targeted antibiotic regimen for leptospiremia." },
+    { "id": "eq-urobag", "name": "Urine Meter Catheter Bag", "type": "Diagnostic", "description": "Strict hourly urine output monitoring for acute kidney injury." }
+  ]
+}

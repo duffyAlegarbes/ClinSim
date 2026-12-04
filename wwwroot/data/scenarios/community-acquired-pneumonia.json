@@ -1,0 +1,42 @@
+{
+  "id": "community-acquired-pneumonia",
+  "title": "Community-Acquired Pneumonia — Moderate Risk",
+  "category": "ClinicalAssessment",
+  "difficulty": "Beginner",
+  "estimatedDurationMinutes": 10,
+  "source": "Philippine Clinical Practice Guidelines for Community-Acquired Pneumonia in Adults 2021",
+  "reviewStatus": "reviewed",
+  "curriculumTags": [
+    "CMO 15 s. 2017: Care of Clients with Oxygenation and Infectious Problems",
+    "PNLE Area: Physiological Integrity"
+  ],
+  "description": "A 66-year-old retired teacher presents with 5 days of fever, productive rust-colored sputum, right pleuritic chest pain, and localized crackles at the right lung base.",
+  "patient": {
+    "id": "patient-010",
+    "fullName": "Corazon Reyes",
+    "age": 66,
+    "gender": "Female",
+    "bedLocation": "Medical Ward Bed 08",
+    "chiefComplaint": "Productive cough with rust-colored sputum, shaking chills, right-sided chest pain when breathing in.",
+    "medicalHistory": "Diabetes mellitus controlled on Metformin; no history of antibiotic use in past 3 months.",
+    "vitals": {
+      "bloodPressureSystolic": 118,
+      "bloodPressureDiastolic": 72,
+      "heartRate": 96,
+      "respiratoryRate": 24,
+      "oxygenSaturation": 92,
+      "temperatureCelsius": 38.6,
+      "workOfBreathing": "Late inspiratory crackles over right lower lobe, increased tactile fremitus"
+    }
+  },
+  "objectives": [
+    "Calculate the CURB-65 / CRB-65 score to determine inpatient vs outpatient admission.",
+    "Recognize physical signs of pulmonary consolidation (bronchial breath sounds, egophony).",
+    "Obtain sputum Gram stain and blood cultures prior to antibiotic initiation.",
+    "Administer empiric antibiotics (beta-lactam + macrolide) within 4 hours of arrival."
+  ],
+  "availableEquipment": [
+    { "id": "eq-sputumcup", "name": "Sterile Sputum Collection Cup", "type": "Diagnostic", "description": "Specimen container for Gram stain and culture." },
+    { "id": "eq-abx", "name": "IV Ampicillin-Sulbactam / Ceftriaxone", "type": "NursingSkills", "description": "First-line empiric beta-lactam antibiotic." }
+  ]
+}

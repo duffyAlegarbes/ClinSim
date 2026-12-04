@@ -1,0 +1,42 @@
+{
+  "id": "acute-gastroenteritis",
+  "title": "Acute Gastroenteritis with Moderate Dehydration",
+  "category": "NursingSkills",
+  "difficulty": "Beginner",
+  "estimatedDurationMinutes": 10,
+  "source": "WHO / DOH Guidelines for the Management of Acute Diarrhea in Children and Adults",
+  "reviewStatus": "reviewed",
+  "curriculumTags": [
+    "CMO 15 s. 2017: Fluid and Electrolyte Management",
+    "PNLE Area: Physiological Integrity"
+  ],
+  "description": "A 19-year-old college student presents with 8 episodes of watery diarrhea, recurrent vomiting, poor skin turgor, and sunken eyes after eating street food.",
+  "patient": {
+    "id": "patient-008",
+    "fullName": "Kevin Morales",
+    "age": 19,
+    "gender": "Male",
+    "bedLocation": "ED Ambulatory Bed 05",
+    "chiefComplaint": "Severe abdominal cramps, watery stool > 8 times, vomiting, dry mouth.",
+    "medicalHistory": "Ate street food (isaw and fishballs) 18 hours prior; no prior hospitalizations.",
+    "vitals": {
+      "bloodPressureSystolic": 100,
+      "bloodPressureDiastolic": 65,
+      "heartRate": 105,
+      "respiratoryRate": 18,
+      "oxygenSaturation": 98,
+      "temperatureCelsius": 37.8,
+      "workOfBreathing": "Dry mucous membranes, skin pinch goes back slowly (> 2 seconds)"
+    }
+  },
+  "objectives": [
+    "Assess degree of dehydration based on WHO/DOH diarrhea assessment matrix.",
+    "Calculate fluid deficit and maintenance requirements.",
+    "Initiate Oral Rehydration Salts (ORS) or IV Plasmalyte / Ringer's Lactate if vomiting persists.",
+    "Educate on food safety, personal hygiene, and zinc supplementation."
+  ],
+  "availableEquipment": [
+    { "id": "eq-ors", "name": "WHO Low-Osmolarity ORS Packets", "type": "NursingSkills", "description": "Oral rehydration fluid." },
+    { "id": "eq-ivpl", "name": "IV Ringer's Lactate / Plasmalyte 1L", "type": "NursingSkills", "description": "Balanced crystalloid for parenteral rehydration." }
+  ]
+}
