@@ -1,5 +1,6 @@
 ﻿@inherits LayoutComponentBase
 @using Microsoft.AspNetCore.Components.Routing
+@inject SpacedRepetitionService DeckService
 
 <div class="min-h-screen flex flex-col bg-studio-bg text-studio-dark font-sans">
     
@@ -29,6 +30,18 @@
                 </NavLink>
                 <NavLink href="anatomy" class="archealth-nav py-2 hover:text-slate-900 transition">
                     3D Anatomy
+                </NavLink>
+                <NavLink href="review" class="archealth-nav py-2 hover:text-slate-900 transition flex items-center gap-1.5">
+                    Review Deck
+                    @if (DeckService.GetDueCount() > 0)
+                    {
+                        <span class="px-1.5 py-0.2 bg-blue-100 text-studio-blue text-[10px] font-bold rounded-full font-mono">
+                            @DeckService.GetDueCount()
+                        </span>
+                    }
+                </NavLink>
+                <NavLink href="challenges" class="archealth-nav py-2 hover:text-slate-900 transition">
+                    Challenges
                 </NavLink>
             </nav>
         </div>

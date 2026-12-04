@@ -1,0 +1,295 @@
+@page "/challenges"
+@using ClinSim.Models
+@inject NavigationManager Nav
+
+<div class="max-w-4xl mx-auto space-y-6 pb-20">
+    
+    <!-- Top Header -->
+    <div class="flex items-center justify-between border-b border-studio-border pb-4">
+        <div>
+            <div class="flex items-center gap-2">
+                <span class="text-xs font-mono font-bold text-studio-blue uppercase">Evidence-Informed Serious Games</span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-mono font-bold">Nursing Simulation</span>
+            </div>
+            <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">Clinical Challenge Arena</h1>
+            <p class="text-xs text-slate-500">Practice escape room cases, branching decisions, and multi-patient ward triage</p>
+        </div>
+
+        <button @onclick="@(() => Nav.NavigateTo("simulation"))" class="text-xs text-slate-500 hover:text-slate-900 font-semibold font-mono">
+            &larr; Back to Sim
+        </button>
+    </div>
+
+    <!-- Mode Selector Pills -->
+    <div class="flex flex-wrap gap-2 text-xs font-mono font-bold">
+        <button @onclick='() => selectedMode = "escape"' class="px-4 py-2 rounded-full border transition @(selectedMode == "escape" ? "bg-studio-blue text-white shadow-floating border-studio-blue" : "bg-white text-slate-600 border-studio-border hover:bg-slate-50")">
+            🔐 1. Escape Room: Locked Ward
+        </button>
+        <button @onclick='() => selectedMode = "branching"' class="px-4 py-2 rounded-full border transition @(selectedMode == "branching" ? "bg-studio-blue text-white shadow-floating border-studio-blue" : "bg-white text-slate-600 border-studio-border hover:bg-slate-50")">
+            🌿 2. Rapid Branching Decision
+        </button>
+        <button @onclick='() => selectedMode = "triage"' class="px-4 py-2 rounded-full border transition @(selectedMode == "triage" ? "bg-studio-blue text-white shadow-floating border-studio-blue" : "bg-white text-slate-600 border-studio-border hover:bg-slate-50")">
+            🏥 3. Ward Rounds Triage
+        </button>
+    </div>
+
+    <!-- ================= MODE 1: ESCAPE ROOM ================= -->
+    @if (selectedMode == "escape")
+    {
+        <div class="bg-white border border-studio-border rounded-[32px] p-6 shadow-soft space-y-5">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <div>
+                    <span class="text-[10px] font-mono uppercase text-studio-blue font-bold">Clinical Puzzle Lock @(escapeStep + 1) of 3</span>
+                    <h3 class="text-lg font-bold text-slate-900">@currentPuzzle.DoorName</h3>
+                </div>
+                <span class="px-3 py-1 bg-slate-100 text-slate-600 rounded-full font-mono text-xs font-bold">
+                    @(allPuzzlesSolved ? "🎉 WARD UNLOCKED" : "🔒 LOCKED")
+                </span>
+            </div>
+
+            @if (allPuzzlesSolved)
+            {
+                <div class="p-8 text-center bg-emerald-50 rounded-2xl border border-emerald-200 space-y-2">
+                    <span class="text-4xl block">🔓</span>
+                    <h4 class="text-base font-bold text-emerald-900">Ward Successfully Unlocked!</h4>
+                    <p class="text-xs text-emerald-700 max-w-md mx-auto">You accurately interpreted the ABG, neutralized the lethal arrhythmia, and titrated targeted oxygen therapy under time pressure.</p>
+                    <button @onclick="ResetEscapeRoom" class="mt-3 px-5 py-2 bg-emerald-700 text-white rounded-full text-xs font-bold">Play Again</button>
+                </div>
+            }
+            else
+            {
+                <div class="space-y-3 text-xs">
+                    <div class="p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                        <span class="font-bold text-slate-700 block mb-1">Clinical Scenario Clue:</span>
+                        <p class="text-slate-600 leading-relaxed">@currentPuzzle.ClinicalScenario</p>
+                    </div>
+
+                    <div class="p-3 bg-blue-50/70 border border-blue-100 rounded-2xl font-mono text-xs">
+                        <span class="font-bold text-studio-blue block text-[10px] uppercase">Telemetry / Clue Artifact:</span>
+                        <strong class="text-slate-900 text-sm">@currentPuzzle.ClueArtifact</strong>
+                    </div>
+
+                    <div class="space-y-2 pt-2">
+                        <span class="font-mono text-[11px] font-bold text-slate-500 block">Choose the correct clinical key to unlock:</span>
+                        @for (int i = 0; i < currentPuzzle.Options.Count; i++)
+                        {
+                            int optIndex = i;
+                            <button @onclick="() => SolvePuzzleOption(optIndex)" class="w-full text-left p-3.5 rounded-2xl border border-studio-border hover:border-studio-blue bg-white hover:bg-slate-50 transition flex items-center justify-between">
+                                <span class="font-medium text-slate-800">@currentPuzzle.Options[optIndex]</span>
+                                <span class="text-slate-400 font-mono text-xs">Unlock &rarr;</span>
+                            </button>
+                        }
+                    </div>
+
+                    @if (!string.IsNullOrEmpty(feedbackMessage))
+                    {
+                        <div class="p-3 rounded-xl border text-xs @(isCorrectFeedback ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-rose-50 text-rose-800 border-rose-200")">
+                            @feedbackMessage
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+
+    <!-- ================= MODE 2: BRANCHING DECISION ================= -->
+    @if (selectedMode == "branching")
+    {
+        <div class="bg-white border border-studio-border rounded-[32px] p-6 shadow-soft space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <span class="text-xs font-mono font-bold text-studio-blue uppercase">Rapid Decision Tree</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-xs font-mono font-bold">
+                    @branchingCase.PatientVitalBadge
+                </span>
+            </div>
+
+            <p class="text-xs text-slate-700 leading-relaxed">
+                @branchingCase.CurrentScenario
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                <button @onclick="() => ChooseBranch(true)" class="p-4 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-studio-blue rounded-2xl text-left transition">
+                    <span class="text-[10px] font-mono text-studio-blue uppercase font-bold block mb-1">Option A:</span>
+                    <strong class="text-xs text-slate-900 block">@branchingCase.OptionA</strong>
+                </button>
+                <button @onclick="() => ChooseBranch(false)" class="p-4 bg-slate-50 hover:bg-rose-50 border border-slate-200 hover:border-rose-300 rounded-2xl text-left transition">
+                    <span class="text-[10px] font-mono text-rose-600 uppercase font-bold block mb-1">Option B:</span>
+                    <strong class="text-xs text-slate-900 block">@branchingCase.OptionB</strong>
+                </button>
+            </div>
+
+            @if (!string.IsNullOrEmpty(branchingOutcome))
+            {
+                <div class="p-4 rounded-2xl border text-xs leading-relaxed @(isBranchAOptimal ? "bg-emerald-50 border-emerald-200 text-emerald-900" : "bg-rose-50 border-rose-200 text-rose-900")">
+                    <strong class="block font-bold mb-1">@(isBranchAOptimal ? "✓ Optimal Nursing Judgment:" : "⚠️ Complication Incurred:")</strong>
+                    @branchingOutcome
+                </div>
+            }
+        </div>
+    }
+
+    <!-- ================= MODE 3: WARD ROUNDS TRIAGE ================= -->
+    @if (selectedMode == "triage")
+    {
+        <div class="bg-white border border-studio-border rounded-[32px] p-6 shadow-soft space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <span class="text-xs font-mono font-bold text-studio-blue uppercase">Emergency Triage Prioritization</span>
+                <span class="text-xs text-slate-400 font-mono">Rank patients by ABC urgency</span>
+            </div>
+
+            <p class="text-xs text-slate-600">
+                You are managing 4 incoming Philippine ED patients. Assign urgency rank (1 = Highest / Immediate ABC threat, 4 = Stable):
+            </p>
+
+            <div class="space-y-3 pt-2">
+                @foreach (var pt in triagePatients)
+                {
+                    <div class="p-4 bg-slate-50/80 border border-slate-200 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                        <div class="text-xs">
+                            <span class="font-bold text-slate-900 block">@pt.PatientName, @pt.Age Yrs</span>
+                            <span class="text-slate-600 block">@pt.ChiefComplaint</span>
+                            <span class="text-[10px] font-mono text-amber-700 font-bold mt-1 block">@pt.VitalsPreview</span>
+                        </div>
+
+                        <div class="flex items-center gap-2 font-mono text-xs">
+                            <span class="text-slate-400 text-[10px]">Rank:</span>
+                            @for (int r = 1; r <= 4; r++)
+                            {
+                                int rankNum = r;
+                                <button @onclick="() => pt.StudentAssignedRank = rankNum" 
+                                        class="w-7 h-7 rounded-lg border font-bold text-xs transition @(pt.StudentAssignedRank == rankNum ? "bg-studio-blue text-white border-studio-blue" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100")">
+                                    @rankNum
+                                </button>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="pt-2 flex justify-end">
+                <button @onclick="EvaluateTriage" class="px-6 py-2.5 bg-studio-blue text-white font-bold text-xs rounded-full shadow-floating hover:opacity-90 transition font-mono">
+                    Submit Triage Evaluation &rarr;
+                </button>
+            </div>
+
+            @if (triageSubmitted)
+            {
+                <div class="p-4 bg-blue-50/80 border border-blue-200 rounded-2xl text-xs space-y-2">
+                    <span class="font-bold text-studio-blue font-mono block">Triage Feedback (ABC Principle):</span>
+                    <ul class="list-disc list-inside space-y-1 text-slate-700">
+                        <li><strong>Rank 1 (Immediate Airway/Breathing):</strong> Maria Santos (SpO₂ 89%, severe wheezing) requires immediate oxygenation before all others.</li>
+                        <li><strong>Rank 2 (Circulation/Impending Shock):</strong> Joshua Ramos (Dengue with pulse pressure 20 mmHg) requires STAT fluid resuscitation.</li>
+                        <li><strong>Rank 3 (Infection Control):</strong> Danilo Cruz (PTB hemoptysis) needs isolation room placement.</li>
+                        <li><strong>Rank 4 (Non-Emergent):</strong> Chronic stable diabetic follow-up.</li>
+                    </ul>
+                </div>
+            }
+        </div>
+    }
+
+</div>
+
+@code {
+    private string selectedMode = "escape";
+
+    // Mode 1: Escape Room State
+    private int escapeStep = 0;
+    private bool allPuzzlesSolved = false;
+    private string feedbackMessage = "";
+    private bool isCorrectFeedback = false;
+
+    private List<EscapeRoomPuzzle> escapePuzzles = new()
+    {
+        new() {
+            StepNumber = 1,
+            DoorName = "Lock 1: Arterial Blood Gas Vault",
+            ClinicalScenario = "To open the ward door, interpret the arterial blood gas of a 58yo COPD patient in severe dyspnea:",
+            ClueArtifact = "pH: 7.31 • PaCO₂: 52 mmHg • PaO₂: 58 mmHg • HCO₃: 28 mEq/L",
+            Options = new() { "Uncompensated Respiratory Alkalosis", "Partially Compensated Respiratory Acidosis with Hypoxemia", "Metabolic Acidosis with Kussmaul Breathing" },
+            CorrectOptionIndex = 1,
+            Rationale = "pH < 7.35 (acidosis), elevated PaCO₂ indicates respiratory cause, and elevated HCO₃ indicates renal compensation."
+        },
+        new() {
+            StepNumber = 2,
+            DoorName = "Lock 2: Arrhythmia Defibrillation Grid",
+            ClinicalScenario = "Patient suddenly collapses. Telemetry shows wide, bizarre, chaotic fibrillatory waves with no pulse:",
+            ClueArtifact = "Rhythm: Ventricular Fibrillation (VF) • Pulse: Pulseless",
+            Options = new() { "Administer IV Atropine 1mg", "Immediate CPR & Asynchronous Defibrillation at 200J", "Synchronized Cardioversion at 50J" },
+            CorrectOptionIndex = 1,
+            Rationale = "Pulseless VF is a shockable cardiac arrest rhythm requiring immediate CPR and unsynchronized defibrillation."
+        },
+        new() {
+            StepNumber = 3,
+            DoorName = "Lock 3: Oxygen Flow Chamber",
+            ClinicalScenario = "Target SpO₂ is 95%. Patient entrains 30 L/min minute ventilation on room air. Select the correct delivery device:",
+            ClueArtifact = "Baseline SpO₂: 88% • RR: 30 /min",
+            Options = new() { "Simple Face Mask at 3 L/min", "Non-Rebreather Mask at 15 L/min with inflated reservoir", "Nasal Cannula at 1 L/min" },
+            CorrectOptionIndex = 1,
+            Rationale = "Only high-flow oxygen with an inflated reservoir bag delivers high FiO₂ (80-95%) matching peak inspiratory flow."
+        }
+    };
+
+    private EscapeRoomPuzzle currentPuzzle => escapePuzzles[escapeStep];
+
+    private void SolvePuzzleOption(int selectedIndex)
+    {
+        if (selectedIndex == currentPuzzle.CorrectOptionIndex)
+        {
+            isCorrectFeedback = true;
+            feedbackMessage = $"✓ Correct! Door {escapeStep + 1} unlocked. {currentPuzzle.Rationale}";
+            if (escapeStep < escapePuzzles.Count - 1)
+            {
+                escapeStep++;
+            }
+            else
+            {
+                allPuzzlesSolved = true;
+            }
+        }
+        else
+        {
+            isCorrectFeedback = false;
+            feedbackMessage = "✗ Incorrect clinical choice. Review the telemetry artifact clue.";
+        }
+    }
+
+    private void ResetEscapeRoom()
+    {
+        escapeStep = 0;
+        allPuzzlesSolved = false;
+        feedbackMessage = "";
+    }
+
+    // Mode 2: Branching State
+    private BranchingDecision branchingCase = new()
+    {
+        CurrentScenario = "Maria Santos (58 F, COPD) arrives in severe distress. SpO₂ is 89%. You have 10 seconds to make the initial priority decision:",
+        PatientVitalBadge = "SpO₂ 89% • RR 28 • HR 112",
+        OptionA = "Position in High-Fowler's & apply 15 L/min Non-Rebreather",
+        OptionB = "Place flat supine and draw blood cultures first",
+        ConsequenceA = "Optimal nursing judgment! Orthopneic positioning relieves diaphragm compression and 15L Non-Rebreather elevates saturation to 97% within 45 seconds.",
+        ConsequenceB = "Severe complication: Placing a dyspneic orthopneic COPD patient supine precipitates acute respiratory failure. Diaphragmatic excursion is severely compromised.",
+        IsAOptimal = true
+    };
+
+    private string branchingOutcome = "";
+    private bool isBranchAOptimal = false;
+
+    private void ChooseBranch(bool choseA)
+    {
+        isBranchAOptimal = choseA;
+        branchingOutcome = choseA ? branchingCase.ConsequenceA : branchingCase.ConsequenceB;
+    }
+
+    // Mode 3: Triage State
+    private List<TriagePatient> triagePatients = new()
+    {
+        new() { Id = "1", PatientName = "Maria Santos", Age = 58, ChiefComplaint = "Severe acute dyspnea, wheezing, orthopnea", VitalsPreview = "SpO₂: 89% • RR: 28 • HR: 112", CorrectPriorityRank = 1 },
+        new() { Id = "2", PatientName = "Joshua Ramos", Age = 21, ChiefComplaint = "Dengue Day 4 defervescence, epistaxis, abdominal pain", VitalsPreview = "BP: 95/75 (PP 20) • HR: 118", CorrectPriorityRank = 2 },
+        new() { Id = "3", PatientName = "Danilo Cruz", Age = 44, ChiefComplaint = "Pulmonary TB with 1 tbsp hemoptysis", VitalsPreview = "SpO₂: 93% • Temp: 38.2°C", CorrectPriorityRank = 3 },
+        new() { Id = "4", PatientName = "Elena Gomez", Age = 62, ChiefComplaint = "Chronic Type 2 Diabetes for routine insulin renewal", VitalsPreview = "BP: 124/80 • BGL: 130 mg/dL", CorrectPriorityRank = 4 }
+    };
+
+    private bool triageSubmitted = false;
+    private void EvaluateTriage() => triageSubmitted = true;
+}
