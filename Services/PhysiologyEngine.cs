@@ -184,4 +184,42 @@ public class PhysiologyEngine : IDisposable
         _timer.Stop();
         _timer.Dispose();
     }
+
+    public ClinicalScoreBreakdown ScoreBreakdown { get; set; } = new();
+    public string SelectedDiagnosisId { get; set; } = string.Empty;
+    public int QuestionsAskedCount { get; set; } = 0;
+    public int ExamsPerformedCount { get; set; } = 0;
+    public int OrdersPlacedCount { get; set; } = 0;
+
+    public void RecordInterviewQuestion(string questionText, string answer)
+    {
+        QuestionsAskedCount++;
+        LogEvent("Action", $"Interviewed patient: \"{questionText}\" → \"{answer}\"", "Trainee", "Normal");
+    }
+
+    public void RecordExamAction(string actionName, string finding)
+    {
+        ExamsPerformedCount++;
+        LogEvent("Action", $"Physical exam: {actionName} → Revealed: {finding}", "Trainee", "Success");
+    }
+
+    public void RecordDiagnosticOrder(string testName, string result)
+    {
+        OrdersPlacedCount++;
+        LogEvent("Action", $"Ordered STAT diagnostic: {testName} → Result: {result}", "Trainee", "Normal");
+    }
+
+    public void SelectDifferential(string diagnosisId, bool isCorrect, string rationale)
+    {
+        SelectedDiagnosisId = diagnosisId;
+        if (isCorrect)
+        {
+            LogEvent("Milestone", $"Accurate primary diagnosis selected: {diagnosisId}. {rationale}", "Trainee", "Success");
+        }
+        else
+        {
+            LogEvent("SafetyAlert", $"Incorrect diagnosis selected: {diagnosisId}. Penalty applied.", "Trainee", "Warning");
+            ScoreBreakdown.PrioritizeHypothesesScore = Math.Max(0, ScoreBreakdown.PrioritizeHypothesesScore - 8);
+        }
+    }
 }
