@@ -17,4 +17,6 @@ builder.Services.AddScoped<PhysiologyEngine>();
 
 builder.Services.AddSingleton<SpacedRepetitionService>();
 
+builder.Services.AddSingleton<PnleService>();
+
 await builder.Build().RunAsync();
