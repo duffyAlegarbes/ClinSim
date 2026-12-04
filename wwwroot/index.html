@@ -5,47 +5,129 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ClinSim — Clinical Simulation Platform</title>
     <base href="/" />
-    <!-- Tailwind CSS -->
+
+    <!-- Plus Jakarta Sans & JetBrains Mono (Designer Typography) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
             theme: {
                 extend: {
                     colors: {
-                        clinical: {
-                            bg: '#0B0F17',
-                            surface: '#131B26',
-                            elevated: '#1C2636',
-                            border: '#2A384C',
-                            primary: '#00C2CB',
-                            success: '#10B981',
-                            warning: '#F59E0B',
-                            danger: '#EF4444'
+                        archealth: {
+                            teal: '#133E36',       // Signature dark pine teal
+                            tealCard: '#18473E',   // Card surface inside teal
+                            tealMuted: '#A7C4BD',  // Subdued text inside teal
+                            mint: '#34D399',       // Accent mint highlight
+                        },
+                        studio: {
+                            bg: '#F8FAFC',         // Off-white canvas
+                            surface: '#FFFFFF',
+                            border: '#E8EDF2',     // Ultra-soft subtle border
+                            borderHover: '#CBD5E1',
+                            dark: '#0F172A',
+                            muted: '#64748B',
+                            lightMuted: '#94A3B8',
+                            blue: '#1E60F2',       // Image 1 electric blue
+                            cyan: '#00C2CB',
+                            orbit: '#38BDF8'
                         }
                     },
                     fontFamily: {
-                        mono: ['JetBrains Mono', 'Roboto Mono', 'monospace'],
-                        sans: ['Inter', 'system-ui', 'sans-serif']
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace']
+                    },
+                    boxShadow: {
+                        'soft': '0 8px 30px -4px rgba(0, 0, 0, 0.04), 0 2px 6px -1px rgba(0, 0, 0, 0.02)',
+                        'floating': '0 20px 40px -8px rgba(30, 96, 242, 0.15)',
                     }
                 }
             }
         }
     </script>
     <style>
-    a.active {
-        background-color: #1C2636 !important;
-        color: #00C2CB !important;
-        border-left: 4px solid #00C2CB !important;
-        font-weight: 600 !important;
-    }
-</style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #F8FAFC;
+        }
+        /* Active Navigation Tab Style */
+        .archealth-nav.active {
+            color: #0F172A !important;
+            font-weight: 700 !important;
+            border-bottom: 2px solid #0F172A !important;
+        }
+    </style>
 </head>
-<body class="bg-clinical-bg text-slate-100 font-sans antialiased min-h-screen">
+<body class="bg-studio-bg text-studio-dark antialiased min-h-screen">
     <div id="app">
         <div class="flex items-center justify-center min-h-screen">
-            <span class="text-clinical-primary font-mono animate-pulse">Loading ClinSim...</span>
+            <div class="flex items-center gap-3">
+                <span class="w-3.5 h-3.5 rounded-full bg-studio-blue animate-ping"></span>
+                <span class="text-slate-900 font-bold tracking-tight text-lg">ClinSim<span class="text-studio-blue">.</span></span>
+            </div>
         </div>
     </div>
+
+    <!-- Procedural Waveform Renderer -->
+    <script>
+        window.initWaveformCanvas = function(canvas, color, type) {
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            let width = canvas.width = canvas.parentElement.clientWidth;
+            let height = canvas.height = canvas.parentElement.clientHeight;
+            let x = 0;
+            let prevY = height / 2;
+
+            window.addEventListener('resize', () => {
+                if (canvas.parentElement) {
+                    width = canvas.width = canvas.parentElement.clientWidth;
+                    height = canvas.height = canvas.parentElement.clientHeight;
+                }
+            });
+
+            function getPoint(t) {
+                const mid = height / 2;
+                if (type === 'ecg') {
+                    const cycle = t % 100;
+                    if (cycle > 40 && cycle < 44) return mid + 6;
+                    if (cycle >= 44 && cycle < 49) return mid - 20;
+                    if (cycle >= 49 && cycle < 53) return mid + 10;
+                    if (cycle > 65 && cycle < 75) return mid - 5;
+                    return mid;
+                } else if (type === 'resp') {
+                    const cycle = (t % 180) / 180;
+                    return mid - Math.sin(cycle * Math.PI * 2) * 8;
+                } else {
+                    const cycle = (t % 100) / 100;
+                    return mid - Math.sin(cycle * Math.PI * 2) * 10;
+                }
+            }
+
+            let t = 0;
+            function animate() {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+                ctx.fillRect(x, 0, 4, height);
+
+                const y = getPoint(t);
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(x === 0 ? 0 : x - 1, prevY);
+                ctx.lineTo(x, y);
+                ctx.stroke();
+
+                prevY = y;
+                x = (x + 1) % width;
+                t += 1.6;
+                requestAnimationFrame(animate);
+            }
+            animate();
+        };
+    </script>
     <script src="_framework/blazor.webassembly.js"></script>
 </body>
 </html>
