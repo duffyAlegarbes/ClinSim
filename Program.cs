@@ -11,4 +11,6 @@ builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.
 
 builder.Services.AddScoped<ScenarioProvider>();
 
+builder.Services.AddScoped<AnatomyCatalogService>();
+
 await builder.Build().RunAsync();
