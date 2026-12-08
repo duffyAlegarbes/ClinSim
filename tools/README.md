@@ -1,0 +1,15 @@
+# tools
+
+Node scripts for asset work. They never ship with the app. Run `npm install` here once.
+
+| Script | What it does |
+|---|---|
+| `node inspect-glb.mjs <file-or-folder> [--md out.md] [--max-names N]` | Prints size, node, mesh and triangle counts, materials, textures and the node tree of each GLB. `--md` writes `docs/model-inventory.md`. |
+| `node optimize-models.mjs` | Rebuilds `wwwroot/models/nih` and `wwwroot/models/sketchfab` from the original downloads (dedupe, prune, simplify, WebP textures, meshopt). Originals stay outside the repo: `CLINSIM_ASSETS` (default `C:/DUFFY/ClinSim-assets`) and `CLINSIM_WORK` (default `C:/DUFFY/clinsim-work`, which holds the Sketchfab glTF converted with `npx gltf-transform copy scene.gltf out.glb`). |
+| `node generate-attribution.mjs` | Regenerates `ATTRIBUTION.md` from `wwwroot/data/assets.json`. |
+
+Regenerate the inventory from the repo root:
+
+```
+node tools/inspect-glb.mjs wwwroot/models --md docs/model-inventory.md
+```

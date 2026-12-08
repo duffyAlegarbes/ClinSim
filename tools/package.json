@@ -1,0 +1,19 @@
+{
+  "name": "clinsim-tools",
+  "private": true,
+  "type": "module",
+  "description": "Asset tooling for ClinSim (GLB inspection and optimization). Not shipped with the app.",
+  "scripts": {
+    "inspect": "node inspect-glb.mjs ../wwwroot/models",
+    "optimize": "node optimize-models.mjs"
+  },
+  "devDependencies": {
+    "@gltf-transform/cli": "^4.1.0",
+    "@gltf-transform/core": "^4.1.0",
+    "@gltf-transform/extensions": "^4.1.0",
+    "@gltf-transform/functions": "^4.1.0",
+    "draco3dgltf": "^1.5.7",
+    "meshoptimizer": "^0.22.0",
+    "sharp": "^0.35.6"
+  }
+}

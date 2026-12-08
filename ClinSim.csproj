@@ -20,6 +20,14 @@
     <EmbeddedResource Remove="tests/**" />
   </ItemGroup>
 
+  <!-- Node asset tooling (gltf-transform scripts); not part of the app. -->
+  <ItemGroup>
+    <Compile Remove="tools/**" />
+    <Content Remove="tools/**" />
+    <None Remove="tools/**" />
+    <EmbeddedResource Remove="tools/**" />
+  </ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="ClinSim.Tests" />
   </ItemGroup>
