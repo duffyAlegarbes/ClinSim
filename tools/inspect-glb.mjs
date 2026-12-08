@@ -12,6 +12,7 @@ import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import draco3d from 'draco3dgltf';
 import { MeshoptDecoder } from 'meshoptimizer';
+import { getBounds } from '@gltf-transform/functions';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -83,7 +84,15 @@ async function inspect(file) {
   for (const scene of root.listScenes()) for (const n of scene.listChildren()) walk(n, 0);
 
   const textures = root.listTextures();
+  const scene = root.getDefaultScene() ?? root.listScenes()[0];
+  const fmt = (v) => v.map((x) => +x.toFixed(3));
+  let bounds = null;
+  if (scene) {
+    const b = getBounds(scene);
+    bounds = { min: fmt(b.min), max: fmt(b.max), size: fmt(b.max.map((m, i) => m - b.min[i])) };
+  }
   return {
+    bounds,
     file: path.basename(file),
     rel: file,
     size,
@@ -119,6 +128,7 @@ for (const r of results) {
     `${r.rel}\n  size ${mb(r.size)} | nodes ${r.nodes} | meshes ${r.meshes} | mesh nodes ${r.meshNodes} | triangles ${r.triangles.toLocaleString('en-US')}`
   );
   console.log(`  extensions: ${r.extensions.join(', ') || 'none'}`);
+  if (r.bounds) console.log(`  bounds: min [${r.bounds.min}] max [${r.bounds.max}] size [${r.bounds.size}]`);
   console.log(`  materials (${r.materials.length}): ${r.materials.slice(0, 12).join(', ')}${r.materials.length > 12 ? ', ...' : ''}`);
   if (r.textures.length) console.log(`  textures: ${r.textures.join('; ')}`);
   const shown = r.names.slice(0, maxNames);
@@ -141,6 +151,7 @@ if (mdOut) {
     lines.push(`## ${r.rel.replace(/\\/g, '/')}`, '');
     lines.push(`- Size: ${mb(r.size)}; nodes ${r.nodes}; meshes ${r.meshes}; mesh nodes ${r.meshNodes}; triangles ${r.triangles.toLocaleString('en-US')}`);
     lines.push(`- Extensions: ${r.extensions.join(', ') || 'none'}`);
+    if (r.bounds) lines.push(`- World bounds (glTF units, Y up): min [${r.bounds.min.join(', ')}], max [${r.bounds.max.join(', ')}], size [${r.bounds.size.join(', ')}]`);
     lines.push(`- Materials (${r.materials.length}): ${r.materials.join(', ')}`);
     if (r.textures.length) lines.push(`- Textures: ${r.textures.join('; ')}`);
     lines.push('', `<details><summary>Node tree (${r.names.length} nodes)</summary>`, '', '```');
