@@ -23,6 +23,20 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
   - Anatomy of the Inner Ear - by University of Dundee School of Medicine - CC-BY-NC-SA 4.0
   - Kidney - by lissiecowley - CC-BY-NC 4.0
 
+### Z-Anatomy organ extracts (heart, lungs, kidneys, digestive tract)
+
+- Author: nqwrc (web export); Z-Anatomy; BodyParts3D, The Database Center for Life Science
+- Source: [Derived from nqwrc/3d-anatomy cardiovascular.glb and visceral.glb (commit 8ca3b74)](https://github.com/nqwrc/3d-anatomy)
+- License: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+- Retrieved: 2026-12-08
+- Changes: Selected named structures extracted with tools/extract-zanatomy.mjs (node names kept), simplified to about 35-50% of triangles, re-compressed with meshopt instead of Draco.
+- Files: `wwwroot/models/zanatomy/heart.glb`, `wwwroot/models/zanatomy/lungs.glb`, `wwwroot/models/zanatomy/kidneys.glb`, `wwwroot/models/zanatomy/digestive.glb`
+- Notes: Shared alike under the same license as the source. kidneys.glb contains the CC BY-NC kidney mesh.
+- Required attribution:
+  - BodyParts3D - The Database Center for Life Science - CC-BY-SA 2.1 Japan
+  - Z-Anatomy - The open source atlas of anatomy - CC-BY-SA 4.0
+  - Kidney - by lissiecowley - CC-BY-NC 4.0
+
 ### Heart, male (Human Reference Atlas, VH_M)
 
 - Author: Human Reference Atlas (HuBMAP / HRA) via NIH 3D
@@ -90,6 +104,36 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
 - Notes: Image-based lighting for the 3D viewer. Attribution not required under CC0; credited anyway.
 
 ## Software
+
+### three.js r187 (0.187.0) with GLTFLoader, DRACOLoader, HDRLoader, OrbitControls, RoomEnvironment
+
+- Author: three.js authors
+- Source: [npm package three@0.187.0, vendored by tools/vendor-three.mjs](https://threejs.org/)
+- License: [MIT](https://github.com/mrdoob/three.js/blob/dev/LICENSE)
+- Retrieved: 2026-12-08
+- Changes: Not modified.
+- Files: `wwwroot/js/lib/three/LICENSE`, `wwwroot/js/lib/three/VERSION`, `wwwroot/js/lib/three/build/three.module.js`, `wwwroot/js/lib/three/build/three.core.js`, `wwwroot/js/lib/three/addons/controls/OrbitControls.js`, `wwwroot/js/lib/three/addons/environments/RoomEnvironment.js`, `wwwroot/js/lib/three/addons/loaders/DRACOLoader.js`, `wwwroot/js/lib/three/addons/loaders/GLTFLoader.js`, `wwwroot/js/lib/three/addons/loaders/HDRLoader.js`, `wwwroot/js/lib/three/addons/utils/BufferGeometryUtils.js`, `wwwroot/js/lib/three/addons/utils/SkeletonUtils.js`
+- Notes: 3D rendering for the anatomy viewer. Served locally so the viewer works offline.
+
+### Draco 3D geometry decoder (WebAssembly)
+
+- Author: Google
+- Source: [Bundled with three@0.187.0 (examples/jsm/libs/draco/gltf)](https://github.com/google/draco)
+- License: [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0)
+- Retrieved: 2026-12-08
+- Changes: Not modified.
+- Files: `wwwroot/js/lib/three/addons/libs/draco/gltf/draco_decoder.js`, `wwwroot/js/lib/three/addons/libs/draco/gltf/draco_decoder.wasm`, `wwwroot/js/lib/three/addons/libs/draco/gltf/draco_wasm_wrapper.js`
+- Notes: Decodes the Draco-compressed Z-Anatomy system files.
+
+### meshoptimizer decoder
+
+- Author: Arseny Kapoulkine
+- Source: [Bundled with three@0.187.0 (examples/jsm/libs)](https://github.com/zeux/meshoptimizer)
+- License: [MIT](https://github.com/zeux/meshoptimizer/blob/master/LICENSE.md)
+- Retrieved: 2026-12-08
+- Changes: Not modified.
+- Files: `wwwroot/js/lib/three/addons/libs/meshopt_decoder.module.js`
+- Notes: Decodes meshopt-compressed models (NIH, Sketchfab and Z-Anatomy extracts).
 
 ### Procedural waveform synthesis
 

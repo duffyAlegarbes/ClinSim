@@ -36,6 +36,30 @@
       "notes": "Non-commercial because the inner ear (nervous.glb) and kidney (visceral.glb) meshes are NC-licensed. Educational, non-commercial use only. LICENSE, NOTICE and the upstream License.txt are shipped next to the models."
     },
     {
+      "id": "zanatomy-organs",
+      "category": "3D model",
+      "title": "Z-Anatomy organ extracts (heart, lungs, kidneys, digestive tract)",
+      "files": [
+        "models/zanatomy/heart.glb",
+        "models/zanatomy/lungs.glb",
+        "models/zanatomy/kidneys.glb",
+        "models/zanatomy/digestive.glb"
+      ],
+      "source": "Derived from nqwrc/3d-anatomy cardiovascular.glb and visceral.glb (commit 8ca3b74)",
+      "url": "https://github.com/nqwrc/3d-anatomy",
+      "license": "CC BY-NC-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+      "author": "nqwrc (web export); Z-Anatomy; BodyParts3D, The Database Center for Life Science",
+      "attribution": [
+        "BodyParts3D - The Database Center for Life Science - CC-BY-SA 2.1 Japan",
+        "Z-Anatomy - The open source atlas of anatomy - CC-BY-SA 4.0",
+        "Kidney - by lissiecowley - CC-BY-NC 4.0"
+      ],
+      "retrievedOn": "2026-12-08",
+      "modified": "Selected named structures extracted with tools/extract-zanatomy.mjs (node names kept), simplified to about 35-50% of triangles, re-compressed with meshopt instead of Draco.",
+      "notes": "Shared alike under the same license as the source. kidneys.glb contains the CC BY-NC kidney mesh."
+    },
+    {
       "id": "nih-hra-heart-male",
       "category": "3D model",
       "title": "Heart, male (Human Reference Atlas, VH_M)",
@@ -128,6 +152,67 @@
       "retrievedOn": "2026-12-08",
       "modified": "Not modified.",
       "notes": "Image-based lighting for the 3D viewer. Attribution not required under CC0; credited anyway."
+    },
+    {
+      "id": "threejs",
+      "category": "Software",
+      "title": "three.js r187 (0.187.0) with GLTFLoader, DRACOLoader, HDRLoader, OrbitControls, RoomEnvironment",
+      "files": [
+        "js/lib/three/LICENSE",
+        "js/lib/three/VERSION",
+        "js/lib/three/build/three.module.js",
+        "js/lib/three/build/three.core.js",
+        "js/lib/three/addons/controls/OrbitControls.js",
+        "js/lib/three/addons/environments/RoomEnvironment.js",
+        "js/lib/three/addons/loaders/DRACOLoader.js",
+        "js/lib/three/addons/loaders/GLTFLoader.js",
+        "js/lib/three/addons/loaders/HDRLoader.js",
+        "js/lib/three/addons/utils/BufferGeometryUtils.js",
+        "js/lib/three/addons/utils/SkeletonUtils.js"
+      ],
+      "source": "npm package three@0.187.0, vendored by tools/vendor-three.mjs",
+      "url": "https://threejs.org/",
+      "license": "MIT",
+      "licenseUrl": "https://github.com/mrdoob/three.js/blob/dev/LICENSE",
+      "author": "three.js authors",
+      "attribution": [],
+      "retrievedOn": "2026-12-08",
+      "modified": "Not modified.",
+      "notes": "3D rendering for the anatomy viewer. Served locally so the viewer works offline."
+    },
+    {
+      "id": "draco-decoder",
+      "category": "Software",
+      "title": "Draco 3D geometry decoder (WebAssembly)",
+      "files": [
+        "js/lib/three/addons/libs/draco/gltf/draco_decoder.js",
+        "js/lib/three/addons/libs/draco/gltf/draco_decoder.wasm",
+        "js/lib/three/addons/libs/draco/gltf/draco_wasm_wrapper.js"
+      ],
+      "source": "Bundled with three@0.187.0 (examples/jsm/libs/draco/gltf)",
+      "url": "https://github.com/google/draco",
+      "license": "Apache 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "author": "Google",
+      "attribution": [],
+      "retrievedOn": "2026-12-08",
+      "modified": "Not modified.",
+      "notes": "Decodes the Draco-compressed Z-Anatomy system files."
+    },
+    {
+      "id": "meshopt-decoder",
+      "category": "Software",
+      "title": "meshoptimizer decoder",
+      "files": ["js/lib/three/addons/libs/meshopt_decoder.module.js"],
+      "source": "Bundled with three@0.187.0 (examples/jsm/libs)",
+      "url": "https://github.com/zeux/meshoptimizer",
+      "license": "MIT",
+      "licenseUrl": "https://github.com/zeux/meshoptimizer/blob/master/LICENSE.md",
+      "author": "Arseny Kapoulkine",
+      "attribution": [],
+      "retrievedOn": "2026-12-08",
+      "modified": "Not modified.",
+      "notes": "Decodes meshopt-compressed models (NIH, Sketchfab and Z-Anatomy extracts)."
     },
     {
       "id": "clinsim-waveforms",

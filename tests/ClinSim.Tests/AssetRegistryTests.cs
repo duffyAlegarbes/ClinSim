@@ -12,7 +12,7 @@ public class AssetRegistryTests
     private static readonly JsonSerializerOptions Options = new() { PropertyNameCaseInsensitive = true };
 
     // Asset folders are scanned in place (not copied to test output) to avoid copying large binaries.
-    private static readonly string[] AssetFolders = { "models", "hdri" };
+    private static readonly string[] AssetFolders = { "models", "hdri", "js/lib" };
 
     private static string FindWwwroot()
     {
