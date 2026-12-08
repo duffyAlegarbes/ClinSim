@@ -105,14 +105,14 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
 
 ## Software
 
-### three.js r187 (0.187.0) with GLTFLoader, DRACOLoader, HDRLoader, OrbitControls, RoomEnvironment
+### three.js r187 (0.187.0) with GLTFLoader, DRACOLoader, HDRLoader, OrbitControls, RoomEnvironment, CSS2DRenderer
 
 - Author: three.js authors
 - Source: [npm package three@0.187.0, vendored by tools/vendor-three.mjs](https://threejs.org/)
 - License: [MIT](https://github.com/mrdoob/three.js/blob/dev/LICENSE)
 - Retrieved: 2026-12-08
 - Changes: Not modified.
-- Files: `wwwroot/js/lib/three/LICENSE`, `wwwroot/js/lib/three/VERSION`, `wwwroot/js/lib/three/build/three.module.js`, `wwwroot/js/lib/three/build/three.core.js`, `wwwroot/js/lib/three/addons/controls/OrbitControls.js`, `wwwroot/js/lib/three/addons/environments/RoomEnvironment.js`, `wwwroot/js/lib/three/addons/loaders/DRACOLoader.js`, `wwwroot/js/lib/three/addons/loaders/GLTFLoader.js`, `wwwroot/js/lib/three/addons/loaders/HDRLoader.js`, `wwwroot/js/lib/three/addons/utils/BufferGeometryUtils.js`, `wwwroot/js/lib/three/addons/utils/SkeletonUtils.js`
+- Files: `wwwroot/js/lib/three/LICENSE`, `wwwroot/js/lib/three/VERSION`, `wwwroot/js/lib/three/build/three.module.js`, `wwwroot/js/lib/three/build/three.core.js`, `wwwroot/js/lib/three/addons/controls/OrbitControls.js`, `wwwroot/js/lib/three/addons/environments/RoomEnvironment.js`, `wwwroot/js/lib/three/addons/loaders/DRACOLoader.js`, `wwwroot/js/lib/three/addons/loaders/GLTFLoader.js`, `wwwroot/js/lib/three/addons/loaders/HDRLoader.js`, `wwwroot/js/lib/three/addons/renderers/CSS2DRenderer.js`, `wwwroot/js/lib/three/addons/utils/BufferGeometryUtils.js`, `wwwroot/js/lib/three/addons/utils/SkeletonUtils.js`
 - Notes: 3D rendering for the anatomy viewer. Served locally so the viewer works offline.
 
 ### Draco 3D geometry decoder (WebAssembly)
@@ -134,6 +134,15 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
 - Changes: Not modified.
 - Files: `wwwroot/js/lib/three/addons/libs/meshopt_decoder.module.js`
 - Notes: Decodes meshopt-compressed models (NIH, Sketchfab and Z-Anatomy extracts).
+
+### Lucide icons (inlined SVG paths)
+
+- Author: Lucide contributors
+- Source: [Lucide icon set; paths inlined in Components/LucideIcon.razor](https://lucide.dev/)
+- License: [ISC](https://github.com/lucide-icons/lucide/blob/main/LICENSE)
+- Retrieved: 2026-12-09
+- Changes: Not modified.
+- Notes: UI icons for the dissection tools and structure tree.
 
 ### Procedural waveform synthesis
 

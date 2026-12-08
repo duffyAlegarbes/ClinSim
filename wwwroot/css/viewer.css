@@ -1,0 +1,55 @@
+/* 3D viewer hotspots (CSS2D overlay created by js/viewer/interaction.js) */
+.viewer-hotspot {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    transform: translate(-9px, 0); /* centre the dot on the anchor */
+}
+.viewer-hotspot-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    background: #fff;
+    border: 2px solid #38bdf8;
+    box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.25), 0 2px 6px rgba(15, 23, 42, 0.2);
+    transition: transform 150ms ease, box-shadow 150ms ease;
+}
+.viewer-hotspot-label {
+    font: 600 11px/1 "JetBrains Mono", monospace;
+    color: #0f172a;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid #e8edf2;
+    border-radius: 9999px;
+    padding: 4px 8px;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateX(-4px);
+    transition: opacity 150ms ease, transform 150ms ease;
+}
+.viewer-hotspot:hover .viewer-hotspot-dot,
+.viewer-hotspot:focus-visible .viewer-hotspot-dot,
+.viewer-hotspot.is-active .viewer-hotspot-dot {
+    transform: scale(1.15);
+    box-shadow: 0 0 0 6px rgba(56, 189, 248, 0.35), 0 2px 6px rgba(15, 23, 42, 0.2);
+}
+.viewer-hotspot:hover .viewer-hotspot-label,
+.viewer-hotspot:focus-visible .viewer-hotspot-label,
+.viewer-hotspot.is-active .viewer-hotspot-label {
+    opacity: 1;
+    transform: none;
+}
+.viewer-hotspot:focus-visible { outline: none; }
+.viewer-hotspot:focus-visible .viewer-hotspot-dot { outline: 2px solid #1e60f2; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+    .viewer-hotspot-dot, .viewer-hotspot-label { transition: none; }
+}
+/* Marker sits behind other tissue from this viewpoint: fade it, keep it clickable. */
+.viewer-hotspot.is-occluded:not(:hover):not(:focus-visible):not(.is-active) .viewer-hotspot-dot {
+    opacity: 0.35;
+    box-shadow: none;
+}
