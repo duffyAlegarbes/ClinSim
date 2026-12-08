@@ -1,191 +1,107 @@
-﻿@page "/progress"
+﻿@inherits LayoutComponentBase
+@using Microsoft.AspNetCore.Components.Routing
 @using ClinSim.Services
-@using ClinSim.Models
 @inject OfflineStorageService Storage
-@inject NavigationManager Nav
+@inject SpacedRepetitionService DeckService
 
-<div class="max-w-5xl mx-auto space-y-6 pb-20">
+<div class="min-h-screen flex flex-col bg-studio-bg text-slate-800 font-sans">
     
-    <!-- Editorial Header (Image 1 Style) -->
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-studio-border pb-4">
-        <div>
-            <div class="flex items-center gap-2">
-                <span class="text-xs font-mono font-bold text-studio-blue uppercase">Clinical Portfolio</span>
-                <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-studio-blue border border-blue-200 text-[10px] font-mono font-bold">
-                    BSN Trainee Profile
-                </span>
-            </div>
-            <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">
-                Trainee Competency <span class="text-slate-400 font-medium">&</span> Progress
-            </h1>
-            <p class="text-xs text-slate-500">CHED CMO No. 15 s. 2017 Competency Standards • Clinical Judgment Tracking</p>
+    <!-- Top Navigation Bar (Archealth Clean Header) -->
+    <header class="bg-white border-b border-slate-200/80 px-6 lg:px-8 py-3 flex items-center justify-between sticky top-0 z-50 shadow-sm">
+        
+        <!-- LEFT: Brand Logo + Primary Navigation Links -->
+        <div class="flex items-center gap-8">
+            <NavLink href="" class="text-xl font-extrabold tracking-tight text-slate-900 flex items-center gap-1 shrink-0">
+                <span>ClinSim</span><span class="text-studio-blue text-2xl leading-none">.</span>
+            </NavLink>
+
+            <nav class="hidden xl:flex items-center gap-6 text-xs font-semibold text-slate-500">
+                <NavLink href="" Match="NavLinkMatch.All" class="archealth-nav py-1.5 hover:text-slate-900 transition">
+                    Overview
+                </NavLink>
+                <NavLink href="simulation" class="archealth-nav py-1.5 hover:text-slate-900 transition">
+                    Analysis
+                </NavLink>
+                <NavLink href="scenarios" class="archealth-nav py-1.5 hover:text-slate-900 transition">
+                    Case Library
+                </NavLink>
+                <NavLink href="anatomy" class="archealth-nav py-1.5 hover:text-slate-900 transition">
+                    3D Anatomy
+                </NavLink>
+                <NavLink href="pnle" class="archealth-nav py-1.5 hover:text-slate-900 transition text-studio-blue">
+                    PNLE Practice
+                </NavLink>
+                <NavLink href="review" class="archealth-nav py-1.5 hover:text-slate-900 transition flex items-center gap-1.5">
+                    Review Deck
+                    @if (DeckService.GetDueCount() > 0)
+                    {
+                        <span class="px-1.5 py-0.5 bg-blue-100 text-studio-blue text-[10px] font-bold rounded-full font-mono">
+                            @DeckService.GetDueCount()
+                        </span>
+                    }
+                </NavLink>
+                <NavLink href="challenges" class="archealth-nav py-1.5 hover:text-slate-900 transition">
+                    Challenges
+                </NavLink>
+                <NavLink href="progress" class="archealth-nav py-1.5 hover:text-slate-900 transition">
+                    Progress
+                </NavLink>
+            </nav>
         </div>
 
-        <button @onclick="@(() => Nav.NavigateTo("simulation"))" class="px-5 py-2.5 bg-studio-blue text-white rounded-full text-xs font-bold shadow-floating hover:opacity-90 transition">
-            Continue Simulation &rarr;
-        </button>
-    </div>
-
-    <!-- 4 High-Level Metric Cards (Archealth Style) -->
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div class="bg-white p-5 rounded-[24px] border border-studio-border shadow-soft">
-            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Average Score</span>
-            <span class="text-2xl font-extrabold text-slate-900 mt-1 block">88.5%</span>
-            <span class="text-[11px] text-emerald-600 font-bold block mt-0.5">✓ Meets Board Standard</span>
-        </div>
-        <div class="bg-white p-5 rounded-[24px] border border-studio-border shadow-soft">
-            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Simulations Completed</span>
-            <span class="text-2xl font-extrabold text-studio-blue mt-1 block">6 Cases</span>
-            <span class="text-[11px] text-slate-400 block mt-0.5">100% Safety Adherence</span>
-        </div>
-        <div class="bg-white p-5 rounded-[24px] border border-studio-border shadow-soft">
-            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">PNLE Readiness</span>
-            <span class="text-2xl font-extrabold text-slate-900 mt-1 block">Level 3</span>
-            <span class="text-[11px] text-studio-blue font-bold block mt-0.5">Independent Practice</span>
-        </div>
-        <div class="bg-white p-5 rounded-[24px] border border-studio-border shadow-soft">
-            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Spaced Memory Deck</span>
-            <span class="text-2xl font-extrabold text-amber-600 mt-1 block">18 Cards</span>
-            <span class="text-[11px] text-slate-400 block mt-0.5">SM-2 Scheduled</span>
-        </div>
-    </div>
-
-    <!-- Philippine BSN Competency Domains (Clean Visual Progress) -->
-    <div class="bg-white border border-studio-border rounded-[32px] p-7 shadow-soft space-y-5">
-        <div class="flex justify-between items-center border-b border-slate-100 pb-3">
-            <span class="text-xs font-bold text-slate-900 font-mono uppercase">
-                <span class="text-studio-blue mr-1">•</span> Core Nursing Competency Domains (CMO 15 s. 2017)
+        <!-- RIGHT: Single Unified Trainee Badge + Launch CTA (No stray boxes, no duplicates) -->
+        <div class="flex items-center gap-4 shrink-0">
+            
+            <!-- Real-Time Online/Offline Pill -->
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono border font-bold @(isOnline ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200")">
+                <span class="w-2 h-2 rounded-full @(isOnline ? "bg-emerald-500 animate-pulse" : "bg-amber-500")"></span>
+                @(isOnline ? "Online" : "Offline PWA")
             </span>
-            <span class="text-xs text-slate-400 font-mono">Curricular Benchmark: 75%</span>
+
+            <!-- Single Trainee Profile Avatar & Badge -->
+            <div class="flex items-center gap-2.5 pl-3 border-l border-slate-200">
+                <div class="w-9 h-9 rounded-full bg-slate-100 border border-slate-300 flex items-center justify-center text-xs font-bold text-slate-700 shadow-sm">
+                    JD
+                </div>
+                <div class="hidden sm:block text-left text-xs leading-tight">
+                    <span class="font-bold text-slate-900 block">J. Doe, SN</span>
+                    <span class="text-[10px] text-slate-400 font-mono">BSN Level 3 • #2401</span>
+                </div>
+            </div>
+
+            <!-- Primary Action Button -->
+            <NavLink href="simulation" class="bg-studio-blue hover:bg-blue-600 text-white font-semibold text-xs px-4 py-2 rounded-full shadow-floating transition">
+                + Launch Sim
+            </NavLink>
+
         </div>
 
-        <div class="space-y-4">
-            <div>
-                <div class="flex justify-between text-xs mb-1.5">
-                    <span class="font-bold text-slate-800">Oxygenation & Acute Respiratory Impairment</span>
-                    <span class="text-studio-blue font-bold font-mono">92%</span>
-                </div>
-                <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
-                    <div class="bg-studio-blue h-full rounded-full" style="width: 92%"></div>
-                </div>
-            </div>
+    </header>
 
-            <div>
-                <div class="flex justify-between text-xs mb-1.5">
-                    <span class="font-bold text-slate-800">Infectious & Communicable Diseases (Dengue, TB, Leptospirosis)</span>
-                    <span class="text-emerald-600 font-bold font-mono">85%</span>
-                </div>
-                <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
-                    <div class="bg-emerald-600 h-full rounded-full" style="width: 85%"></div>
-                </div>
-            </div>
-
-            <div>
-                <div class="flex justify-between text-xs mb-1.5">
-                    <span class="font-bold text-slate-800">Maternal & Child Nursing (PPH, Pediatric Bronchial Asthma)</span>
-                    <span class="text-amber-600 font-bold font-mono">78%</span>
-                </div>
-                <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
-                    <div class="bg-amber-500 h-full rounded-full" style="width: 78%"></div>
-                </div>
-            </div>
-
-            <div>
-                <div class="flex justify-between text-xs mb-1.5">
-                    <span class="font-bold text-slate-800">Cardiovascular & Endocrine Alterations (Hypertension, Hypoglycemia)</span>
-                    <span class="text-slate-800 font-bold font-mono">88%</span>
-                </div>
-                <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
-                    <div class="bg-slate-800 h-full rounded-full" style="width: 88%"></div>
-                </div>
-            </div>
+    <!-- Sub-Header Breadcrumb -->
+    <div class="bg-white border-b border-slate-200/80 px-6 lg:px-8 py-2 flex items-center justify-between text-xs text-slate-500">
+        <div class="flex items-center gap-2">
+            <span>ClinSim Dashboard</span>
+            <span>/</span>
+            <span class="font-bold text-slate-800">Philippine Clinical Training Platform</span>
+        </div>
+        <div class="text-[11px] font-mono text-slate-400 hidden sm:block">
+            CHED CMO No. 15 s. 2017 Aligned
         </div>
     </div>
 
-    <!-- Recent Clinical Simulation Records -->
-    <div class="bg-white border border-studio-border rounded-[32px] p-7 shadow-soft space-y-4">
-        <div class="flex justify-between items-center border-b border-slate-100 pb-3">
-            <span class="text-xs font-bold text-slate-900 font-mono uppercase">
-                <span class="text-studio-blue mr-1">•</span> Clinical Simulation History
-            </span>
-            <span class="text-xs text-slate-400 font-mono">Stored on Device (IndexedDB)</span>
-        </div>
-
-        <div class="space-y-3">
-            @foreach (var record in simulationHistory)
-            {
-                <div class="p-4 bg-slate-50/70 border border-slate-200/80 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                    <div class="space-y-0.5">
-                        <strong class="text-sm font-bold text-slate-900 block">@record.Title</strong>
-                        <span class="text-xs text-slate-500">Patient: @record.PatientName • @record.Date</span>
-                    </div>
-
-                    <div class="flex items-center gap-3">
-                        <div class="text-right">
-                            <span class="text-xs font-extrabold text-slate-900 font-mono block">@record.Score / 100</span>
-                            <span class="text-[10px] text-emerald-600 font-bold uppercase block">@record.Status</span>
-                        </div>
-                        <button @onclick="@(() => Nav.NavigateTo("results"))" class="px-3.5 py-1.5 bg-white border border-slate-200 hover:border-studio-blue text-xs font-bold text-slate-700 rounded-full transition shadow-sm">
-                            Debrief &rarr;
-                        </button>
-                    </div>
-                </div>
-            }
-        </div>
-    </div>
-
-    <!-- Clean, Non-Intrusive Privacy & Portability Footer Card -->
-    <div class="bg-slate-50/80 border border-slate-200/80 rounded-[28px] p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 text-xs">
-        <div class="space-y-1">
-            <div class="flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                <strong class="text-slate-800">RA 10173 Philippine Data Privacy Act Compliant</strong>
-            </div>
-            <p class="text-slate-500 text-[11px]">All simulation telemetry and scores remain stored exclusively on your device. Zero cloud tracking.</p>
-        </div>
-
-        <div class="flex items-center gap-2 shrink-0">
-            <button @onclick="ExportRecords" class="px-4 py-2 bg-white border border-slate-200 text-slate-700 hover:text-studio-blue rounded-full text-xs font-bold transition shadow-sm flex items-center gap-1.5">
-                <span>📥</span> Export Backup (JSON)
-            </button>
-            <label class="px-4 py-2 bg-white border border-slate-200 text-slate-700 hover:text-studio-blue rounded-full text-xs font-bold transition shadow-sm cursor-pointer flex items-center gap-1.5">
-                <span>📤</span> Import
-                <InputFile OnChange="HandleFileImport" class="hidden" accept=".json" />
-            </label>
-        </div>
-    </div>
+    <!-- Main Content Area -->
+    <main class="flex-1 p-6 lg:p-8 max-w-[1600px] w-full mx-auto">
+        @Body
+    </main>
 
 </div>
 
 @code {
-    private record HistoryItem(string Title, string PatientName, string Date, int Score, string Status);
+    private bool isOnline = true;
 
-    private List<HistoryItem> simulationHistory = new()
+    protected override async Task OnInitializedAsync()
     {
-        new("Acute Respiratory Distress (COPD)", "Maria Santos, 58 F", "Today • 02:45 PM", 92, "Distinction"),
-        new("Dengue with Warning Signs", "Joshua Ramos, 21 M", "Yesterday • 10:15 AM", 88, "Passed"),
-        new("Pulmonary Tuberculosis (PTB)", "Danilo Cruz, 44 M", "Dec 02, 2026", 85, "Passed"),
-        new("Postpartum Hemorrhage (PPH)", "Rosario Mercado, 28 F", "Nov 28, 2026", 89, "Passed")
-    };
-
-    private async Task ExportRecords()
-    {
-        await Storage.ExportBackupAsync();
-    }
-
-    private async Task HandleFileImport(InputFileChangeEventArgs e)
-    {
-        try
-        {
-            var file = e.File;
-            using var stream = file.OpenReadStream();
-            using var reader = new StreamReader(stream);
-            var content = await reader.ReadToEndAsync();
-            await Storage.ImportBackupAsync(content);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine(ex.Message);
-        }
+        isOnline = await Storage.IsOnlineAsync();
     }
 }
