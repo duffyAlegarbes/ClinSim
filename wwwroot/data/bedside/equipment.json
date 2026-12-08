@@ -1,0 +1,77 @@
+{
+  "_comment": "Bedside equipment tray. hand: left = diagnostic tool, right = intervention device. targets are patient regions (face, chest, upper-arm, finger, forearm). action decides what applying it does (see Services/BedsideController.cs). Art is original SVG in Components/EquipmentArt.razor; no brands.",
+  "items": [
+    {
+      "id": "stethoscope",
+      "name": "Stethoscope",
+      "hand": "left",
+      "action": "auscultate",
+      "targets": ["chest"],
+      "attaches": false,
+      "description": "Auscultate lung fields and cardiac areas on the auscultation map."
+    },
+    {
+      "id": "pulse-oximeter",
+      "name": "Pulse oximeter",
+      "hand": "left",
+      "action": "measure-spo2",
+      "targets": ["finger"],
+      "attaches": true,
+      "description": "Finger probe for continuous SpO₂ and pulse rate."
+    },
+    {
+      "id": "bp-cuff",
+      "name": "BP cuff",
+      "hand": "left",
+      "action": "measure-bp",
+      "targets": ["upper-arm"],
+      "attaches": true,
+      "description": "Non-invasive blood pressure on the upper arm."
+    },
+    {
+      "id": "thermometer",
+      "name": "Thermometer",
+      "hand": "left",
+      "action": "measure-temp",
+      "targets": ["face"],
+      "attaches": false,
+      "description": "Digital oral temperature."
+    },
+    {
+      "id": "nasal-cannula",
+      "name": "Nasal cannula",
+      "hand": "right",
+      "action": "oxygen",
+      "targets": ["face"],
+      "attaches": true,
+      "description": "Low-flow oxygen through nasal prongs."
+    },
+    {
+      "id": "nrb-mask",
+      "name": "Non-rebreather mask",
+      "hand": "right",
+      "action": "oxygen",
+      "targets": ["face"],
+      "attaches": true,
+      "description": "High-flow oxygen with a reservoir bag."
+    },
+    {
+      "id": "venturi-mask",
+      "name": "Venturi mask",
+      "hand": "right",
+      "action": "oxygen",
+      "targets": ["face"],
+      "attaches": true,
+      "description": "Controlled oxygen through a colour-coded entrainment valve."
+    },
+    {
+      "id": "iv-set",
+      "name": "IV cannula and set",
+      "hand": "right",
+      "action": "iv-access",
+      "targets": ["forearm"],
+      "attaches": true,
+      "description": "Peripheral IV access with an administration set."
+    }
+  ]
+}

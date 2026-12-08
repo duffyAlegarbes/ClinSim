@@ -1,0 +1,19 @@
+{
+  "_comment": "How live vitals show on the patient illustration. These are display thresholds for teaching, not diagnostic criteria.",
+  "reviewStatus": "draft",
+  "reviewNotes": "TODO(faculty): confirm the SpO2 range over which cyanosis is drawn, and the RR/SpO2 cut-offs for accessory muscle use, diaphoresis and facial distress.",
+  "cyanosisStartSpo2": 92,
+  "cyanosisFullSpo2": 80,
+  "accessoryMuscleRr": 24,
+  "distressRr": 24,
+  "distressSpo2": 90,
+  "diaphoresisSpo2": 90,
+  "cyanosisNote": "Central cyanosis: look at the lips, tongue and oral mucosa. On darker skin the skin itself may only look ashen or grey; check the lips, gums, nail beds and conjunctivae.",
+  "skinTones": [
+    { "id": "light", "label": "Light", "skin": "#F2CFB3", "shadow": "#D9A98A", "lip": "#C97B78", "nail": "#F4C4BE" },
+    { "id": "light-medium", "label": "Light-medium", "skin": "#DDAA80", "shadow": "#C08660", "lip": "#B56A5E", "nail": "#EDBBAE" },
+    { "id": "medium", "label": "Medium", "skin": "#BE8460", "shadow": "#9C6646", "lip": "#9A5248", "nail": "#E0AE9C" },
+    { "id": "medium-dark", "label": "Medium-dark", "skin": "#8E5B3E", "shadow": "#71452D", "lip": "#7A4136", "nail": "#C9988A" },
+    { "id": "dark", "label": "Dark", "skin": "#5E3B28", "shadow": "#472B1C", "lip": "#5C3229", "nail": "#B08478" }
+  ]
+}
