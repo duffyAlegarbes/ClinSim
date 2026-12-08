@@ -139,6 +139,33 @@
       "notes": "Textured overview heart."
     },
     {
+      "id": "makehuman-bedside-patient",
+      "category": "3D model",
+      "title": "Bedside patient (built with MakeHuman / MPFB)",
+      "files": [
+        "models/bedside/patient.glb",
+        "models/bedside/skins/light.webp",
+        "models/bedside/skins/light-medium.webp",
+        "models/bedside/skins/medium.webp",
+        "models/bedside/skins/medium-dark.webp",
+        "models/bedside/skins/dark.webp"
+      ],
+      "source": "MakeHuman Community asset packs (system assets, Skins 01, Hair 01, Dress 01, Faceunits 01) via MPFB 2 for Blender",
+      "url": "https://static.makehumancommunity.org/assets/assetpacks.html",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "MakeHuman team (base mesh, rig, middle-aged skins, eyes, eyebrow001, eyelashes01, ponytail01, teeth, tongue); OnlyTheGhosts (middle-aged Eurasian female skin); CutOff3D (Indian female skin); Margaret Toigo (shift dress); Mika Suominen (ARKit faceunits)",
+      "attribution": [
+        "MakeHuman system assets - CC0",
+        "Skins 01: \"Middle aged Eurasian female\" by OnlyTheGhosts, \"Indian female skin\" by CutOff3D - CC0",
+        "Dress 01: \"Shift dress\" by Margaret Toigo - CC0 (recoloured as a hospital gown)",
+        "Faceunits 01 (ARKit-style face targets) by Mika Suominen - CC0"
+      ],
+      "retrievedOn": "2026-12-09",
+      "modified": "Character assembled headless by tools/blender/build-patient.py (female, about 58, mostly Asian macro mix), posed in High-Fowler's, 11 face morph targets, cyanosis mask as a vertex colour from the lips and fingernails groups, gown given a plain pale-blue material. Optimised by tools/optimize-bedside.mjs (meshopt, WebP).",
+      "notes": "CC0: no attribution required; credited anyway. Skin textures for the five tones share the MakeHuman UV layout and are swapped at runtime."
+    },
+    {
       "id": "polyhaven-studio-small-09",
       "category": "Lighting (HDRI)",
       "title": "Studio Small 09 (1K HDR)",
