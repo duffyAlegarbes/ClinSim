@@ -7,7 +7,7 @@
 <div class="space-y-8 pb-20">
     
     <!-- Top Welcome Banner -->
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-studio-border pb-4">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-200 pb-5">
         <div>
             <div class="flex items-center gap-2 font-mono text-xs text-studio-blue font-bold uppercase">
                 <span>Clinical Overview</span>
@@ -17,26 +17,28 @@
             <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mt-1">
                 Clinical Simulation <span class="text-studio-blue">Workspace</span>
             </h1>
-            <p class="text-xs text-slate-500 font-mono">Philippine Nursing Licensure & Objective Structured Clinical Examination (OSCE) Environment</p>
+            <p class="text-xs text-slate-500 mt-1 font-mono">Philippine Nursing Licensure & Objective Structured Clinical Examination (OSCE) Environment</p>
         </div>
 
-        <button @onclick="@(() => Nav.NavigateTo("scenarios"))" class="px-5 py-2.5 bg-studio-blue text-white font-bold text-xs rounded-full shadow-floating hover:opacity-90 transition">
+        <button @onclick="@(() => Nav.NavigateTo("scenarios"))" class="px-5 py-2.5 bg-studio-blue text-white font-bold text-xs rounded-full shadow-floating hover:bg-blue-600 transition">
             Explore 10 Clinical Cases &rarr;
         </button>
     </div>
 
-    <!-- The Clinical AI Preceptor Coach Panel (Evaluates Real Weak Areas & Prescribes Action) -->
+    <!-- Clinical AI Preceptor Coach Panel -->
     <ClinicalCoachPanel />
 
-    <!-- Active Featured Clinical Case: Acute Respiratory Distress (Archealth Card Styling) -->
-    <div class="bg-gradient-to-r from-[#133E36] to-[#18473E] text-white rounded-[32px] p-8 shadow-floating flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-        <div class="space-y-2 max-w-2xl">
+    <!-- Active Flagship Case: Archealth Dark Pine Teal Card (#133E36) -->
+    <div class="bg-[#133E36] text-white rounded-[32px] p-8 shadow-floating flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+        <div class="space-y-2.5 max-w-2xl">
             <div class="flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
                 <span class="text-xs font-mono font-bold text-emerald-300 uppercase">Active Flagship Simulation</span>
                 <span class="text-xs text-emerald-200/60 font-mono">| ED Bed 03</span>
             </div>
-            <h2 class="text-2xl font-extrabold tracking-tight">Acute Respiratory Distress — Maria Santos (58 F)</h2>
+            <h2 class="text-2xl font-extrabold tracking-tight text-white">
+                Acute Respiratory Distress — Maria Santos (58 F)
+            </h2>
             <p class="text-xs text-emerald-100 leading-relaxed">
                 Tachypneic (RR 28), SpO₂ 89%, severe wheezing. Practice 3D heart-lung interaction, live 1Hz physiology titrations, and STAT Arterial Blood Gas (ABG) orders.
             </p>
@@ -55,7 +57,7 @@
     <!-- Quick Curriculum Shortcuts Grid (Image 1 & 2 Style) -->
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
         
-        <div @onclick="@(() => Nav.NavigateTo("anatomy"))" class="bg-white border border-studio-border rounded-[28px] p-6 shadow-soft hover:border-studio-blue transition cursor-pointer group">
+        <div @onclick="@(() => Nav.NavigateTo("anatomy"))" class="bg-white border border-slate-200/80 rounded-[28px] p-6 shadow-soft hover:border-studio-blue transition cursor-pointer group">
             <div class="w-12 h-12 rounded-2xl bg-blue-50 text-studio-blue flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">
                 🫀
             </div>
@@ -64,7 +66,7 @@
             <span class="text-xs font-bold text-studio-blue font-mono mt-4 block">Open 3D Viewer &rarr;</span>
         </div>
 
-        <div @onclick="@(() => Nav.NavigateTo("review"))" class="bg-white border border-studio-border rounded-[28px] p-6 shadow-soft hover:border-studio-blue transition cursor-pointer group">
+        <div @onclick="@(() => Nav.NavigateTo("review"))" class="bg-white border border-slate-200/80 rounded-[28px] p-6 shadow-soft hover:border-studio-blue transition cursor-pointer group">
             <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">
                 🗂️
             </div>
@@ -73,7 +75,7 @@
             <span class="text-xs font-bold text-amber-600 font-mono mt-4 block">Review Due Cards &rarr;</span>
         </div>
 
-        <div @onclick="@(() => Nav.NavigateTo("pnle"))" class="bg-white border border-studio-border rounded-[28px] p-6 shadow-soft hover:border-studio-blue transition cursor-pointer group">
+        <div @onclick="@(() => Nav.NavigateTo("pnle"))" class="bg-white border border-slate-200/80 rounded-[28px] p-6 shadow-soft hover:border-studio-blue transition cursor-pointer group">
             <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">
                 📝
             </div>
