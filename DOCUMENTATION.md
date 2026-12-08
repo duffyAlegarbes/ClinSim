@@ -13,7 +13,7 @@ Blazor WebAssembly clinical simulator for Philippine BSN students. Educational u
 |---|---|
 | Run with hot reload | `dotnet watch` |
 | Build | `dotnet build` |
-| Test | `dotnet test` (test project arrives in Phase 11b) |
+| Test | `dotnet test` (runs `tests/ClinSim.Tests` through `ClinSim.slnx`) |
 
 ## Folders
 | Path | Contents |
@@ -28,6 +28,11 @@ Blazor WebAssembly clinical simulator for Philippine BSN students. Educational u
 | `wwwroot/data/glossary.json` | Glossary used by the AI companion |
 | `wwwroot/js/` | JS interop modules |
 | `docs/` | Improvement plan, assets/viewer plan, Claude Code runbook |
+| `tests/ClinSim.Tests/` | xUnit + bUnit tests: physiology engine, scoring, SM-2, scenario JSON, components. Excluded from the app's compile globs in `ClinSim.csproj`. Skipped tests document known bugs and give the reason. |
+
+### Testing notes
+- `PhysiologyEngine.Tick()` is `internal` (visible to the test assembly). Tests call it directly instead of waiting on the 1 Hz timer.
+- Scenario tests read the real files in `wwwroot/data/scenarios/`, which are copied to the test output. A new scenario file must also be added to `ScenarioProvider.ScenarioFiles`, or a test fails.
 
 ## Light theme tokens
 Defined in `tailwind.config` in `wwwroot/index.html`.
