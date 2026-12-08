@@ -1,0 +1,254 @@
+@* Original layered illustration of the patient sitting up in bed (High-Fowler's), driven by
+   PatientPresentation (from live vitals) and the devices attached at the bedside.
+   Body regions are buttons and drop targets for equipment. *@
+
+<div class="space-y-3">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 300" class="w-full h-auto select-none" role="group"
+         aria-label="@AriaSummary" data-patient-figure
+         data-cyanosis="@P.Cyanosis.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)"
+         style="--breath: @BreathCss">
+
+        <!-- Bed, raised head section and pillow -->
+        <rect x="34" y="22" width="252" height="250" rx="26" fill="#E2E8F0" />
+        <rect x="46" y="32" width="228" height="236" rx="20" fill="#F1F5F9" />
+        <ellipse cx="160" cy="76" rx="78" ry="38" fill="#FFFFFF" />
+
+        <g class="@(Animated ? "pt-upper" : "")">
+            <!-- Head -->
+            <g>
+                <!-- shoulder-length hair behind the head, greying at 58 -->
+                <path d="M122 72 C118 30 202 30 198 72 L206 132 Q196 142 184 132 L180 104 L140 104 L136 132 Q124 142 114 132 Z" fill="#2E2520" />
+                <path d="M126 96 L120 128 M196 96 L201 126" stroke="#8C8079" stroke-width="2" stroke-linecap="round" opacity="0.8" />
+                <ellipse cx="129" cy="86" rx="6" ry="9" fill="@P.SkinShadow" />
+                <ellipse cx="191" cy="86" rx="6" ry="9" fill="@P.SkinShadow" />
+                <ellipse cx="160" cy="84" rx="31" ry="37" fill="@P.SkinColor" />
+                <!-- side-swept fringe -->
+                <path d="M127 80 C122 42 198 42 193 76 C186 58 164 52 146 60 C138 64 131 71 127 80 Z" fill="#2E2520" />
+                <path d="M150 52 C166 50 182 56 188 66" fill="none" stroke="#8C8079" stroke-width="1.8" stroke-linecap="round" opacity="0.85" />
+                <!-- whole-face cyanosis wash (stronger on light skin, faint on dark skin) -->
+                <ellipse cx="160" cy="84" rx="31" ry="37" fill="#5F6EA8" opacity="@Op(P.SkinCyanosisOpacity)" />
+                <!-- perioral cyanosis -->
+                <ellipse cx="160" cy="103" rx="15" ry="10" fill="#5F6EA8" opacity="@Op(P.SkinCyanosisOpacity * 1.6)" />
+
+                <!-- Brows: inner ends raised when in distress -->
+                @if (P.Distress)
+                {
+                    <path d="M139 71 Q147 64 154 68" fill="none" stroke="#2A1E18" stroke-width="2.6" stroke-linecap="round" data-sign="distress" />
+                    <path d="M181 71 Q173 64 166 68" fill="none" stroke="#2A1E18" stroke-width="2.6" stroke-linecap="round" />
+                }
+                else
+                {
+                    <path d="M139 70 Q147 66 155 69" fill="none" stroke="#2A1E18" stroke-width="2.6" stroke-linecap="round" />
+                    <path d="M181 70 Q173 66 165 69" fill="none" stroke="#2A1E18" stroke-width="2.6" stroke-linecap="round" />
+                }
+                <!-- Eyes -->
+                <ellipse cx="147" cy="79" rx="5" ry="@(P.Distress ? "2.6" : "3.2")" fill="#F8FAFC" />
+                <ellipse cx="173" cy="79" rx="5" ry="@(P.Distress ? "2.6" : "3.2")" fill="#F8FAFC" />
+                <circle cx="147" cy="79" r="2.2" fill="#1F1611" />
+                <circle cx="173" cy="79" r="2.2" fill="#1F1611" />
+                <!-- Nose -->
+                <path d="M160 82 Q157 92 154 95 Q160 98 166 95" fill="none" stroke="@P.SkinShadow" stroke-width="2" stroke-linecap="round" />
+
+                <!-- Mouth: pursed-lip breathing in distress shows the mucosa; otherwise closed lips -->
+                @if (P.Distress)
+                {
+                    <ellipse cx="160" cy="105" rx="7.5" ry="5.5" fill="@P.LipColor" data-part="lips" />
+                    <ellipse cx="160" cy="105" rx="3.4" ry="2.4" fill="@P.MucosaColor" data-part="mucosa" />
+                }
+                else
+                {
+                    <path d="M149 104 Q160 99 171 104 Q160 112 149 104 Z" fill="@P.LipColor" data-part="lips" />
+                    <path d="M150 104 Q160 106 170 104" fill="none" stroke="@P.MucosaColor" stroke-width="1.4" data-part="mucosa" />
+                }
+
+                @if (P.Diaphoresis)
+                {
+                    <g data-sign="diaphoresis" fill="#E0F2FE" stroke="#7DD3FC" stroke-width="0.8">
+                        <path d="M142 58 q2 4 0 6 q-2 -2 0 -6 Z" />
+                        <path d="M170 55 q2 4 0 6 q-2 -2 0 -6 Z" />
+                        <path d="M184 72 q2 4 0 6 q-2 -2 0 -6 Z" />
+                        <path d="M134 76 q2 4 0 6 q-2 -2 0 -6 Z" />
+                    </g>
+                }
+            </g>
+
+            <!-- Neck; sternocleidomastoid and scalene strain when accessory muscles are working -->
+            <path d="M146 112 L146 140 L174 140 L174 112 Q160 124 146 112 Z" fill="@P.SkinShadow" />
+            @if (P.AccessoryMuscles)
+            {
+                <g data-sign="accessory-muscles" fill="none" stroke="@P.SkinColor" stroke-width="2.4" stroke-linecap="round">
+                    <path d="M148 116 L157 140" />
+                    <path d="M172 116 L163 140" />
+                    <path d="M146 124 L140 138" stroke-width="1.6" />
+                    <path d="M174 124 L180 138" stroke-width="1.6" />
+                </g>
+            }
+        </g>
+
+        <!-- Torso (gown) and arms: rise with each breath; shoulders lift with accessory muscle use -->
+        <g transform="translate(0 @(P.AccessoryMuscles ? -4 : 0))"><g class="@(Animated ? "pt-chest" : "")">
+            <path d="M66 182 Q74 142 130 136 L190 136 Q246 142 254 182 L262 262 L58 262 Z" fill="#BFDBFE" />
+            <path d="M138 136 L160 162 L182 136 Z" fill="@P.SkinColor" />
+            <g fill="#93C5FD">
+                <circle cx="100" cy="170" r="2" /><circle cx="122" cy="190" r="2" /><circle cx="198" cy="172" r="2" />
+                <circle cx="220" cy="194" r="2" /><circle cx="150" cy="210" r="2" /><circle cx="182" cy="226" r="2" />
+                <circle cx="108" cy="232" r="2" /><circle cx="232" cy="238" r="2" />
+            </g>
+            <!-- upper arms -->
+            <path d="M64 184 Q60 210 66 236 L88 236 Q86 210 88 184 Z" fill="@P.SkinColor" />
+            <path d="M256 184 Q260 210 254 236 L232 236 Q234 210 232 184 Z" fill="@P.SkinColor" />
+            <path d="M62 182 Q70 160 92 158 L90 206 L62 206 Z" fill="#BFDBFE" />
+            <path d="M258 182 Q250 160 228 158 L230 206 L258 206 Z" fill="#BFDBFE" />
+        </g></g>
+
+        <!-- Blanket over the lap -->
+        <path d="M40 252 Q160 240 280 252 L284 300 L36 300 Z" fill="#F8FAFC" stroke="#E2E8F0" />
+        <path d="M70 270 Q120 262 160 268 M180 270 Q230 262 262 272" fill="none" stroke="#E2E8F0" stroke-width="2" />
+
+        <!-- Forearms and hands resting on the blanket (viewer's left = patient's right) -->
+        <path d="M66 232 L88 232 L128 258 L116 272 Z" fill="@P.SkinColor" />
+        <path d="M254 232 L232 232 L192 258 L204 272 Z" fill="@P.SkinColor" />
+        <ellipse cx="126" cy="266" rx="15" ry="10" fill="@P.SkinColor" />
+        <ellipse cx="194" cy="266" rx="15" ry="10" fill="@P.SkinColor" />
+        <rect x="134" y="260" width="16" height="7" rx="3.5" fill="@P.SkinColor" />
+        <rect x="170" y="260" width="16" height="7" rx="3.5" fill="@P.SkinColor" />
+        <ellipse cx="146.5" cy="263.5" rx="3" ry="2.6" fill="@P.NailColor" data-part="nail" />
+        <ellipse cx="173.5" cy="263.5" rx="3" ry="2.6" fill="@P.NailColor" />
+
+        <!-- ===== Devices on the patient ===== -->
+        @if (Has("nasal-cannula"))
+        {
+            <g data-device="nasal-cannula" fill="none" stroke="#7DD3FC" stroke-width="2.4" stroke-linecap="round">
+                <path d="M128 90 Q138 102 155 96 M192 90 Q182 102 165 96" />
+                <path d="M155 96 h10" stroke="#38BDF8" stroke-width="3" />
+                <path d="M128 92 Q126 120 150 128 Q160 132 170 128 Q194 120 192 92" />
+                <path d="M160 130 Q170 160 214 150" />
+            </g>
+        }
+        @if (Has("nrb-mask") || Has("venturi-mask"))
+        {
+            var venturi = Has("venturi-mask");
+            <g data-device="@(venturi ? "venturi-mask" : "nrb-mask")">
+                <path d="M130 94 L190 94" stroke="#94A3B8" stroke-width="1.6" />
+                <path d="M146 90 Q160 82 174 90 L184 108 Q160 128 136 108 Z" fill="#E0F2FE" fill-opacity="0.5" stroke="#38BDF8" stroke-width="2" />
+                <circle cx="144" cy="108" r="2.2" fill="#BAE6FD" stroke="#0EA5E9" stroke-width="1" />
+                <circle cx="176" cy="108" r="2.2" fill="#BAE6FD" stroke="#0EA5E9" stroke-width="1" />
+                @if (venturi)
+                {
+                    <rect x="155" y="118" width="10" height="12" rx="2" fill="#FBBF24" stroke="#B45309" stroke-width="1.4" />
+                    <path d="M160 130 Q164 150 200 156" fill="none" stroke="#7DD3FC" stroke-width="3" />
+                }
+                else
+                {
+                    <path d="M160 118 v8" stroke="#38BDF8" stroke-width="3" />
+                    <path d="M146 126 h28 l-3 26 h-22 z" fill="#D1FAE5" stroke="#10B981" stroke-width="1.8" class="@(Animated ? "pt-bag" : "")" />
+                    <path d="M174 140 Q196 150 214 146" fill="none" stroke="#7DD3FC" stroke-width="2.4" />
+                }
+            </g>
+        }
+        @if (Has("pulse-oximeter"))
+        {
+            <g data-device="pulse-oximeter">
+                <rect x="140" y="256" width="16" height="15" rx="4" fill="#E2E8F0" stroke="#64748B" stroke-width="1.4" />
+                <circle cx="148" cy="263.5" r="3" fill="#EF4444" opacity="0.55" />
+                <path d="M156 266 Q166 284 150 296" fill="none" stroke="#64748B" stroke-width="1.6" />
+                <rect x="134" y="236" width="30" height="14" rx="3" fill="#0F172A" />
+                <text x="149" y="246.5" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#38BDF8">@Vitals.OxygenSaturation%</text>
+            </g>
+        }
+        @if (Has("bp-cuff"))
+        {
+            <g data-device="bp-cuff">
+                <rect x="229" y="200" width="32" height="24" rx="4" fill="#93C5FD" stroke="#2563EB" stroke-width="1.6" />
+                <path d="M233 206 h24 M233 212 h24 M233 218 h24" stroke="#BFDBFE" stroke-width="1.2" />
+                <path d="M245 200 Q250 180 270 176" fill="none" stroke="#334155" stroke-width="1.8" />
+            </g>
+        }
+        @if (Has("iv-set"))
+        {
+            <g data-device="iv-set">
+                <rect x="94" y="244" width="16" height="9" rx="2" fill="#F8FAFC" fill-opacity="0.9" stroke="#CBD5E1" transform="rotate(33 102 248)" />
+                <path d="M100 246 l-8 -6" stroke="#F59E0B" stroke-width="3.2" stroke-linecap="round" />
+                <path d="M92 240 Q70 210 52 150" fill="none" stroke="#94A3B8" stroke-width="1.8" />
+            </g>
+        }
+
+        <!-- ===== Interactive body regions (buttons and drop targets) ===== -->
+        @foreach (var r in Regions)
+        {
+            var active = ActiveTargets.Contains(r.Id);
+            <g role="button" tabindex="0" aria-label="@($"Apply to {BodyRegion.Label(r.Id)}")" data-region="@r.Id"
+               class="pt-region @(active ? "is-target" : "")"
+               @onclick="() => OnRegion.InvokeAsync(r.Id)"
+               @onkeydown="e => KeyAsync(e, r.Id)"
+               @ondragover:preventDefault="true" @ondragover="() => { }"
+               @ondrop="() => OnDropRegion.InvokeAsync(r.Id)">
+                @((MarkupString)r.Shape)
+            </g>
+        }
+    </svg>
+
+    <!-- Where to look for cyanosis on this skin tone -->
+    <div class="grid grid-cols-3 gap-2" aria-label="Close-up colours">
+        @foreach (var (label, inner) in new[] { ("Lips", P.LipColor), ("Gums / mucosa", P.MucosaColor), ("Nail bed", P.NailColor) })
+        {
+            <div class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-100">
+                <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
+                    <circle cx="14" cy="14" r="13" fill="@P.SkinColor" />
+                    <ellipse cx="14" cy="14" rx="8" ry="5.5" fill="@inner" />
+                </svg>
+                <span class="text-[11px] font-bold text-slate-600 leading-tight">@label</span>
+            </div>
+        }
+    </div>
+    @if (P.Cyanosis > 0 && !string.IsNullOrWhiteSpace(CyanosisNote))
+    {
+        <p class="text-xs text-slate-600 leading-relaxed" data-cyanosis-note>@CyanosisNote</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public PatientPresentation P { get; set; } = default!;
+    [Parameter, EditorRequired] public PatientVitals Vitals { get; set; } = new();
+    /// <summary>Item id → region for devices on the patient.</summary>
+    [Parameter] public IReadOnlyDictionary<string, string> Attached { get; set; } = new Dictionary<string, string>();
+    /// <summary>Regions the held equipment can be applied to (highlighted).</summary>
+    [Parameter] public IReadOnlySet<string> ActiveTargets { get; set; } = new HashSet<string>();
+    [Parameter] public EventCallback<string> OnRegion { get; set; }
+    [Parameter] public EventCallback<string> OnDropRegion { get; set; }
+    [Parameter] public string CyanosisNote { get; set; } = string.Empty;
+
+    private sealed record Region(string Id, string Shape);
+
+    private static readonly Region[] Regions =
+    {
+        new(BodyRegion.Face, "<ellipse cx=\"160\" cy=\"96\" rx=\"28\" ry=\"24\" />"),
+        new(BodyRegion.Chest, "<rect x=\"104\" y=\"150\" width=\"112\" height=\"86\" rx=\"18\" />"),
+        new(BodyRegion.UpperArm, "<rect x=\"226\" y=\"176\" width=\"38\" height=\"58\" rx=\"12\" />"),
+        new(BodyRegion.Finger, "<rect x=\"128\" y=\"254\" width=\"30\" height=\"22\" rx=\"9\" />"),
+        new(BodyRegion.Forearm, "<path d=\"M64 228 L92 226 L124 252 L108 270 Z\" />"),
+    };
+
+    private bool Animated => P.BreathSeconds > 0;
+    private string BreathCss => $"{P.BreathSeconds.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)}s";
+    private bool Has(string id) => Attached.ContainsKey(id);
+    private static string Op(double v) => Math.Clamp(v, 0, 1).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+
+    private string AriaSummary
+    {
+        get
+        {
+            var signs = new List<string>();
+            if (P.Cyanosis > 0) signs.Add(P.Cyanosis >= 0.5 ? "marked cyanosis" : "mild cyanosis");
+            if (P.AccessoryMuscles) signs.Add("accessory muscle use");
+            if (P.Distress) signs.Add("pursed-lip breathing, distressed face");
+            if (P.Diaphoresis) signs.Add("sweating");
+            var devices = Attached.Keys.ToList();
+            return $"Patient sitting up in bed. {(signs.Count > 0 ? string.Join(", ", signs) : "No visible distress")}." +
+                   (devices.Count > 0 ? $" Devices: {string.Join(", ", devices)}." : string.Empty);
+        }
+    }
+
+    private Task KeyAsync(KeyboardEventArgs e, string region) =>
+        e.Key is "Enter" or " " ? OnRegion.InvokeAsync(region) : Task.CompletedTask;
+}

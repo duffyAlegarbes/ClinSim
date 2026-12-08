@@ -1,0 +1,115 @@
+@* Original, unbranded equipment illustrations (ClinSim artwork). 64 x 64 viewBox.
+   Unknown ids render a labelled placeholder, never a guessed drawing. *@
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="@Size" height="@Size" class="@Class"
+     role="img" aria-label="@(Label ?? ItemId)" data-equipment-art="@ItemId">
+    @switch (ItemId)
+    {
+        case "stethoscope":
+            <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 8 v12 a12 12 0 0 0 24 0 V8" stroke="#334155" stroke-width="3" />
+                <circle cx="20" cy="7" r="2.6" fill="#94A3B8" stroke="none" />
+                <circle cx="44" cy="7" r="2.6" fill="#94A3B8" stroke="none" />
+                <path d="M32 32 v8 c0 8 10 8 12 14" stroke="#475569" stroke-width="3.2" />
+                <circle cx="46" cy="54" r="6.5" fill="#CBD5E1" stroke="#64748B" stroke-width="2.4" />
+                <circle cx="46" cy="54" r="3" fill="#F8FAFC" stroke="none" />
+            </g>
+            break;
+
+        case "pulse-oximeter":
+            <g stroke-linejoin="round">
+                <rect x="14" y="16" width="36" height="32" rx="10" fill="#E2E8F0" stroke="#64748B" stroke-width="2.2" />
+                <path d="M14 30 h36" stroke="#94A3B8" stroke-width="2" />
+                <rect x="20" y="20" width="24" height="8" rx="2" fill="#0F172A" />
+                <text x="32" y="26.6" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.5" font-weight="700" fill="#38BDF8">98</text>
+                <path d="M8 38 h12" stroke="#BE8460" stroke-width="7" stroke-linecap="round" />
+                <circle cx="44" cy="38" r="2.2" fill="#EF4444" />
+                <path d="M50 40 c6 0 6 10 10 14" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round" />
+            </g>
+            break;
+
+        case "bp-cuff":
+            <g stroke-linejoin="round" stroke-linecap="round">
+                <rect x="6" y="14" width="34" height="22" rx="5" fill="#93C5FD" stroke="#2563EB" stroke-width="2" />
+                <path d="M10 20 h26 M10 25 h26 M10 30 h26" stroke="#BFDBFE" stroke-width="1.6" />
+                <path d="M23 36 c0 8 4 10 10 12" fill="none" stroke="#334155" stroke-width="2.2" />
+                <circle cx="48" cy="22" r="10" fill="#F8FAFC" stroke="#475569" stroke-width="2.2" />
+                <path d="M48 22 l5 -5" stroke="#E11D48" stroke-width="2" />
+                <path d="M41 22 h2 M48 15 v2 M55 22 h-2" stroke="#94A3B8" stroke-width="1.5" />
+                <ellipse cx="38" cy="52" rx="7" ry="8.5" fill="#1E293B" />
+                <path d="M33 50 h10" stroke="#475569" stroke-width="1.4" />
+            </g>
+            break;
+
+        case "thermometer":
+            <g stroke-linejoin="round" stroke-linecap="round" transform="rotate(-35 32 32)">
+                <rect x="26" y="4" width="12" height="40" rx="6" fill="#F1F5F9" stroke="#64748B" stroke-width="2.2" />
+                <rect x="28.5" y="10" width="7" height="12" rx="1.5" fill="#0F172A" />
+                <path d="M30 18 h4" stroke="#34D399" stroke-width="1.6" />
+                <circle cx="32" cy="30" r="2.2" fill="#38BDF8" />
+                <path d="M32 44 v14" stroke="#94A3B8" stroke-width="3" />
+                <circle cx="32" cy="59" r="2.2" fill="#CBD5E1" />
+            </g>
+            break;
+
+        case "nasal-cannula":
+            <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 14 c-6 12 -2 26 14 30 h16 c16 -4 20 -18 14 -30" stroke="#7DD3FC" stroke-width="3" />
+                <path d="M26 44 v-6 M38 44 v-6" stroke="#38BDF8" stroke-width="3.4" />
+                <path d="M32 44 v16" stroke="#7DD3FC" stroke-width="3" />
+                <rect x="28" y="50" width="8" height="5" rx="2" fill="#E0F2FE" stroke="#38BDF8" stroke-width="1.6" />
+            </g>
+            break;
+
+        case "nrb-mask":
+            <g stroke-linejoin="round" stroke-linecap="round">
+                <path d="M16 12 c8 -6 24 -6 32 0 l2 18 c-4 8 -14 12 -18 12 s-14 -4 -18 -12 z" fill="#E0F2FE" fill-opacity="0.85" stroke="#38BDF8" stroke-width="2.2" />
+                <circle cx="22" cy="24" r="2.4" fill="#BAE6FD" stroke="#0EA5E9" stroke-width="1.2" />
+                <circle cx="42" cy="24" r="2.4" fill="#BAE6FD" stroke="#0EA5E9" stroke-width="1.2" />
+                <path d="M32 42 v4" stroke="#38BDF8" stroke-width="3" />
+                <path d="M22 46 h20 l-2 14 h-16 z" fill="#D1FAE5" stroke="#10B981" stroke-width="2" />
+                <path d="M6 18 c4 -2 6 -2 10 -2 M58 18 c-4 -2 -6 -2 -10 -2" fill="none" stroke="#94A3B8" stroke-width="1.6" />
+            </g>
+            break;
+
+        case "venturi-mask":
+            <g stroke-linejoin="round" stroke-linecap="round">
+                <path d="M16 8 c8 -5 24 -5 32 0 l2 16 c-4 8 -14 11 -18 11 s-14 -3 -18 -11 z" fill="#E0F2FE" fill-opacity="0.85" stroke="#38BDF8" stroke-width="2.2" />
+                <path d="M28 35 h8 v10 h-8 z" fill="#FBBF24" stroke="#B45309" stroke-width="1.6" />
+                <path d="M26 45 h12 v4 h-12 z" fill="#F1F5F9" stroke="#64748B" stroke-width="1.4" />
+                <path d="M30 49 c-2 3 2 4 0 7 c-2 3 2 4 0 7 M34 49 c-2 3 2 4 0 7 c-2 3 2 4 0 7" fill="none" stroke="#7DD3FC" stroke-width="1.8" />
+            </g>
+            break;
+
+        case "iv-set":
+            <g stroke-linejoin="round" stroke-linecap="round">
+                <path d="M18 4 h20 v6 l-2 20 c0 3 -16 3 -16 0 l-2 -20 z" fill="#F0F9FF" stroke="#64748B" stroke-width="2" />
+                <path d="M21 16 h14" stroke="#BAE6FD" stroke-width="7" />
+                <rect x="25" y="32" width="6" height="10" rx="2" fill="#F8FAFC" stroke="#64748B" stroke-width="1.6" />
+                <circle cx="28" cy="38" r="1.2" fill="#38BDF8" />
+                <path d="M28 42 c0 8 10 6 14 12 l8 4" fill="none" stroke="#94A3B8" stroke-width="2" />
+                <path d="M50 58 l8 -4" stroke="#F59E0B" stroke-width="3.2" />
+            </g>
+            break;
+
+        default:
+            <g>
+                <rect x="4" y="4" width="56" height="56" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-dasharray="4 3" />
+                <text x="32" y="36" text-anchor="middle" font-size="8" fill="#64748B">no art</text>
+            </g>
+            break;
+    }
+</svg>
+
+@code {
+    [Parameter, EditorRequired] public string ItemId { get; set; } = string.Empty;
+    [Parameter] public int Size { get; set; } = 48;
+    [Parameter] public string Class { get; set; } = string.Empty;
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>Item ids that have artwork (tests check every tray item is covered).</summary>
+    public static readonly IReadOnlySet<string> Known = new HashSet<string>
+    {
+        "stethoscope", "pulse-oximeter", "bp-cuff", "thermometer", "nasal-cannula", "nrb-mask", "venturi-mask", "iv-set",
+    };
+}

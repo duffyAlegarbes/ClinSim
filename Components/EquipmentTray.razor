@@ -1,0 +1,37 @@
+@* Equipment tray: click to pick up (goes to the left or right hand), or drag onto the patient. *@
+
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-2" role="list" aria-label="Equipment tray" data-equipment-tray>
+    @foreach (var item in Items)
+    {
+        var reason = UnavailableReason(item.Id);
+        var onPatient = Attached.ContainsKey(item.Id);
+        var held = HeldIds.Contains(item.Id);
+        <div role="listitem">
+            <button type="button" draggable="@(reason == null && !onPatient ? "true" : "false")"
+                    @onclick="() => OnEquip.InvokeAsync(item.Id)"
+                    @ondragstart="() => OnDragStart.InvokeAsync(item.Id)"
+                    aria-pressed="@(held ? "true" : "false")"
+                    aria-describedby="@($"eq-{item.Id}-state")"
+                    title="@(reason ?? item.Description)"
+                    data-equipment="@item.Id"
+                    class="w-full h-full flex flex-col items-center gap-1 p-2.5 rounded-2xl border text-center transition
+                           @(held ? "bg-blue-50 border-blue-300 ring-2 ring-blue-200" : onPatient ? "bg-emerald-50/60 border-emerald-200" : "bg-white border-slate-200 hover:border-studio-blue hover:bg-slate-50")
+                           @(reason != null ? "opacity-60" : "")">
+                <EquipmentArt ItemId="@item.Id" Size="44" Label="@item.Name" />
+                <span class="text-xs font-bold text-slate-800 leading-tight">@item.Name</span>
+                <span id="@($"eq-{item.Id}-state")" class="text-[11px] font-mono @(reason != null ? "text-amber-700" : onPatient ? "text-emerald-700" : held ? "text-studio-blue" : "text-slate-500")">
+                    @(reason != null ? "Not in this case" : onPatient ? "On patient" : held ? "In hand" : item.Hand == "right" ? "Right hand" : "Left hand")
+                </span>
+            </button>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public IReadOnlyCollection<EquipmentItem> Items { get; set; } = Array.Empty<EquipmentItem>();
+    [Parameter] public IReadOnlyDictionary<string, string> Attached { get; set; } = new Dictionary<string, string>();
+    [Parameter] public IReadOnlySet<string> HeldIds { get; set; } = new HashSet<string>();
+    [Parameter] public Func<string, string?> UnavailableReason { get; set; } = _ => null;
+    [Parameter] public EventCallback<string> OnEquip { get; set; }
+    [Parameter] public EventCallback<string> OnDragStart { get; set; }
+}

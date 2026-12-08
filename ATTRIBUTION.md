@@ -151,6 +151,15 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
 - License: [MIT](https://opensource.org/license/mit)
 - Notes: Real-time ECG, respiration, SpO2 pleth and arterial pressure traces synthesized in code (wwwroot/js/waveforms.js) from the physiology engine's vitals.
 
+## Artwork
+
+### Bedside illustrations: patient, gloved hands and equipment
+
+- Author: ClinSim project
+- Source: ClinSim original (inline SVG in Components/PatientFigure.razor, HandsHud.razor, EquipmentArt.razor, AuscultationMap.razor)
+- License: [MIT](https://opensource.org/license/mit)
+- Notes: Unbranded equipment drawings and a state-driven patient figure with five skin tones. No auscultation recordings are shipped yet; add only sounds with a confirmed license.
+
 ## Reference content
 
 ### Clinical practice guidelines and curriculum
