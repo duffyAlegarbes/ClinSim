@@ -49,6 +49,12 @@ Blazor WebAssembly clinical simulator for Philippine BSN students. Educational u
 - Icons: `Components/LucideIcon.razor` inlines Lucide SVG paths (ISC); add new icons to its `Paths` table.
 - Smoke tests: start the app, then `node tools/smoke-viewer.mjs http://localhost:5086` (pages load) and `node tools/smoke-dissection.mjs http://localhost:5086` (pick, tree, isolate, cut plane, Dissect switch).
 
+### Monitor waveforms
+- `Components/VitalsMonitor.razor` shows ECG II, Resp, SpO2 pleth and ART cards. It imports `wwwroot/js/waveforms.js`, calls `createMonitor()`, adds one trace per canvas and sends `WaveformVitals.FromVitals(Sim.CurrentVitals)` (`{ hr, rr, spo2, sbp, dbp }`) through `setVitals` whenever the numbers change. The numbers on the cards are rendered by Blazor from the same vitals; the canvas owns no numbers.
+- One `Monitor` owns the requestAnimationFrame loop, a single ResizeObserver and disposal. The sweep is time-based (25 mm/s for ECG, pleth and ART, 6.25 mm/s for Resp) with an erase gap ahead of the cursor, so 60 Hz and 144 Hz screens sweep at the same speed.
+- Shapes: ECG is a sum of Gaussians (P, Q, R, S, T) with beat interval 60/HR and a rate-dependent PR and QT; pleth and ART follow each beat after a short delay, and ART spans exactly DBP..SBP on a 20 mmHg-step auto scale. These are normal-sinus teaching shapes, not diagnostic signals; rhythm variants can be added later.
+- Checks: `node tools/check-waveforms.mjs` (rates, ART range, frame-rate independence, no browser needed) and `node tools/smoke-waveforms.mjs http://localhost:5086` (traces draw and move on /simulation).
+
 ### Testing notes
 - `PhysiologyEngine.Tick()` is `internal` (visible to the test assembly). Tests call it directly instead of waiting on the 1 Hz timer.
 - Scenario tests read the real files in `wwwroot/data/scenarios/`, which are copied to the test output. A new scenario file must also be added to `ScenarioProvider.ScenarioFiles`, or a test fails.

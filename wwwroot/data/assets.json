@@ -243,7 +243,7 @@
       "attribution": [],
       "retrievedOn": "",
       "modified": "",
-      "notes": "Real-time ECG, SpO2 pleth and respiration traces synthesized in code."
+      "notes": "Real-time ECG, respiration, SpO2 pleth and arterial pressure traces synthesized in code (wwwroot/js/waveforms.js) from the physiology engine's vitals."
     },
     {
       "id": "clinical-guidelines",
