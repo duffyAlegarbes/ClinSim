@@ -149,7 +149,7 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
 - Author: ClinSim project
 - Source: ClinSim original
 - License: [MIT](https://opensource.org/license/mit)
-- Notes: Real-time ECG, SpO2 pleth and respiration traces synthesized in code.
+- Notes: Real-time ECG, respiration, SpO2 pleth and arterial pressure traces synthesized in code (wwwroot/js/waveforms.js) from the physiology engine's vitals.
 
 ## Reference content
 

@@ -10,6 +10,8 @@ Node scripts for asset work. They never ship with the app. Run `npm install` her
 | `node vendor-three.mjs` | Copies the pinned three.js build and the addons the viewer needs (plus the Draco decoder) into `wwwroot/js/lib/three/`. To upgrade, change the `three` version in `package.json`, `npm install`, re-run, and update `assets.json`. |
 | `node smoke-viewer.mjs [baseUrl] [screenshotDir]` | Opens `/anatomy` and `/simulation` in headless Edge (playwright-core, set `BROWSER_CHANNEL=chrome` for Chrome) and fails on console errors or a missing viewer canvas. |
 | `node smoke-dissection.mjs [baseUrl] [screenshotDir]` | Drives the dissection UI: picks a part on the canvas, checks the structure tree and part card, isolate/show all, the cut plane, the organ-system selector and the Simulation Overview/Dissect switch. Fails on console errors. |
+| `node check-waveforms.mjs` | Tests the waveform synthesis in `wwwroot/js/waveforms.js` in Node: one R wave per beat at the given HR, one breath per RR cycle, ART spanning DBP..SBP, and the same sweep at 60 Hz and 144 Hz. |
+| `node smoke-waveforms.mjs [baseUrl] [screenshotDir]` | Opens `/simulation` and checks the four monitor traces fill their cards, draw and move, with no console errors. |
 | `node generate-attribution.mjs` | Regenerates `ATTRIBUTION.md` from `wwwroot/data/assets.json`. |
 
 Regenerate the inventory from the repo root:
