@@ -1,0 +1,89 @@
+using System.Text.Json;
+using Microsoft.JSInterop;
+using ClinSim.Models;
+
+namespace ClinSim.Services;
+
+public class OfflineStorageService
+{
+    private readonly IJSRuntime _js;
+
+    public OfflineStorageService(IJSRuntime js)
+    {
+        _js = js;
+    }
+
+    public async Task<bool> SaveSessionAsync(SimulationResult session)
+    {
+        try
+        {
+            var json = JsonSerializer.Serialize(session);
+            return await _js.InvokeAsync<bool>("clinsimStorage.saveSession", json);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    public async Task<List<SimulationResult>> GetSessionsAsync()
+    {
+        try
+        {
+            var json = await _js.InvokeAsync<string>("clinsimStorage.getSessions");
+            return JsonSerializer.Deserialize<List<SimulationResult>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) 
+                   ?? new List<SimulationResult>();
+        }
+        catch
+        {
+            return new List<SimulationResult>();
+        }
+    }
+
+    public async Task<bool> ExportBackupAsync()
+    {
+        try
+        {
+            return await _js.InvokeAsync<bool>("clinsimStorage.exportBackupFile");
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    public async Task<bool> ImportBackupAsync(string jsonContent)
+    {
+        try
+        {
+            return await _js.InvokeAsync<bool>("clinsimStorage.importBackupData", jsonContent);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    public async Task<bool> SetLowBandwidthModeAsync(bool enabled)
+    {
+        return await _js.InvokeAsync<bool>("clinsimStorage.saveSetting", "lowBandwidthMode", enabled.ToString().ToLower());
+    }
+
+    public async Task<bool> GetLowBandwidthModeAsync()
+    {
+        var val = await _js.InvokeAsync<string>("clinsimStorage.getSetting", "lowBandwidthMode", "false");
+        return val == "true";
+    }
+
+    public async Task<bool> IsOnlineAsync()
+    {
+        try
+        {
+            return await _js.InvokeAsync<bool>("clinsimStorage.isOnline");
+        }
+        catch
+        {
+            return true;
+        }
+    }
+}

@@ -15,6 +15,8 @@ builder.Services.AddScoped<AnatomyCatalogService>();
 
 builder.Services.AddScoped<PhysiologyEngine>();
 
+builder.Services.AddScoped<OfflineStorageService>();
+
 builder.Services.AddSingleton<SpacedRepetitionService>();
 
 builder.Services.AddSingleton<PnleService>();

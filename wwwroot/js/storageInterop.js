@@ -1,0 +1,138 @@
+// ClinSim Local-First IndexedDB Engine (RA 10173 Philippine Data Privacy Act Compliant)
+window.clinsimStorage = {
+    dbName: 'ClinSimDB',
+    dbVersion: 1,
+    db: null,
+
+    initDb: function () {
+        return new Promise((resolve, reject) => {
+            if (this.db) return resolve(true);
+
+            const request = indexedDB.open(this.dbName, this.dbVersion);
+
+            request.onupgradeneeded = (event) => {
+                const db = event.target.result;
+                if (!db.objectStoreNames.contains('sessions')) {
+                    db.createObjectStore('sessions', { keyPath: 'id' });
+                }
+                if (!db.objectStoreNames.contains('settings')) {
+                    db.createObjectStore('settings', { keyPath: 'key' });
+                }
+            };
+
+            request.onsuccess = (event) => {
+                this.db = event.target.result;
+                resolve(true);
+            };
+
+            request.onerror = (event) => {
+                console.error('[ClinSim Storage] IndexedDB initialization error:', event);
+                reject(false);
+            };
+        });
+    },
+
+    saveSession: async function (sessionJson) {
+        await this.initDb();
+        return new Promise((resolve, reject) => {
+            const tx = this.db.transaction('sessions', 'readwrite');
+            const store = tx.objectStore('sessions');
+            const data = JSON.parse(sessionJson);
+            store.put(data);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => reject(false);
+        });
+    },
+
+    getSessions: async function () {
+        await this.initDb();
+        return new Promise((resolve, reject) => {
+            const tx = this.db.transaction('sessions', 'readonly');
+            const store = tx.objectStore('sessions');
+            const request = store.getAll();
+            request.onsuccess = () => resolve(JSON.stringify(request.result || []));
+            request.onerror = () => reject('[]');
+        });
+    },
+
+    saveSetting: async function (key, value) {
+        await this.initDb();
+        return new Promise((resolve, reject) => {
+            const tx = this.db.transaction('settings', 'readwrite');
+            const store = tx.objectStore('settings');
+            store.put({ key: key, value: value });
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => reject(false);
+        });
+    },
+
+    getSetting: async function (key, defaultValue) {
+        await this.initDb();
+        return new Promise((resolve) => {
+            const tx = this.db.transaction('settings', 'readonly');
+            const store = tx.objectStore('settings');
+            const request = store.get(key);
+            request.onsuccess = () => {
+                resolve(request.result ? request.result.value : defaultValue);
+            };
+            request.onerror = () => resolve(defaultValue);
+        });
+    },
+
+    // One-Click JSON Backup Download
+    exportBackupFile: async function () {
+        await this.initDb();
+        const sessions = await new Promise((res) => {
+            const tx = this.db.transaction('sessions', 'readonly');
+            const store = tx.objectStore('sessions');
+            const req = store.getAll();
+            req.onsuccess = () => res(req.result || []);
+        });
+
+        const backupData = {
+            app: 'ClinSim',
+            version: '2.0-ED',
+            exportedAt: new Date().toISOString(),
+            compliance: 'RA 10173 Philippine Data Privacy Act (Local-First)',
+            sessions: sessions
+        };
+
+        const jsonString = JSON.stringify(backupData, null, 2);
+        const blob = new Blob([jsonString], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `clinsim-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        return true;
+    },
+
+    // Restore Backup from File
+    importBackupData: async function (jsonContent) {
+        await this.initDb();
+        try {
+            const parsed = JSON.parse(jsonContent);
+            if (!parsed.sessions || !Array.isArray(parsed.sessions)) return false;
+
+            const tx = this.db.transaction('sessions', 'readwrite');
+            const store = tx.objectStore('sessions');
+            for (const s of parsed.sessions) {
+                store.put(s);
+            }
+            return new Promise((res) => {
+                tx.oncomplete = () => res(true);
+                tx.onerror = () => res(false);
+            });
+        } catch (e) {
+            console.error('Import parse error:', e);
+            return false;
+        }
+    },
+
+    isOnline: function () {
+        return navigator.onLine;
+    }
+};
