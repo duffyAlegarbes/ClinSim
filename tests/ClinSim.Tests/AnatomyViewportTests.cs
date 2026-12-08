@@ -44,6 +44,27 @@ public class AnatomyViewportTests : BunitContext
     }
 
     [Fact]
+    public void Sends_engine_vitals_to_the_viewer_once_per_change()
+    {
+        var (_, viewer) = SetUp("""{"stages":[{"id":"respiratory","label":"Lungs","models":[{"url":"m.glb","role":"lungs"}]}]}""");
+        var vitals = new ClinSim.Models.PatientVitals { HeartRate = 112, RespiratoryRate = 28, OxygenSaturation = 89 };
+
+        var cut = Render<AnatomyViewport>(p => p
+            .Add(c => c.StageId, "respiratory")
+            .Add(c => c.Physiology, ViewerPhysiology.FromVitals(vitals)));
+        cut.WaitForAssertion(() => Assert.Single(viewer.Invocations["setPhysiology"]));
+
+        cut.Render(p => p.Add(c => c.Physiology, ViewerPhysiology.FromVitals(vitals))); // same values
+        Assert.Single(viewer.Invocations["setPhysiology"]);
+
+        vitals.OxygenSaturation = 90;
+        cut.Render(p => p.Add(c => c.Physiology, ViewerPhysiology.FromVitals(vitals)));
+        cut.WaitForAssertion(() => Assert.Equal(2, viewer.Invocations["setPhysiology"].Count));
+        var sent = Assert.IsType<ViewerPhysiology>(viewer.Invocations["setPhysiology"][1].Arguments[0]);
+        Assert.Equal(90, sent.Spo2);
+    }
+
+    [Fact]
     public void Shows_model_not_installed_for_an_unknown_stage()
     {
         SetUp("""{"stages":[]}""");

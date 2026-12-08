@@ -71,7 +71,7 @@
         <div class="lg:col-span-8 space-y-5">
             @if (stageId != null)
             {
-                <AnatomyViewport StageId="@stageId" />
+                <AnatomyViewport StageId="@stageId" Physiology="@ViewerPhysiology.FromVitals(Sim.CurrentVitals)" />
             }
             else
             {

@@ -2,7 +2,7 @@
 @inject AnatomyStageService Stages
 @implements IAsyncDisposable
 
-<div class="relative w-full @HeightClass bg-white border border-studio-border rounded-[32px] overflow-hidden shadow-soft select-none">
+<div class="relative w-full @HeightClass bg-[radial-gradient(ellipse_at_50%_40%,#FFFFFF_0%,#F1F5F9_70%,#E8EDF3_100%)] border border-studio-border rounded-[32px] overflow-hidden shadow-soft select-none">
 
     <!-- Viewer canvas (managed by js/anatomyViewer.js; Blazor renders no children here) -->
     <div @ref="canvasContainer" data-anatomy-viewer class="absolute inset-0 cursor-grab active:cursor-grabbing" aria-label="@AriaLabel" role="img"></div>
@@ -15,6 +15,10 @@
             </span>
             <span class="text-xs font-mono text-slate-500">@(stage?.Label ?? StageId)</span>
         </div>
+
+        <p class="absolute bottom-4 left-6 z-10 text-[11px] font-mono text-slate-500 pointer-events-none">
+            Drag to rotate · Scroll to zoom · Right-drag to pan
+        </p>
 
         <div class="absolute top-5 right-6 z-10">
             <button @onclick="Reset3DView" disabled="@(state != "ready")"
@@ -56,6 +60,8 @@
     [Parameter] public EventCallback<string> OnStructureSelected { get; set; }
     [Parameter] public string HeightClass { get; set; } = "h-[520px]";
     [Parameter] public bool ShowHud { get; set; } = true;
+    /// <summary>Live vitals from the physiology engine; drives heartbeat, breathing and hypoxemia tint. Null = no motion.</summary>
+    [Parameter] public ViewerPhysiology? Physiology { get; set; }
     /// <summary>"auto", "low", "medium" or "high".</summary>
     [Parameter] public string Quality { get; set; } = "auto";
 
@@ -68,6 +74,7 @@
     private string state = "loading";
     private string message = string.Empty;
     private bool disposed;
+    private ViewerPhysiology? sentPhysiology;
 
     private string AriaLabel => $"3D model: {stage?.Label ?? StageId}";
 
@@ -92,6 +99,12 @@
         {
             loadedStageId = StageId;
             await LoadStageAsync();
+        }
+
+        if (viewer != null && !disposed && Physiology != null && Physiology != sentPhysiology)
+        {
+            sentPhysiology = Physiology;
+            await CallAsync("setPhysiology", Physiology);
         }
     }
 

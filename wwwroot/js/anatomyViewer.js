@@ -9,14 +9,17 @@
 // Organs are always loaded from .glb files. Nothing here builds anatomy from
 // primitives; a missing file is reported as "Model not installed: <path>".
 //
-// Rendering look (IBL, tone mapping, tissue materials) and physiology hooks are
-// Phase 13b; interaction polish (outline, clip axis, hotspots, tree) is Phase 13c.
+// Look (IBL, tone mapping, stage, tissue materials) lives in viewer/look.js and
+// physiology motion (heartbeat, breathing, hypoxemia tint) in viewer/physiology.js.
+// Interaction polish (outline, clip axis, hotspots, tree) is Phase 13c.
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { createEnvironment, createLights, createStage, loadMaterialConfig, applyTissueMaterials } from './viewer/look.js';
+import { PhysiologyAnimator } from './viewer/physiology.js';
 
 const DRACO_PATH = new URL('./lib/three/addons/libs/draco/gltf/', import.meta.url).href;
 const HIGHLIGHT = new THREE.Color(0x38bdf8);
@@ -91,6 +94,11 @@ export class ViewerInstance {
         this.abort = null;
 
         this.pointerDown = null;
+        this.clock = new THREE.Clock(false);
+        this.stage = null;
+        this.environment = null;
+        this.reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+        this.animator = new PhysiologyAnimator({ reducedMotion: this.reducedMotion });
 
         // Bound handlers so they can be removed in dispose().
         this.onFrame = this.onFrame.bind(this);
@@ -101,7 +109,11 @@ export class ViewerInstance {
         this.onContextRestored = this.onContextRestored.bind(this);
     }
 
-    /** @param {HTMLElement} container @param {{quality?: string}} options @param {any} dotNetRef */
+    /**
+     * @param {HTMLElement} container
+     * @param {{quality?: string, hdri?: string, autoRotate?: boolean}} options
+     * @param {any} dotNetRef
+     */
     init(container, options = {}, dotNetRef = null) {
         this.container = container;
         this.dotNet = dotNetRef;
@@ -120,6 +132,8 @@ export class ViewerInstance {
 
         this.renderer = new THREE.WebGLRenderer({ antialias: tier.antialias, alpha: true, powerPreference: 'high-performance' });
         this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.1;
         this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, tier.pixelRatio));
         this.renderer.setSize(width, height, false);
         this.renderer.localClippingEnabled = true;
@@ -130,19 +144,20 @@ export class ViewerInstance {
         canvas.style.touchAction = 'none';
         container.replaceChildren(canvas);
 
-        // Basic neutral lighting so models read correctly. Phase 13b replaces this
-        // with image-based lighting, tone mapping and the tissue material presets.
-        this.scene.add(new THREE.HemisphereLight(0xffffff, 0xd6dde6, 1.6));
-        const key = new THREE.DirectionalLight(0xffffff, 1.8);
-        key.position.set(2, 3, 4);
-        this.scene.add(key);
-        const rim = new THREE.DirectionalLight(0x9be7ff, 0.8);
-        rim.position.set(-3, 1, -3);
-        this.scene.add(rim);
+        // Image-based lighting (HDRI, RoomEnvironment until it loads) plus key and cyan rim lights.
+        this.environment = createEnvironment(this.renderer, this.scene, options.hdri);
+        this.scene.environmentIntensity = 0.9;
+        createLights(this.scene);
 
         this.controls = new OrbitControls(this.camera, canvas);
         this.controls.enableDamping = true;
         this.controls.dampingFactor = 0.08;
+        // Gentle idle turn that stops for good once the user takes control.
+        this.controls.autoRotate = (options.autoRotate ?? true) && !this.reducedMotion;
+        this.controls.autoRotateSpeed = 0.6;
+        this.controls.addEventListener('start', () => {
+            this.controls.autoRotate = false;
+        });
 
         this.raycaster = new THREE.Raycaster();
 
@@ -193,6 +208,7 @@ export class ViewerInstance {
         }
 
         const loader = getLoader();
+        const materialConfig = loadMaterialConfig();
         const missing = [];
         let failure = null;
         const loaded = await Promise.all(
@@ -227,7 +243,14 @@ export class ViewerInstance {
             return { status: 'error', missing: [] };
         }
 
+        const config = await materialConfig;
+        if (token !== this.loadToken || this.disposed) {
+            loaded.forEach((m) => disposeObject(m.object));
+            return { status: 'cancelled', missing: [] };
+        }
+
         for (const m of loaded) {
+            applyTissueMaterials(m.object, config, { bump: this.quality !== 'low' });
             applyPlacement(m.object, m.placement);
             m.object.userData.role = m.role;
             this.root.add(m.object);
@@ -235,11 +258,15 @@ export class ViewerInstance {
         }
         this.indexStructures(stage.structures ?? {});
         this.fitCamera();
+        this.animator.bind(this.models);
         this.status('ready', '');
         return { status: 'ready', missing: [] };
     }
 
     clearModels() {
+        this.animator.unbind();
+        this.stage?.dispose();
+        this.stage = null;
         this.resetHighlight();
         for (const m of this.models) {
             this.root.remove(m.object);
@@ -282,9 +309,17 @@ export class ViewerInstance {
         this.root.updateMatrixWorld(true);
 
         const r = sphere.radius;
+        const size = box.getSize(new THREE.Vector3());
         const fov = THREE.MathUtils.degToRad(this.camera.fov);
-        const dist = (r / Math.sin(fov / 2)) * 1.05;
-        this.home = { position: new THREE.Vector3(0, r * 0.1, dist), target: new THREE.Vector3(0, 0, 0) };
+        const dist = (r / Math.sin(fov / 2)) * 1.1;
+        // Slightly raised camera so the stage disc reads as a floor.
+        this.home = { position: new THREE.Vector3(0, r * 0.3, dist), target: new THREE.Vector3(0, -r * 0.05, 0) };
+
+        this.stage?.dispose();
+        const footprint = Math.max(size.x, size.z) * 0.5;
+        this.stage = createStage(Math.max(footprint * 1.1, r * 0.55), -size.y / 2 - r * 0.02, { reducedMotion: this.reducedMotion });
+        this.scene.add(this.stage.group);
+        this.scene.fog = new THREE.Fog(0xf1f5f9, dist * 1.3, dist * 4);
         this.camera.near = Math.max(dist / 100, 0.001);
         this.camera.far = dist * 20;
         this.camera.updateProjectionMatrix();
@@ -403,6 +438,11 @@ export class ViewerInstance {
         return q;
     }
 
+    /** Vitals from the physiology engine: { hr, rr, spo2, effort (0-1) }. */
+    setPhysiology(vitals) {
+        this.animator.set(vitals);
+    }
+
     getInfo() {
         return {
             quality: this.quality,
@@ -445,11 +485,16 @@ export class ViewerInstance {
         const shouldRun = !this.disposed && !this.contextLost && this.visible && !document.hidden;
         if (shouldRun === this.running) return;
         this.running = shouldRun;
+        if (shouldRun) this.clock.start();
+        else this.clock.stop();
         this.renderer.setAnimationLoop(shouldRun ? this.onFrame : null);
     }
 
     onFrame() {
-        this.controls.update();
+        const dt = Math.min(this.clock.getDelta(), 0.1); // clamp after pauses
+        this.animator.update(dt);
+        this.stage?.update(dt);
+        this.controls.update(dt);
         this.renderer.render(this.scene, this.camera);
     }
 
@@ -473,6 +518,7 @@ export class ViewerInstance {
     onContextRestored() {
         // WebGLRenderer re-initialises its GL state; GPU resources re-upload on next render.
         this.contextLost = false;
+        this.environment?.regenerate(); // PMREM render targets do not survive a lost context
         this.status('ready', '');
         this.updateRunning();
     }
@@ -497,6 +543,7 @@ export class ViewerInstance {
         canvas.removeEventListener('webglcontextlost', this.onContextLost);
         canvas.removeEventListener('webglcontextrestored', this.onContextRestored);
         this.clearModels();
+        this.environment?.dispose();
         this.controls.dispose();
         this.renderer.dispose();
         this.renderer.forceContextLoss();
