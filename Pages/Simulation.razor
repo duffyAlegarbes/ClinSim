@@ -48,9 +48,9 @@
             <div class="flex justify-between items-center">
                 <div class="flex items-center gap-1.5">
                     <span class="w-2 h-2 rounded-full bg-rose-500"></span>
-                    <span class="text-xs font-bold text-slate-800">IBP: 120/80</span>
+                    <span class="text-xs font-bold text-slate-800">IBP: @Sim.CurrentVitals.BloodPressureSystolic/@Sim.CurrentVitals.BloodPressureDiastolic</span>
                 </div>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
                     MAP: @((Sim.CurrentVitals.BloodPressureSystolic + (2 * Sim.CurrentVitals.BloodPressureDiastolic)) / 3)
                 </span>
             </div>
@@ -58,7 +58,7 @@
                 <span class="text-2xl font-extrabold @(Sim.CurrentVitals.BloodPressureSystolic > 140 ? "text-rose-600" : "text-slate-800")">
                     @Sim.CurrentVitals.BloodPressureSystolic / @Sim.CurrentVitals.BloodPressureDiastolic
                 </span>
-                <span class="text-[10px] text-slate-400 font-bold">mmHg</span>
+                <span class="text-[11px] text-slate-400 font-bold">mmHg</span>
             </div>
         </div>
     </div>
@@ -77,21 +77,21 @@
                 </span>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div class="bg-slate-50/80 p-3.5 rounded-2xl border border-slate-100 font-mono">
-                        <span class="text-[10px] text-slate-400 block font-medium">Temperature</span>
+                        <span class="text-[11px] text-slate-400 block font-medium">Temperature</span>
                         <span class="text-base font-bold text-slate-900">@Sim.CurrentVitals.TemperatureCelsius°C</span>
                     </div>
                     <div class="bg-slate-50/80 p-3.5 rounded-2xl border border-slate-100 font-mono">
-                        <span class="text-[10px] text-slate-400 block font-medium">Pulse Rate</span>
+                        <span class="text-[11px] text-slate-400 block font-medium">Pulse Rate</span>
                         <span class="text-base font-bold @(Sim.CurrentVitals.HeartRate > 100 ? "text-amber-600" : "text-emerald-600")">
                             @Sim.CurrentVitals.HeartRate <span class="text-xs font-normal text-slate-400">bpm</span>
                         </span>
                     </div>
                     <div class="bg-slate-50/80 p-3.5 rounded-2xl border border-slate-100 font-mono">
-                        <span class="text-[10px] text-slate-400 block font-medium">Blood Pressure</span>
+                        <span class="text-[11px] text-slate-400 block font-medium">Blood Pressure</span>
                         <span class="text-base font-bold text-slate-900">@Sim.CurrentVitals.BloodPressureSystolic/@Sim.CurrentVitals.BloodPressureDiastolic</span>
                     </div>
                     <div class="bg-slate-50/80 p-3.5 rounded-2xl border border-slate-100 font-mono">
-                        <span class="text-[10px] text-slate-400 block font-medium">SpO₂ Saturation</span>
+                        <span class="text-[11px] text-slate-400 block font-medium">SpO₂ Saturation</span>
                         <span class="text-base font-bold @(Sim.CurrentVitals.OxygenSaturation < 92 ? "text-rose-600" : "text-emerald-600")">
                             @Sim.CurrentVitals.OxygenSaturation%
                         </span>
@@ -112,22 +112,22 @@
                 
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <button @onclick="ApplyStethoscope" class="p-3 bg-slate-50 hover:bg-blue-50 border border-slate-200 rounded-2xl text-left transition">
-                        <span class="text-[10px] font-bold text-studio-blue block">Diagnostic</span>
+                        <span class="text-[11px] font-bold text-studio-blue block">Diagnostic</span>
                         <span class="text-xs font-bold text-slate-800">Auscultate</span>
                     </button>
                     
                     <button @onclick="ApplyCannula" class="p-3 bg-slate-50 hover:bg-amber-50 border border-slate-200 rounded-2xl text-left transition @(isCannulaActive ? "ring-2 ring-amber-400 bg-amber-50" : "")">
-                        <span class="text-[10px] font-bold text-amber-600 block">Low Flow (2L)</span>
+                        <span class="text-[11px] font-bold text-amber-600 block">Low Flow (2L)</span>
                         <span class="text-xs font-bold text-slate-800">Nasal Cannula</span>
                     </button>
                     
                     <button @onclick="ApplyNonRebreather" class="p-3 bg-slate-50 hover:bg-emerald-50 border border-slate-200 rounded-2xl text-left transition @(isNrbActive ? "ring-2 ring-emerald-500 bg-emerald-50" : "")">
-                        <span class="text-[10px] font-bold text-emerald-600 block">High Flow (15L)</span>
+                        <span class="text-[11px] font-bold text-emerald-600 block">High Flow (15L)</span>
                         <span class="text-xs font-bold text-slate-800">Non-Rebreather</span>
                     </button>
                     
                     <button @onclick="RemoveOxygen" disabled="@(!isNrbActive && !isCannulaActive)" class="p-3 bg-slate-50 hover:bg-rose-50 border border-slate-200 rounded-2xl text-left transition disabled:opacity-30">
-                        <span class="text-[10px] font-bold text-rose-600 block">Titrate Down</span>
+                        <span class="text-[11px] font-bold text-rose-600 block">Titrate Down</span>
                         <span class="text-xs font-bold text-slate-800">Discontinue O₂</span>
                     </button>
                 </div>

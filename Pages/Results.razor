@@ -30,7 +30,7 @@
         <div class="flex items-center gap-6">
             <div class="w-24 h-24 rounded-full bg-blue-50 border-4 border-studio-blue flex flex-col items-center justify-center font-mono">
                 <span class="text-3xl font-extrabold text-studio-blue leading-none">@Sim.ScoreBreakdown.TotalScore</span>
-                <span class="text-[10px] text-slate-400 font-bold">/ 100</span>
+                <span class="text-[11px] text-slate-400 font-bold">/ 100</span>
             </div>
             <div>
                 <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold @(Sim.ScoreBreakdown.HasPassed ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-rose-50 text-rose-700 border border-rose-200")">
@@ -50,31 +50,31 @@
     <!-- NCSBN Clinical Judgment 5-Domain Rubric Grid -->
     <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center font-mono text-xs">
         <div class="bg-white p-4 rounded-2xl border border-studio-border shadow-soft">
-            <span class="text-[10px] text-slate-400 block uppercase font-bold">1. Recognize Cues</span>
+            <span class="text-[11px] text-slate-400 block uppercase font-bold">1. Recognize Cues</span>
             <span class="text-xl font-extrabold text-slate-800 block mt-1">@Sim.ScoreBreakdown.RecognizeCuesScore / 20</span>
-            <span class="text-[10px] text-emerald-600 font-bold block mt-0.5">Wheezes & SpO₂ 89%</span>
+            <span class="text-[11px] text-emerald-600 font-bold block mt-0.5">Wheezes & SpO₂ 89%</span>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-studio-border shadow-soft">
-            <span class="text-[10px] text-slate-400 block uppercase font-bold">2. Analyze Cues</span>
+            <span class="text-[11px] text-slate-400 block uppercase font-bold">2. Analyze Cues</span>
             <span class="text-xl font-extrabold text-slate-800 block mt-1">@Sim.ScoreBreakdown.AnalyzeCuesScore / 20</span>
-            <span class="text-[10px] text-emerald-600 font-bold block mt-0.5">PaCO₂ 52 Acidosis</span>
+            <span class="text-[11px] text-emerald-600 font-bold block mt-0.5">PaCO₂ 52 Acidosis</span>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-studio-border shadow-soft">
-            <span class="text-[10px] text-slate-400 block uppercase font-bold">3. Prioritize</span>
+            <span class="text-[11px] text-slate-400 block uppercase font-bold">3. Prioritize</span>
             <span class="text-xl font-extrabold @(Sim.ScoreBreakdown.PrioritizeHypothesesScore == 20 ? "text-slate-800" : "text-amber-600") block mt-1">
                 @Sim.ScoreBreakdown.PrioritizeHypothesesScore / 20
             </span>
-            <span class="text-[10px] text-slate-400 font-bold block mt-0.5">COPD Exacerbation</span>
+            <span class="text-[11px] text-slate-400 font-bold block mt-0.5">COPD Exacerbation</span>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-studio-border shadow-soft">
-            <span class="text-[10px] text-slate-400 block uppercase font-bold">4. Take Action</span>
+            <span class="text-[11px] text-slate-400 block uppercase font-bold">4. Take Action</span>
             <span class="text-xl font-extrabold text-slate-800 block mt-1">@Sim.ScoreBreakdown.TakeActionScore / 20</span>
-            <span class="text-[10px] text-emerald-600 font-bold block mt-0.5">15L Non-Rebreather</span>
+            <span class="text-[11px] text-emerald-600 font-bold block mt-0.5">15L Non-Rebreather</span>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-studio-border shadow-soft">
-            <span class="text-[10px] text-slate-400 block uppercase font-bold">5. Evaluate</span>
+            <span class="text-[11px] text-slate-400 block uppercase font-bold">5. Evaluate</span>
             <span class="text-xl font-extrabold text-slate-800 block mt-1">@Sim.ScoreBreakdown.EvaluateOutcomesScore / 20</span>
-            <span class="text-[10px] text-emerald-600 font-bold block mt-0.5">SpO₂ 97% Achieved</span>
+            <span class="text-[11px] text-emerald-600 font-bold block mt-0.5">SpO₂ 97% Achieved</span>
         </div>
     </div>
 

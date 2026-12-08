@@ -18,7 +18,7 @@
                 <div class="flex items-center gap-2 font-mono text-xs text-studio-blue font-bold uppercase">
                     <span>Clinical Briefing</span>
                     <span>•</span>
-                    <span>@scenario.Category</span>
+                    <span>@scenario.Category.ToDisplayName()</span>
                 </div>
                 <h1 class="text-3xl font-extrabold text-slate-900 mt-1">@scenario.Title</h1>
             </div>
@@ -47,19 +47,19 @@
 
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 font-mono text-xs">
                 <div class="bg-slate-50 p-3 rounded-2xl">
-                    <span class="text-slate-400 block text-[10px]">Patient Name</span>
+                    <span class="text-slate-400 block text-[11px]">Patient Name</span>
                     <strong class="text-slate-900 text-sm">@scenario.Patient.FullName</strong>
                 </div>
                 <div class="bg-slate-50 p-3 rounded-2xl">
-                    <span class="text-slate-400 block text-[10px]">Age / Gender</span>
+                    <span class="text-slate-400 block text-[11px]">Age / Gender</span>
                     <strong class="text-slate-900 text-sm">@scenario.Patient.Age / @scenario.Patient.Gender</strong>
                 </div>
                 <div class="bg-slate-50 p-3 rounded-2xl">
-                    <span class="text-slate-400 block text-[10px]">Hospital Bed</span>
+                    <span class="text-slate-400 block text-[11px]">Hospital Bed</span>
                     <strong class="text-studio-blue text-sm">@scenario.Patient.BedLocation</strong>
                 </div>
                 <div class="bg-slate-50 p-3 rounded-2xl">
-                    <span class="text-slate-400 block text-[10px]">Baseline SpO₂</span>
+                    <span class="text-slate-400 block text-[11px]">Baseline SpO₂</span>
                     <strong class="text-rose-600 text-sm">@scenario.Patient.Vitals.OxygenSaturation% (Room Air)</strong>
                 </div>
             </div>

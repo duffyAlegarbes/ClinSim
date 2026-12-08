@@ -31,7 +31,7 @@
         {
             <button @onclick="() => selectedCategory = cat" 
                     class="px-4 py-1.5 text-xs rounded-full font-medium transition @(selectedCategory == cat ? "bg-studio-blue text-white shadow-floating font-bold" : "bg-white text-slate-600 border border-studio-border hover:bg-slate-50")">
-                @cat
+                @(cat?.ToDisplayName() ?? "All")
             </button>
         }
     </div>
@@ -59,7 +59,7 @@
                 <div class="bg-white border border-studio-border rounded-[28px] p-6 shadow-soft flex flex-col justify-between hover:border-studio-blue hover:shadow-floating transition group">
                     <div class="space-y-3">
                         <div class="flex items-center justify-between text-xs font-mono">
-                            <span class="text-studio-blue font-bold uppercase tracking-wider text-[10px]">@item.Category</span>
+                            <span class="text-studio-blue font-bold uppercase tracking-wider text-[11px]">@item.Category.ToDisplayName()</span>
                             <span class="text-slate-400 text-[11px]">⏱️ @item.EstimatedDurationMinutes mins</span>
                         </div>
 
@@ -72,25 +72,25 @@
                         <div class="pt-2 flex flex-wrap gap-1.5 items-center">
                             @if (item.ReviewStatus == "reviewed")
                             {
-                                <span class="inline-flex items-center gap-1 text-[10px] font-mono bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full font-semibold">
+                                <span class="inline-flex items-center gap-1 text-[11px] font-mono bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full font-semibold">
                                     ✓ Faculty Verified
                                 </span>
                             }
                             else
                             {
-                                <span class="inline-flex items-center gap-1 text-[10px] font-mono bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-0.5 rounded-full font-semibold">
+                                <span class="inline-flex items-center gap-1 text-[11px] font-mono bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-0.5 rounded-full font-semibold">
                                     ⚠️ Draft Content
                                 </span>
                             }
-                            <span class="text-[10px] font-mono bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">
-                                @item.Difficulty
+                            <span class="text-[11px] font-mono bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">
+                                @item.Difficulty.ToDisplayName()
                             </span>
                         </div>
 
                         <!-- Curriculum Tag -->
                         @if (item.CurriculumTags.Any())
                         {
-                            <div class="pt-1 text-[10px] text-slate-400 font-mono">
+                            <div class="pt-1 text-[11px] text-slate-400 font-mono">
                                 <span class="text-slate-500 font-bold block mb-0.5">Aligned Standard:</span>
                                 @item.CurriculumTags.First()
                             </div>
@@ -115,8 +115,8 @@
     private List<Scenario> scenarios = new();
     private bool isLoading = true;
     private string searchQuery = "";
-    private string selectedCategory = "All";
-    private readonly string[] categories = new[] { "All", "Emergency", "ClinicalAssessment", "NursingSkills" };
+    private ScenarioCategory? selectedCategory;
+    private readonly ScenarioCategory?[] categories = { null, ScenarioCategory.Emergency, ScenarioCategory.ClinicalAssessment, ScenarioCategory.NursingSkills };
 
     protected override async Task OnInitializedAsync()
     {
@@ -126,7 +126,7 @@
 
     private IEnumerable<Scenario> FilteredScenarios =>
         scenarios.Where(s =>
-            (selectedCategory == "All" || s.Category.ToString() == selectedCategory) &&
+            (selectedCategory is null || s.Category == selectedCategory) &&
             (string.IsNullOrWhiteSpace(searchQuery) ||
              s.Title.Contains(searchQuery, StringComparison.OrdinalIgnoreCase) ||
              s.Description.Contains(searchQuery, StringComparison.OrdinalIgnoreCase) ||

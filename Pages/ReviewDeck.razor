@@ -11,7 +11,7 @@
         <div>
             <div class="flex items-center gap-2">
                 <span class="text-xs font-mono font-bold text-studio-blue uppercase">Daily Clinical Memory Engine</span>
-                <span class="px-2 py-0.5 rounded-full bg-blue-50 text-studio-blue text-[10px] font-mono font-bold">SM-2 Spaced Repetition</span>
+                <span class="px-2 py-0.5 rounded-full bg-blue-50 text-studio-blue text-[11px] font-mono font-bold">SM-2 Spaced Repetition</span>
             </div>
             <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">Review Deck</h1>
             <p class="text-xs text-slate-500">5–10 minute retrieval practice for Philippine nursing & clinical trainees</p>
@@ -47,8 +47,8 @@
         <div class="bg-white border border-studio-border rounded-[32px] p-8 min-h-[300px] shadow-soft flex flex-col justify-between transition-all">
             <div class="space-y-4">
                 <div class="flex justify-between items-center text-xs font-mono">
-                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Clinical Prompt</span>
-                    <span class="text-[10px] text-slate-400 bg-slate-50 px-2.5 py-1 rounded-full border border-slate-100 font-bold">
+                    <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Clinical Prompt</span>
+                    <span class="text-[11px] text-slate-400 bg-slate-50 px-2.5 py-1 rounded-full border border-slate-100 font-bold">
                         Linked: @CurrentCard.SourceCaseLink
                     </span>
                 </div>
@@ -62,7 +62,7 @@
                 @if (isFlipped)
                 {
                     <div class="pt-5 border-t border-slate-100 space-y-2 bg-slate-50/70 p-5 rounded-2xl border border-slate-200/70">
-                        <span class="text-[10px] font-mono uppercase font-bold text-emerald-700 block">Evidence-Based Rationale:</span>
+                        <span class="text-[11px] font-mono uppercase font-bold text-emerald-700 block">Evidence-Based Rationale:</span>
                         <p class="text-xs text-slate-700 leading-relaxed font-sans">
                             @CurrentCard.Back
                         </p>
@@ -82,23 +82,23 @@
                 {
                     <!-- SM-2 Confidence Buttons -->
                     <div class="space-y-2">
-                        <span class="text-[10px] font-mono text-slate-400 uppercase font-bold block text-center">Rate your recall accuracy:</span>
+                        <span class="text-[11px] font-mono text-slate-400 uppercase font-bold block text-center">Rate your recall accuracy:</span>
                         <div class="grid grid-cols-4 gap-2 text-xs font-mono font-bold">
                             <button @onclick="() => GradeCard(0)" class="py-3 rounded-2xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition">
                                 <span class="block text-sm">Again</span>
-                                <span class="text-[9px] font-normal text-rose-500 block">&lt; 10 min</span>
+                                <span class="text-[11px] font-normal text-rose-500 block">&lt; 10 min</span>
                             </button>
                             <button @onclick="() => GradeCard(2)" class="py-3 rounded-2xl bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition">
                                 <span class="block text-sm">Hard</span>
-                                <span class="text-[9px] font-normal text-amber-500 block">1 day</span>
+                                <span class="text-[11px] font-normal text-amber-500 block">1 day</span>
                             </button>
                             <button @onclick="() => GradeCard(3)" class="py-3 rounded-2xl bg-blue-50 text-studio-blue border border-blue-200 hover:bg-blue-100 transition">
                                 <span class="block text-sm">Good</span>
-                                <span class="text-[9px] font-normal text-blue-400 block">3 days</span>
+                                <span class="text-[11px] font-normal text-blue-400 block">3 days</span>
                             </button>
                             <button @onclick="() => GradeCard(5)" class="py-3 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition">
                                 <span class="block text-sm">Easy</span>
-                                <span class="text-[9px] font-normal text-emerald-500 block">6+ days</span>
+                                <span class="text-[11px] font-normal text-emerald-500 block">6+ days</span>
                             </button>
                         </div>
                     </div>

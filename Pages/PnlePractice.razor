@@ -12,7 +12,7 @@
         <div>
             <div class="flex items-center gap-2">
                 <span class="text-xs font-mono font-bold text-studio-blue uppercase">Philippine Nursing Licensure Examination</span>
-                <span class="px-2 py-0.5 rounded-full bg-blue-50 text-studio-blue text-[10px] font-mono font-bold">5-Option Situational Set</span>
+                <span class="px-2 py-0.5 rounded-full bg-blue-50 text-studio-blue text-[11px] font-mono font-bold">5-Option Situational Set</span>
             </div>
             <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">PNLE Board Practice Simulator</h1>
             <p class="text-xs text-slate-500 font-mono">CHED CMO No. 15 s. 2017 Competency Framework • Timed Mock Session</p>
@@ -40,7 +40,7 @@
         <!-- Situational Card -->
         <div class="bg-white border border-studio-border rounded-[32px] p-8 shadow-soft space-y-6">
             <div class="space-y-3">
-                <span class="text-[10px] font-mono uppercase font-bold text-slate-400 block tracking-wider">
+                <span class="text-[11px] font-mono uppercase font-bold text-slate-400 block tracking-wider">
                     Competency: @CurrentQ.CompetencyStandard
                 </span>
                 <p class="text-base sm:text-lg font-bold text-slate-900 leading-relaxed font-sans">
@@ -58,7 +58,7 @@
                     <div @onclick="() => SelectOption(CurrentQ.Id, optIdx)" 
                          class="p-4 rounded-2xl border transition cursor-pointer flex items-center justify-between @(isSelected ? "bg-blue-50 border-studio-blue ring-2 ring-blue-200 text-studio-blue font-bold shadow-sm" : "bg-slate-50/70 border-slate-200/80 hover:bg-slate-100/70 text-slate-800")">
                         <span class="text-xs sm:text-sm font-sans">@CurrentQ.Options[optIdx]</span>
-                        <span class="w-5 h-5 rounded-full border flex items-center justify-center text-[10px] font-mono @(isSelected ? "bg-studio-blue text-white border-studio-blue" : "border-slate-300 text-transparent")">
+                        <span class="w-5 h-5 rounded-full border flex items-center justify-center text-[11px] font-mono @(isSelected ? "bg-studio-blue text-white border-studio-blue" : "border-slate-300 text-transparent")">
                             ✓
                         </span>
                     </div>
@@ -95,7 +95,7 @@
                 <div class="flex items-center gap-6">
                     <div class="w-24 h-24 rounded-full bg-blue-50 border-4 border-studio-blue flex flex-col items-center justify-center font-mono">
                         <span class="text-3xl font-extrabold text-studio-blue leading-none">@GetScorePercentage()%</span>
-                        <span class="text-[10px] text-slate-400 font-bold">@correctCount / @questions.Count</span>
+                        <span class="text-[11px] text-slate-400 font-bold">@correctCount / @questions.Count</span>
                     </div>
                     <div>
                         <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold @(GetScorePercentage() >= 75 ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-rose-50 text-rose-700 border border-rose-200")">

@@ -5,20 +5,20 @@
 <div class="bg-white border border-studio-border rounded-[28px] shadow-soft flex flex-col h-full overflow-hidden">
     
     <!-- Navigation Tabs (SBAR, Interview, Exam, Orders, Differentials) -->
-    <div class="flex border-b border-studio-border bg-slate-50/70 text-xs font-mono overflow-x-auto">
-        <button @onclick='() => currentTab = "sbar"' class="py-3 px-3.5 border-b-2 font-bold transition @(currentTab == "sbar" ? "border-studio-blue text-studio-blue bg-white" : "border-transparent text-slate-500 hover:text-slate-800")">
+    <div class="flex flex-wrap border-b border-studio-border bg-slate-50/70 text-xs font-mono">
+        <button @onclick='() => currentTab = "sbar"' class="py-3 px-3.5 border-b-2 font-bold whitespace-nowrap transition @(currentTab == "sbar" ? "border-studio-blue text-studio-blue bg-white" : "border-transparent text-slate-500 hover:text-slate-800")">
             SBAR Handover
         </button>
-        <button @onclick='() => currentTab = "history"' class="py-3 px-3.5 border-b-2 font-bold transition @(currentTab == "history" ? "border-studio-blue text-studio-blue bg-white" : "border-transparent text-slate-500 hover:text-slate-800")">
+        <button @onclick='() => currentTab = "history"' class="py-3 px-3.5 border-b-2 font-bold whitespace-nowrap transition @(currentTab == "history" ? "border-studio-blue text-studio-blue bg-white" : "border-transparent text-slate-500 hover:text-slate-800")">
             Interview (@interviewQuestions.Count(q => q.IsAsked)/@interviewQuestions.Count)
         </button>
-        <button @onclick='() => currentTab = "exam"' class="py-3 px-3.5 border-b-2 font-bold transition @(currentTab == "exam" ? "border-studio-blue text-studio-blue bg-white" : "border-transparent text-slate-500 hover:text-slate-800")">
+        <button @onclick='() => currentTab = "exam"' class="py-3 px-3.5 border-b-2 font-bold whitespace-nowrap transition @(currentTab == "exam" ? "border-studio-blue text-studio-blue bg-white" : "border-transparent text-slate-500 hover:text-slate-800")">
             Exam (@examActions.Count(e => e.IsPerformed)/@examActions.Count)
         </button>
-        <button @onclick='() => currentTab = "orders"' class="py-3 px-3.5 border-b-2 font-bold transition @(currentTab == "orders" ? "border-studio-blue text-studio-blue bg-white" : "border-transparent text-slate-500 hover:text-slate-800")">
+        <button @onclick='() => currentTab = "orders"' class="py-3 px-3.5 border-b-2 font-bold whitespace-nowrap transition @(currentTab == "orders" ? "border-studio-blue text-studio-blue bg-white" : "border-transparent text-slate-500 hover:text-slate-800")">
             Orders (@orders.Count(o => o.IsOrdered)/@orders.Count)
         </button>
-        <button @onclick='() => currentTab = "differential"' class="py-3 px-3.5 border-b-2 font-bold transition @(currentTab == "differential" ? "border-studio-blue text-studio-blue bg-white" : "border-transparent text-slate-500 hover:text-slate-800")">
+        <button @onclick='() => currentTab = "differential"' class="py-3 px-3.5 border-b-2 font-bold whitespace-nowrap transition @(currentTab == "differential" ? "border-studio-blue text-studio-blue bg-white" : "border-transparent text-slate-500 hover:text-slate-800")">
             Differentials
         </button>
     </div>
@@ -63,7 +63,7 @@
                             </span>
                             @if (q.IsAsked)
                             {
-                                <span class="text-[10px] font-mono text-emerald-600 font-bold">Asked ✓</span>
+                                <span class="text-[11px] font-mono text-emerald-600 font-bold">Asked ✓</span>
                             }
                         </div>
 
@@ -72,7 +72,7 @@
                             <div class="mt-2.5 pt-2 border-t border-slate-200/70 text-slate-700 leading-relaxed italic">
                                 "Maria: @q.PatientResponse"
                             </div>
-                            <div class="mt-2 text-[10px] font-mono text-studio-blue font-bold">
+                            <div class="mt-2 text-[11px] font-mono text-studio-blue font-bold">
                                 💡 Revealed Cue: @q.ClinicalCueRevealed
                             </div>
                         }
@@ -96,7 +96,7 @@
                             </span>
                             @if (exam.IsPerformed)
                             {
-                                <span class="text-[10px] font-mono text-emerald-600 font-bold">Evaluated ✓</span>
+                                <span class="text-[11px] font-mono text-emerald-600 font-bold">Evaluated ✓</span>
                             }
                         </div>
 
@@ -122,10 +122,10 @@
                          @onclick="() => PlaceOrder(order)">
                         <div class="flex justify-between items-start">
                             <div>
-                                <span class="text-[10px] font-mono text-studio-blue uppercase font-bold block">@order.Category</span>
+                                <span class="text-[11px] font-mono text-studio-blue uppercase font-bold block">@order.Category</span>
                                 <span class="font-bold text-slate-800">@order.TestName</span>
                             </div>
-                            <span class="text-[10px] font-mono px-2 py-0.5 rounded-full @(order.IsOrdered ? "bg-emerald-50 text-emerald-700 font-bold border border-emerald-200" : "bg-slate-100 text-slate-500")">
+                            <span class="text-[11px] font-mono px-2 py-0.5 rounded-full @(order.IsOrdered ? "bg-emerald-50 text-emerald-700 font-bold border border-emerald-200" : "bg-slate-100 text-slate-500")">
                                 @(order.IsOrdered ? "Result Available" : "Click to Order")
                             </span>
                         </div>
@@ -133,7 +133,7 @@
                         @if (order.IsOrdered)
                         {
                             <div class="mt-2.5 pt-2 border-t border-slate-200/70 space-y-1 bg-white p-2.5 rounded-xl border border-slate-100">
-                                <span class="text-[10px] font-mono text-slate-400 uppercase font-bold block">Diagnostic Telemetry:</span>
+                                <span class="text-[11px] font-mono text-slate-400 uppercase font-bold block">Diagnostic Telemetry:</span>
                                 <strong class="text-slate-900 block font-mono">@order.ResultSummary</strong>
                                 <p class="text-slate-600 text-[11px] leading-relaxed">@order.DetailedReport</p>
                             </div>

@@ -26,16 +26,16 @@
                 <div>
                     <div class="flex items-center gap-1.5">
                         <h3 class="text-sm font-extrabold text-slate-900">ClinSim Preceptor AI</h3>
-                        <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-blue-100 text-studio-blue">v2.0-Grounded</span>
+                        <span class="px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-blue-100 text-studio-blue">v2.0-Grounded</span>
                     </div>
-                    <span class="text-[10px] text-slate-400 font-mono">Curriculum Guardrails Active (§9)</span>
+                    <span class="text-[11px] text-slate-400 font-mono">Curriculum Guardrails Active (§9)</span>
                 </div>
             </div>
 
             <div class="flex items-center gap-2">
                 <!-- Feature Flag Toggle -->
                 <button @onclick="ToggleFeatureFlag" title="Toggle Feature Flag" 
-                        class="text-[10px] font-mono font-bold px-2.5 py-1 rounded-full border transition @(Companion.IsFeatureEnabled ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-slate-200 text-slate-600 border-slate-300")">
+                        class="text-[11px] font-mono font-bold px-2.5 py-1 rounded-full border transition @(Companion.IsFeatureEnabled ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-slate-200 text-slate-600 border-slate-300")">
                     @(Companion.IsFeatureEnabled ? "AI: ON" : "AI: OFF")
                 </button>
                 <button @onclick="ToggleDrawer" class="w-8 h-8 rounded-full hover:bg-slate-200 flex items-center justify-center text-slate-500 text-lg leading-none">&times;</button>
@@ -57,7 +57,7 @@
             {
                 <!-- Intro Message -->
                 <div class="p-4 bg-blue-50/60 border border-blue-100 rounded-2xl space-y-1.5 text-slate-800 leading-relaxed">
-                    <span class="text-[10px] font-mono font-bold text-studio-blue block uppercase">Clinical Preceptor:</span>
+                    <span class="text-[11px] font-mono font-bold text-studio-blue block uppercase">Clinical Preceptor:</span>
                     <p>Magandang araw, Trainee! I am your curriculum-grounded clinical preceptor. Ask me about physiological rationale, oxygen titration, or tap for a Socratic hint.</p>
                 </div>
 
@@ -65,7 +65,7 @@
                 @foreach (var msg in chatHistory)
                 {
                     <div class="flex flex-col space-y-1 @(msg.IsUser ? "items-end" : "items-start")">
-                        <span class="text-[10px] font-mono text-slate-400">@(msg.IsUser ? "You (Trainee)" : "Preceptor AI")</span>
+                        <span class="text-[11px] font-mono text-slate-400">@(msg.IsUser ? "You (Trainee)" : "Preceptor AI")</span>
                         <div class="p-3.5 rounded-2xl max-w-[85%] leading-relaxed @(msg.IsUser ? "bg-studio-blue text-white" : "bg-slate-50 border border-slate-200/80 text-slate-800")">
                             @msg.Text
                         </div>
@@ -76,7 +76,7 @@
                             <div class="flex flex-wrap gap-1 pt-1 max-w-[85%]">
                                 @foreach (var cit in msg.Citations)
                                 {
-                                    <span class="text-[9px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                                    <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
                                         📖 @cit
                                     </span>
                                 }
@@ -107,7 +107,7 @@
                 </button>
 
                 <!-- Pre-canned Prompt Pills -->
-                <div class="flex flex-wrap gap-1.5 text-[10px] font-mono">
+                <div class="flex flex-wrap gap-1.5 text-[11px] font-mono">
                     <button @onclick='() => AskPreset("Why is a Non-Rebreather indicated for SpO2 89%?")' class="px-2.5 py-1 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg text-slate-600">
                         Why Non-Rebreather?
                     </button>

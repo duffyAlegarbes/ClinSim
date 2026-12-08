@@ -6,7 +6,7 @@
             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
             Live Clinical Event Log
         </span>
-        <span class="text-[10px] text-slate-400">@Events.Count events recorded</span>
+        <span class="text-[11px] text-slate-400">@Events.Count events recorded</span>
     </div>
 
     <div class="space-y-2 max-h-56 overflow-y-auto pr-1">
@@ -21,9 +21,9 @@
             @foreach (var ev in Events)
             {
                 <div class="p-2.5 rounded-xl border text-[11px] leading-relaxed transition flex items-start gap-2.5 @GetSeverityStyle(ev.Severity)">
-                    <span class="font-bold text-[10px] text-slate-500 shrink-0 mt-0.5">[@ev.FormattedTime]</span>
+                    <span class="font-bold text-[11px] text-slate-500 shrink-0 mt-0.5">[@ev.FormattedTime]</span>
                     <div>
-                        <span class="font-bold block text-[10px] uppercase text-slate-700">@ev.SourceEntity:</span>
+                        <span class="font-bold block text-[11px] uppercase text-slate-700">@ev.SourceEntity:</span>
                         <p class="text-slate-800">@ev.Description</p>
                     </div>
                 </div>

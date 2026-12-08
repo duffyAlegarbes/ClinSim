@@ -9,7 +9,7 @@
         <div>
             <div class="flex items-center gap-2">
                 <span class="text-xs font-mono font-bold text-studio-blue uppercase">Evidence-Informed Serious Games</span>
-                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-mono font-bold">Nursing Simulation</span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-mono font-bold">Nursing Simulation</span>
             </div>
             <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">Clinical Challenge Arena</h1>
             <p class="text-xs text-slate-500">Practice escape room cases, branching decisions, and multi-patient ward triage</p>
@@ -39,7 +39,7 @@
         <div class="bg-white border border-studio-border rounded-[32px] p-6 shadow-soft space-y-5">
             <div class="flex justify-between items-center border-b border-slate-100 pb-3">
                 <div>
-                    <span class="text-[10px] font-mono uppercase text-studio-blue font-bold">Clinical Puzzle Lock @(escapeStep + 1) of 3</span>
+                    <span class="text-[11px] font-mono uppercase text-studio-blue font-bold">Clinical Puzzle Lock @(escapeStep + 1) of 3</span>
                     <h3 class="text-lg font-bold text-slate-900">@currentPuzzle.DoorName</h3>
                 </div>
                 <span class="px-3 py-1 bg-slate-100 text-slate-600 rounded-full font-mono text-xs font-bold">
@@ -65,7 +65,7 @@
                     </div>
 
                     <div class="p-3 bg-blue-50/70 border border-blue-100 rounded-2xl font-mono text-xs">
-                        <span class="font-bold text-studio-blue block text-[10px] uppercase">Telemetry / Clue Artifact:</span>
+                        <span class="font-bold text-studio-blue block text-[11px] uppercase">Telemetry / Clue Artifact:</span>
                         <strong class="text-slate-900 text-sm">@currentPuzzle.ClueArtifact</strong>
                     </div>
 
@@ -109,11 +109,11 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                 <button @onclick="() => ChooseBranch(true)" class="p-4 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-studio-blue rounded-2xl text-left transition">
-                    <span class="text-[10px] font-mono text-studio-blue uppercase font-bold block mb-1">Option A:</span>
+                    <span class="text-[11px] font-mono text-studio-blue uppercase font-bold block mb-1">Option A:</span>
                     <strong class="text-xs text-slate-900 block">@branchingCase.OptionA</strong>
                 </button>
                 <button @onclick="() => ChooseBranch(false)" class="p-4 bg-slate-50 hover:bg-rose-50 border border-slate-200 hover:border-rose-300 rounded-2xl text-left transition">
-                    <span class="text-[10px] font-mono text-rose-600 uppercase font-bold block mb-1">Option B:</span>
+                    <span class="text-[11px] font-mono text-rose-600 uppercase font-bold block mb-1">Option B:</span>
                     <strong class="text-xs text-slate-900 block">@branchingCase.OptionB</strong>
                 </button>
             </div>
@@ -148,11 +148,11 @@
                         <div class="text-xs">
                             <span class="font-bold text-slate-900 block">@pt.PatientName, @pt.Age Yrs</span>
                             <span class="text-slate-600 block">@pt.ChiefComplaint</span>
-                            <span class="text-[10px] font-mono text-amber-700 font-bold mt-1 block">@pt.VitalsPreview</span>
+                            <span class="text-[11px] font-mono text-amber-700 font-bold mt-1 block">@pt.VitalsPreview</span>
                         </div>
 
                         <div class="flex items-center gap-2 font-mono text-xs">
-                            <span class="text-slate-400 text-[10px]">Rank:</span>
+                            <span class="text-slate-400 text-[11px]">Rank:</span>
                             @for (int r = 1; r <= 4; r++)
                             {
                                 int rankNum = r;

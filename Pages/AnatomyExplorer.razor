@@ -77,18 +77,18 @@
                 <div class="bg-white border border-studio-border rounded-[32px] p-6 shadow-soft space-y-4">
                     <div class="flex justify-between items-start border-b border-slate-100 pb-3">
                         <div>
-                            <span class="text-[10px] font-mono text-studio-blue font-bold uppercase block">@activeStructure.System</span>
+                            <span class="text-[11px] font-mono text-studio-blue font-bold uppercase block">@activeStructure.System</span>
                             <h2 class="text-xl font-extrabold text-slate-900">@activeStructure.Name</h2>
                             <span class="text-xs text-slate-400 italic block font-serif">@activeStructure.TaName</span>
                         </div>
-                        <span class="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                             @activeStructure.Provenance
                         </span>
                     </div>
 
                     <!-- Filipino Translation (§5.1 & §5.7) -->
                     <div class="bg-blue-50/60 p-3 rounded-2xl border border-blue-100/80 text-xs">
-                        <span class="text-[10px] font-bold text-studio-blue uppercase font-mono block">Filipino / Tagalog:</span>
+                        <span class="text-[11px] font-bold text-studio-blue uppercase font-mono block">Filipino / Tagalog:</span>
                         <strong class="text-slate-800 text-sm">@activeStructure.FilipinoName</strong>
                     </div>
 
@@ -127,9 +127,9 @@
                              class="p-2.5 rounded-xl text-xs flex justify-between items-center cursor-pointer transition @(activeStructure?.Id == s.Id ? "bg-blue-50 border border-blue-200 text-studio-blue font-bold" : "hover:bg-slate-50 text-slate-700")">
                             <div>
                                 <span class="block">@s.Name</span>
-                                <span class="text-[10px] text-slate-400 italic">@s.TaName</span>
+                                <span class="text-[11px] text-slate-400 italic">@s.TaName</span>
                             </div>
-                            <span class="text-[10px] font-mono text-slate-400">@s.Layer</span>
+                            <span class="text-[11px] font-mono text-slate-400">@s.Layer</span>
                         </div>
                     }
                 </div>

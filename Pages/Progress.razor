@@ -11,7 +11,7 @@
         <div>
             <div class="flex items-center gap-2">
                 <span class="text-xs font-mono font-bold text-studio-blue uppercase">Local Clinical Portfolio</span>
-                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-mono font-bold">
+                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-mono font-bold">
                     RA 10173 Data Privacy Local-First
                 </span>
             </div>
@@ -45,7 +45,7 @@
         <div class="bg-slate-50 p-4 rounded-2xl border border-slate-100 flex items-center gap-3">
             <span class="text-2xl">📡</span>
             <div>
-                <span class="text-[10px] text-slate-400 block uppercase font-bold">Network Connection</span>
+                <span class="text-[11px] text-slate-400 block uppercase font-bold">Network Connection</span>
                 <span class="text-sm font-bold @(isOnline ? "text-emerald-700" : "text-amber-700")">
                     @(isOnline ? "Online (Connected)" : "Offline (PWA Cache)")
                 </span>
@@ -55,18 +55,18 @@
         <div class="bg-slate-50 p-4 rounded-2xl border border-slate-100 flex items-center gap-3">
             <span class="text-2xl">💾</span>
             <div>
-                <span class="text-[10px] text-slate-400 block uppercase font-bold">Database Storage</span>
+                <span class="text-[11px] text-slate-400 block uppercase font-bold">Database Storage</span>
                 <span class="text-sm font-bold text-slate-800">IndexedDB: Healthy</span>
-                <span class="text-[9px] text-slate-400 block">ClinSimDB (Local-Only)</span>
+                <span class="text-[11px] text-slate-400 block">ClinSimDB (Local-Only)</span>
             </div>
         </div>
 
         <div class="bg-slate-50 p-4 rounded-2xl border border-slate-100 flex items-center justify-between">
             <div>
-                <span class="text-[10px] text-slate-400 block uppercase font-bold">Low-Bandwidth Mode</span>
+                <span class="text-[11px] text-slate-400 block uppercase font-bold">Low-Bandwidth Mode</span>
                 <span class="text-xs font-bold text-slate-800">@(lowBandwidth ? "Enabled (Saves 4G)" : "Standard (Full PBR)")</span>
             </div>
-            <button @onclick="ToggleLowBandwidth" class="px-3 py-1.5 rounded-xl border font-bold text-[10px] transition @(lowBandwidth ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-white text-slate-600 border-slate-200")">
+            <button @onclick="ToggleLowBandwidth" class="px-3 py-1.5 rounded-xl border font-bold text-[11px] transition @(lowBandwidth ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-white text-slate-600 border-slate-200")">
                 Toggle
             </button>
         </div>
@@ -74,9 +74,12 @@
 
     <!-- Competency Mastery Bars (CHED CMO 15 s. 2017) -->
     <div class="bg-white border border-studio-border rounded-[32px] p-6 shadow-soft space-y-4">
-        <span class="text-xs font-bold text-slate-800 font-mono uppercase block">
-            <span class="text-studio-blue mr-1">•</span> Philippine BSN Competency Domains
-        </span>
+        <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-800 font-mono uppercase">
+                <span class="text-studio-blue mr-1">•</span> Philippine BSN Competency Domains
+            </span>
+            <SampleDataBadge />
+        </div>
 
         <div class="space-y-3 font-mono text-xs">
             <div>
@@ -133,18 +136,21 @@
                 {
                     <div class="p-4 bg-slate-50/80 border border-slate-200/80 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                         <div>
-                            <strong class="text-slate-900 block text-sm">@s.ScenarioId</strong>
-                            <span class="text-[10px] text-slate-400">Date: @s.CompletedAt.ToLocalTime().ToString("MMM dd, yyyy • hh:mm tt")</span>
+                            <div class="flex items-center gap-2">
+                                <strong class="text-slate-900 text-sm">@s.ScenarioId</strong>
+                                @if (s.IsSample) { <SampleDataBadge /> }
+                            </div>
+                            <span class="text-[11px] text-slate-400">Date: @s.CompletedAt.ToLocalTime().ToString("MMM dd, yyyy • hh:mm tt")</span>
                         </div>
 
                         <div class="flex items-center gap-4">
                             <div class="text-right">
-                                <span class="text-[10px] text-slate-400 block uppercase font-bold">Performance</span>
+                                <span class="text-[11px] text-slate-400 block uppercase font-bold">Performance</span>
                                 <strong class="text-sm @(s.HasPassed() ? "text-emerald-700" : "text-amber-700")">
                                     @s.Score / 100
                                 </strong>
                             </div>
-                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold @(s.HasPassed() ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-amber-50 text-amber-700 border border-amber-200")">
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold @(s.HasPassed() ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-amber-50 text-amber-700 border border-amber-200")">
                                 @(s.HasPassed() ? "PASSED" : "REMEDIATION")
                             </span>
                         </div>
@@ -177,7 +183,8 @@
                 Score = 87,
                 CorrectActionsCount = 8,
                 IncorrectActionsCount = 1,
-                CompletedAt = DateTime.UtcNow.AddHours(-2)
+                CompletedAt = DateTime.UtcNow.AddHours(-2),
+                IsSample = true
             };
             await Storage.SaveSessionAsync(initialSession);
             savedSessions = await Storage.GetSessionsAsync();

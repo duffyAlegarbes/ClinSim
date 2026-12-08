@@ -12,6 +12,8 @@ public class SimulationResult
     public DateTime CompletedAt { get; set; } = DateTime.UtcNow;
     public string StrengthsFeedback { get; set; } = string.Empty;
     public string RemediationFeedback { get; set; } = string.Empty;
+    /// <summary>True for seeded demo records, shown with a "Sample data" label.</summary>
+    public bool IsSample { get; set; }
 
     public double CalculatePercentage() => Math.Clamp(Score, 0, 100);
     public bool HasPassed(int passingScore = 80) => Score >= passingScore;
