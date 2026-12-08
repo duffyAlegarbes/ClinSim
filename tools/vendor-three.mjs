@@ -24,6 +24,7 @@ const ADDONS = [
   'loaders/HDRLoader.js',
   'environments/RoomEnvironment.js',
   'libs/meshopt_decoder.module.js',
+  'renderers/CSS2DRenderer.js',
 ];
 const STATIC = ['libs/draco/gltf/draco_decoder.js', 'libs/draco/gltf/draco_decoder.wasm', 'libs/draco/gltf/draco_wasm_wrapper.js'];
 

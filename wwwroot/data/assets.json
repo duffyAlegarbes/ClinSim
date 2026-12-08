@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedOn": "2026-12-08",
+  "updatedOn": "2026-12-09",
   "assets": [
     {
       "id": "zanatomy-systems",
@@ -156,7 +156,7 @@
     {
       "id": "threejs",
       "category": "Software",
-      "title": "three.js r187 (0.187.0) with GLTFLoader, DRACOLoader, HDRLoader, OrbitControls, RoomEnvironment",
+      "title": "three.js r187 (0.187.0) with GLTFLoader, DRACOLoader, HDRLoader, OrbitControls, RoomEnvironment, CSS2DRenderer",
       "files": [
         "js/lib/three/LICENSE",
         "js/lib/three/VERSION",
@@ -167,6 +167,7 @@
         "js/lib/three/addons/loaders/DRACOLoader.js",
         "js/lib/three/addons/loaders/GLTFLoader.js",
         "js/lib/three/addons/loaders/HDRLoader.js",
+        "js/lib/three/addons/renderers/CSS2DRenderer.js",
         "js/lib/three/addons/utils/BufferGeometryUtils.js",
         "js/lib/three/addons/utils/SkeletonUtils.js"
       ],
@@ -213,6 +214,21 @@
       "retrievedOn": "2026-12-08",
       "modified": "Not modified.",
       "notes": "Decodes meshopt-compressed models (NIH, Sketchfab and Z-Anatomy extracts)."
+    },
+    {
+      "id": "lucide",
+      "category": "Software",
+      "title": "Lucide icons (inlined SVG paths)",
+      "files": [],
+      "source": "Lucide icon set; paths inlined in Components/LucideIcon.razor",
+      "url": "https://lucide.dev/",
+      "license": "ISC",
+      "licenseUrl": "https://github.com/lucide-icons/lucide/blob/main/LICENSE",
+      "author": "Lucide contributors",
+      "attribution": [],
+      "retrievedOn": "2026-12-09",
+      "modified": "Not modified.",
+      "notes": "UI icons for the dissection tools and structure tree."
     },
     {
       "id": "clinsim-waveforms",
