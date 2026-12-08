@@ -17,6 +17,8 @@ builder.Services.AddScoped<PhysiologyEngine>();
 
 builder.Services.AddScoped<OfflineStorageService>();
 
+builder.Services.AddScoped<IAiCompanion, CurriculumGroundedAiCompanion>();
+
 builder.Services.AddSingleton<SpacedRepetitionService>();
 
 builder.Services.AddSingleton<PnleService>();
