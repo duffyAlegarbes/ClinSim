@@ -1,0 +1,84 @@
+@* Tappable lung fields (anterior and posterior) and cardiac areas on a torso outline.
+   Sounds play only when a licensed recording is installed; otherwise the map says so. *@
+
+<div class="space-y-3">
+    <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-bold text-slate-800 font-mono uppercase">Auscultation</span>
+        <div class="inline-flex p-0.5 rounded-full bg-slate-100 border border-slate-200" role="group" aria-label="Chest view">
+            @foreach (var (value, label) in new[] { ("anterior", "Anterior"), ("posterior", "Posterior") })
+            {
+                <button type="button" aria-pressed="@(view == value ? "true" : "false")" @onclick="() => view = value"
+                        class="px-3 py-1 rounded-full text-[11px] font-bold transition @(view == value ? "bg-white text-studio-blue shadow-sm" : "text-slate-500")">
+                    @label
+                </button>
+            }
+        </div>
+    </div>
+
+    <svg viewBox="0 0 200 200" class="w-full max-w-[240px] mx-auto h-auto" role="group" aria-label="@($"{view} chest, auscultation points")" data-auscultation-map="@view">
+        <!-- Torso outline only (no organs drawn) -->
+        <path d="M78 14 Q100 22 122 14 L124 30 Q164 34 178 52 L182 180 Q100 192 18 180 L22 52 Q36 34 76 30 Z"
+              fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2" />
+        <path d="M100 32 V176" stroke="#E2E8F0" stroke-width="1.5" stroke-dasharray="4 4" />
+        <text x="10" y="196" font-size="9" fill="#94A3B8" font-family="JetBrains Mono, monospace">@(view == "anterior" ? "R" : "L")</text>
+        <text x="183" y="196" font-size="9" fill="#94A3B8" font-family="JetBrains Mono, monospace">@(view == "anterior" ? "L" : "R")</text>
+
+        @foreach (var p in Points.Where(p => p.View == view || (view == "anterior" && p.View == "cardiac")))
+        {
+            var cardiac = p.View == "cardiac";
+            var last = p.Id == LastPointId;
+            <g role="button" tabindex="0" aria-label="@($"Listen: {p.Label}")" data-point="@p.Id" class="cursor-pointer outline-none group"
+               @onclick="() => OnListen.InvokeAsync(p.Id)" @onkeydown="e => KeyAsync(e, p.Id)">
+                <circle cx="@p.X" cy="@p.Y" r="11" fill="transparent" />
+                <circle cx="@p.X" cy="@p.Y" r="@(last ? 7 : 5.5)"
+                        fill="@(last ? (cardiac ? "#E11D48" : "#1E60F2") : "#FFFFFF")"
+                        stroke="@(cardiac ? "#E11D48" : "#1E60F2")" stroke-width="2"
+                        opacity="@(Enabled ? "1" : "0.45")"
+                        class="transition group-hover:opacity-100 group-focus-visible:opacity-100" />
+            </g>
+        }
+    </svg>
+
+    <div class="flex flex-wrap gap-3 justify-center text-[11px] font-mono text-slate-500">
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full border-2 border-studio-blue"></span> Lung field</span>
+        @if (view == "anterior")
+        {
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full border-2 border-rose-600"></span> Cardiac area</span>
+        }
+    </div>
+
+    @if (!Enabled)
+    {
+        <p class="text-[11px] text-slate-500 text-center">Pick up the stethoscope to listen.</p>
+    }
+
+    @if (Finding != null)
+    {
+        <div class="p-3 rounded-2xl bg-blue-50/60 border border-blue-100 space-y-1.5" aria-live="polite" data-finding>
+            <span class="text-[11px] font-bold text-studio-blue font-mono uppercase block">@Finding.Title</span>
+            <p class="text-xs text-slate-700 leading-relaxed">@Finding.Text</p>
+            @if (!string.IsNullOrEmpty(Finding.Sound))
+            {
+                <audio controls src="@Finding.Sound" class="w-full h-8"></audio>
+            }
+            else
+            {
+                <p class="text-[11px] text-slate-500 font-mono">No recording installed for this finding.</p>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<AuscultationPoint> Points { get; set; } = Array.Empty<AuscultationPoint>();
+    /// <summary>True when the stethoscope is in hand.</summary>
+    [Parameter] public bool Enabled { get; set; }
+    [Parameter] public string? LastPointId { get; set; }
+    [Parameter] public BedsideFeedback? Finding { get; set; }
+    [Parameter] public EventCallback<string> OnListen { get; set; }
+
+    private string view = "anterior";
+
+    private Task KeyAsync(KeyboardEventArgs e, string id) =>
+        e.Key is "Enter" or " " ? OnListen.InvokeAsync(id) : Task.CompletedTask;
+}

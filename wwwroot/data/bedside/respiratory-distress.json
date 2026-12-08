@@ -1,0 +1,49 @@
+{
+  "_comment": "Bedside data for the respiratory-distress case. The two oxygen responses are the values the Simulation page used before Phase 14, moved here unchanged. Auscultation findings are split from the case's existing exam finding text.",
+  "scenarioId": "respiratory-distress",
+  "reviewStatus": "draft",
+  "reviewNotes": "TODO(faculty): The case gives a non-rebreather at 15 L/min a target of SpO2 97%. For COPD with CO2 retention, GOLD/BTS guidance targets SpO2 88-92% with controlled oxygen (Venturi or nasal cannula). Confirm the intended teaching point, add a Venturi response, and confirm the per-zone auscultation split before marking reviewed.",
+  "defaultSkinTone": "medium",
+  "interventions": {
+    "nasal-cannula": {
+      "id": "cannula-2l",
+      "name": "Nasal Cannula (2 L/min)",
+      "category": "OxygenTherapy",
+      "targetSpO2": 91,
+      "targetHeartRate": 104,
+      "targetRespRate": 24,
+      "targetSystolicBp": 142
+    },
+    "nrb-mask": {
+      "id": "nrb-15l",
+      "name": "Non-Rebreather Mask (15 L/min)",
+      "category": "OxygenTherapy",
+      "targetSpO2": 97,
+      "targetHeartRate": 86,
+      "targetRespRate": 18,
+      "targetSystolicBp": 130
+    }
+  },
+  "unavailable": {
+    "venturi-mask": "No Venturi response is defined for this case yet (awaiting faculty review)."
+  },
+  "auscultation": [
+    { "id": "ant-upper-r", "view": "anterior", "label": "Right upper zone (anterior)", "x": 78, "y": 70, "finding": "Polyphonic expiratory wheezing; prolonged expiratory phase.", "sound": null },
+    { "id": "ant-upper-l", "view": "anterior", "label": "Left upper zone (anterior)", "x": 122, "y": 70, "finding": "Polyphonic expiratory wheezing; prolonged expiratory phase.", "sound": null },
+    { "id": "ant-mid-r", "view": "anterior", "label": "Right middle lobe", "x": 72, "y": 112, "finding": "Polyphonic expiratory wheezing; prolonged expiratory phase.", "sound": null },
+    { "id": "ant-mid-l", "view": "anterior", "label": "Lingula", "x": 132, "y": 116, "finding": "Polyphonic expiratory wheezing; prolonged expiratory phase.", "sound": null },
+    { "id": "ant-lower-r", "view": "anterior", "label": "Right lower zone (anterior)", "x": 70, "y": 150, "finding": "Diminished breath sounds at the base; expiratory wheeze.", "sound": null },
+    { "id": "ant-lower-l", "view": "anterior", "label": "Left lower zone (anterior)", "x": 130, "y": 152, "finding": "Diminished breath sounds at the base; expiratory wheeze.", "sound": null },
+    { "id": "post-upper-r", "view": "posterior", "label": "Right upper zone (posterior)", "x": 122, "y": 74, "finding": "Polyphonic expiratory wheezing; prolonged expiratory phase.", "sound": null },
+    { "id": "post-upper-l", "view": "posterior", "label": "Left upper zone (posterior)", "x": 78, "y": 74, "finding": "Polyphonic expiratory wheezing; prolonged expiratory phase.", "sound": null },
+    { "id": "post-mid-r", "view": "posterior", "label": "Right mid zone (posterior)", "x": 126, "y": 112, "finding": "Polyphonic expiratory wheezing; prolonged expiratory phase.", "sound": null },
+    { "id": "post-mid-l", "view": "posterior", "label": "Left mid zone (posterior)", "x": 74, "y": 112, "finding": "Polyphonic expiratory wheezing; prolonged expiratory phase.", "sound": null },
+    { "id": "post-lower-r", "view": "posterior", "label": "Right base (posterior)", "x": 128, "y": 152, "finding": "Diminished breath sounds at the base; expiratory wheeze.", "sound": null },
+    { "id": "post-lower-l", "view": "posterior", "label": "Left base (posterior)", "x": 72, "y": 152, "finding": "Diminished breath sounds at the base; expiratory wheeze.", "sound": null },
+    { "id": "card-aortic", "view": "cardiac", "label": "Aortic area (2nd right ICS)", "x": 90, "y": 82, "finding": "Regular rhythm at the monitored heart rate. No further heart sound findings are recorded for this case.", "sound": null },
+    { "id": "card-pulmonic", "view": "cardiac", "label": "Pulmonic area (2nd left ICS)", "x": 110, "y": 82, "finding": "Regular rhythm at the monitored heart rate. No further heart sound findings are recorded for this case.", "sound": null },
+    { "id": "card-erb", "view": "cardiac", "label": "Erb's point (3rd left ICS)", "x": 112, "y": 98, "finding": "Regular rhythm at the monitored heart rate. No further heart sound findings are recorded for this case.", "sound": null },
+    { "id": "card-tricuspid", "view": "cardiac", "label": "Tricuspid area (4th left ICS, sternal border)", "x": 106, "y": 116, "finding": "Regular rhythm at the monitored heart rate. No further heart sound findings are recorded for this case.", "sound": null },
+    { "id": "card-mitral", "view": "cardiac", "label": "Mitral area (5th ICS, midclavicular)", "x": 124, "y": 130, "finding": "Regular rhythm at the monitored heart rate. No further heart sound findings are recorded for this case.", "sound": null }
+  ]
+}

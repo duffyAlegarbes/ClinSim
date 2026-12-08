@@ -55,6 +55,14 @@ Blazor WebAssembly clinical simulator for Philippine BSN students. Educational u
 - Shapes: ECG is a sum of Gaussians (P, Q, R, S, T) with beat interval 60/HR and a rate-dependent PR and QT; pleth and ART follow each beat after a short delay, and ART spans exactly DBP..SBP on a 20 mmHg-step auto scale. These are normal-sinus teaching shapes, not diagnostic signals; rhythm variants can be added later.
 - Checks: `node tools/check-waveforms.mjs` (rates, ART range, frame-rate independence, no browser needed) and `node tools/smoke-waveforms.mjs http://localhost:5086` (traces draw and move on /simulation).
 
+### Bedside (patient, hands, equipment)
+- `Components/BedsidePanel.razor` (on `/simulation`) shows `PatientFigure`, `AuscultationMap`, `HandsHud` and `EquipmentTray`. All actions go through `Services/BedsideController.cs`, which writes to the engine's event log and starts or stops engine interventions, so vitals respond. Readings (pulse oximeter, BP cuff, thermometer) quote `Sim.CurrentVitals`.
+- Data: `wwwroot/data/bedside/equipment.json` (tray items, hand, target regions, action), `wwwroot/data/bedside/{scenarioId}.json` (oxygen interventions per device, unavailable devices with a reason, auscultation points and findings) and `presentation.json` (display thresholds and skin-tone palettes). The case file and the thresholds are `reviewStatus: draft` with TODOs for faculty.
+- Left hand holds diagnostic tools, right hand intervention devices. Click an item to pick it up, then click a highlighted region on the patient, or drag the item onto the region. One face oxygen device at a time; applying another takes the first off (and stops its intervention).
+- `PatientPresentation.From(vitals, rules, tone)` decides what the figure shows: cyanosis in lips, mucosa and nail beds (and, more faintly on darker skin, the face), accessory muscle use, pursed-lip breathing, sweating, and breathing speed (60/RR s). The figure is original SVG; organs are never drawn.
+- Auscultation sounds play only when a point's `sound` path is set to a licensed file; none ship yet, so the map says "No recording installed".
+- Smoke test: `node tools/smoke-bedside.mjs http://localhost:5086` runs the Phase 14 acceptance (stethoscope in left hand, NRB on face starts the SpO2 response, every action logged).
+
 ### Testing notes
 - `PhysiologyEngine.Tick()` is `internal` (visible to the test assembly). Tests call it directly instead of waiting on the 1 Hz timer.
 - Scenario tests read the real files in `wwwroot/data/scenarios/`, which are copied to the test output. A new scenario file must also be added to `ScenarioProvider.ScenarioFiles`, or a test fails.

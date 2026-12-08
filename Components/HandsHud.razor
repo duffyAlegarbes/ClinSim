@@ -1,0 +1,47 @@
+@* First-person hands: left = diagnostic tool, right = intervention device. Gloved hands are
+   original SVG; the held item is drawn with EquipmentArt. *@
+
+<div class="grid grid-cols-2 gap-3" data-hands-hud>
+    @foreach (var (hand, label, item) in new[] { ("left", "Left hand · Diagnostic", Left), ("right", "Right hand · Intervention", Right) })
+    {
+        <div class="relative flex items-center gap-3 p-3 rounded-2xl border @(item != null ? "bg-blue-50/50 border-blue-200" : "bg-slate-50 border-slate-200")"
+             data-hand="@hand" data-holding="@(item?.Id ?? "")">
+            <div class="relative w-20 h-20 shrink-0">
+                <svg viewBox="0 0 80 80" class="absolute inset-0 w-full h-full" aria-hidden="true">
+                    <g transform="@(hand == "right" ? "translate(80 0) scale(-1 1)" : "")" fill="#BFDBFE" stroke="#3B82F6" stroke-width="2" stroke-linejoin="round">
+                        <!-- gloved hand, palm up -->
+                        <path d="M22 76 L20 46 Q19 38 26 37 L56 37 Q62 38 62 46 L60 76 Z" />
+                        <rect x="24" y="14" width="8" height="28" rx="4" />
+                        <rect x="33" y="8" width="8" height="32" rx="4" />
+                        <rect x="42" y="10" width="8" height="31" rx="4" />
+                        <rect x="51" y="18" width="7.5" height="25" rx="3.75" />
+                        <path d="M21 52 Q8 46 6 34 Q6 28 12 30 Q18 36 24 42" />
+                    </g>
+                </svg>
+                @if (item != null)
+                {
+                    <div class="absolute inset-0 flex items-center justify-center">
+                        <EquipmentArt ItemId="@item.Id" Size="56" Label="@item.Name" Class="drop-shadow" />
+                    </div>
+                }
+            </div>
+            <div class="min-w-0 flex-1">
+                <span class="text-[11px] font-bold text-slate-500 font-mono uppercase block">@label</span>
+                <span class="text-sm font-bold text-slate-900 block truncate">@(item?.Name ?? "Empty")</span>
+                @if (item != null)
+                {
+                    <button type="button" @onclick="() => OnPutDown.InvokeAsync(hand)"
+                            class="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 hover:text-slate-800">
+                        <LucideIcon Name="x" Size="12" /> Put down
+                    </button>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public EquipmentItem? Left { get; set; }
+    [Parameter] public EquipmentItem? Right { get; set; }
+    [Parameter] public EventCallback<string> OnPutDown { get; set; }
+}

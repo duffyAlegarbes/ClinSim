@@ -1,0 +1,51 @@
+/* Patient illustration (Components/PatientFigure.razor). --breath is 60/RR seconds from the engine. */
+.pt-chest {
+    transform-box: view-box;
+    transform-origin: 160px 262px;
+    animation: pt-breathe var(--breath) ease-in-out infinite;
+}
+.pt-upper {
+    animation: pt-lift var(--breath) ease-in-out infinite;
+}
+.pt-bag {
+    transform-box: fill-box;
+    transform-origin: 50% 0;
+    animation: pt-bag var(--breath) ease-in-out infinite;
+}
+@keyframes pt-breathe {
+    0%, 100% { transform: scaleY(1); }
+    40% { transform: scaleY(1.03); }
+}
+@keyframes pt-lift {
+    0%, 100% { transform: translateY(0); }
+    40% { transform: translateY(-1.5px); }
+}
+@keyframes pt-bag {
+    0%, 100% { transform: scaleY(1); }
+    40% { transform: scaleY(0.82); } /* reservoir bag partly empties on inspiration */
+}
+
+/* Body regions: invisible until equipment that fits them is in hand. */
+.pt-region > * { fill: transparent; stroke: transparent; cursor: pointer; }
+.pt-region { outline: none; }
+.pt-region.is-target > * {
+    fill: rgba(30, 96, 242, 0.07);
+    stroke: #1e60f2;
+    stroke-width: 2;
+    stroke-dasharray: 5 4;
+    animation: pt-target 1.6s ease-in-out infinite;
+}
+.pt-region:hover > *,
+.pt-region:focus-visible > * {
+    fill: rgba(30, 96, 242, 0.12);
+    stroke: #1e60f2;
+    stroke-width: 2;
+}
+@keyframes pt-target {
+    0%, 100% { stroke-opacity: 1; }
+    50% { stroke-opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pt-chest, .pt-upper, .pt-bag, .pt-region.is-target > * { animation: none; }
+}

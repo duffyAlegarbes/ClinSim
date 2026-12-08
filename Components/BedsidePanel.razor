@@ -1,0 +1,140 @@
+@* Bedside: patient illustration, auscultation map, hands HUD and equipment tray.
+   Every action goes through BedsideController → PhysiologyEngine (event log + vitals). *@
+@inject PhysiologyEngine Sim
+@inject BedsideDataService Data
+
+<section class="bg-white border border-studio-border rounded-[28px] p-5 shadow-soft space-y-5" aria-label="Bedside" data-bedside>
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+        <div>
+            <h2 class="text-sm font-bold text-slate-900">Bedside</h2>
+            <p class="text-xs text-slate-500">Pick up equipment, then click or drag it onto the patient.</p>
+        </div>
+        <div class="flex items-center gap-3">
+            @if (caseData?.ReviewStatus == "draft" || rules?.ReviewStatus == "draft")
+            {
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold font-mono bg-amber-50 text-amber-700 border border-amber-200"
+                      title="@(caseData?.ReviewNotes ?? rules?.ReviewNotes)">Draft: faculty review pending</span>
+            }
+            @if (rules?.SkinTones.Count > 0)
+            {
+                <label class="flex items-center gap-2 text-xs font-mono">
+                    <span class="font-bold text-slate-600">Skin tone</span>
+                    <select value="@toneId" @onchange="e => toneId = e.Value?.ToString() ?? toneId" data-skin-tone
+                            class="px-2 py-1.5 rounded-lg border border-studio-border bg-white text-xs font-bold text-slate-800">
+                        @foreach (var t in rules.SkinTones)
+                        {
+                            <option value="@t.Id">@t.Label</option>
+                        }
+                    </select>
+                </label>
+            }
+        </div>
+    </div>
+
+    @if (controller == null || rules == null)
+    {
+        <div class="h-64 rounded-2xl bg-slate-100 animate-pulse" aria-live="polite"></div>
+    }
+    else if (caseData == null)
+    {
+        <p class="text-xs text-slate-500" role="status">No bedside data for this case: @BedsideDataService.CasePath(ScenarioId)</p>
+    }
+    else
+    {
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-5 items-start">
+            <div class="md:col-span-3">
+                <PatientFigure P="@Presentation" Vitals="Vitals" Attached="controller.Attached" ActiveTargets="controller.ActiveTargets"
+                               CyanosisNote="@rules.CyanosisNote"
+                               OnRegion="r => Act(() => controller.ApplyTo(r))"
+                               OnDropRegion="r => Act(() => controller.ApplyTo(r, dragging))" />
+            </div>
+            <div class="md:col-span-2">
+                <AuscultationMap Points="controller.AuscultationPoints" Enabled="controller.HoldsStethoscope"
+                                 LastPointId="@controller.LastAuscultatedPoint"
+                                 Finding="@controller.LastFinding"
+                                 OnListen="id => Act(() => controller.Auscultate(id))" />
+            </div>
+        </div>
+
+        <HandsHud Left="controller.LeftHand" Right="controller.RightHand" OnPutDown="h => Act(() => controller.PutDown(h))" />
+
+        @if (controller.Feedback is { } fb && fb.Kind != BedsideFeedback.Finding)
+        {
+            <div role="status" aria-live="polite" data-feedback="@fb.Kind"
+                 class="flex items-start gap-2 p-3 rounded-2xl border text-xs @FeedbackClass(fb.Kind)">
+                <div class="min-w-0">
+                    <strong class="block">@fb.Title</strong>
+                    @if (!string.IsNullOrEmpty(fb.Text))
+                    {
+                        <span>@fb.Text</span>
+                    }
+                </div>
+                <button type="button" class="ml-auto opacity-60 hover:opacity-100" aria-label="Dismiss" @onclick="() => controller.ClearFeedback()">
+                    <LucideIcon Name="x" Size="14" />
+                </button>
+            </div>
+        }
+
+        @if (controller.Attached.Count > 0)
+        {
+            <div class="flex flex-wrap items-center gap-2" aria-label="Devices on the patient">
+                <span class="text-[11px] font-bold text-slate-500 font-mono uppercase">On patient</span>
+                @foreach (var (id, region) in controller.Attached)
+                {
+                    var item = controller.Find(id);
+                    <span class="inline-flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800">
+                        @(item?.Name ?? id) <span class="font-normal text-emerald-700">· @BodyRegion.Label(region)</span>
+                        <button type="button" @onclick="() => Act(() => controller.Remove(id))" aria-label="@($"Remove {item?.Name ?? id}")"
+                                class="w-5 h-5 flex items-center justify-center rounded-full hover:bg-emerald-100" data-remove="@id">
+                            <LucideIcon Name="x" Size="12" />
+                        </button>
+                    </span>
+                }
+            </div>
+        }
+
+        <EquipmentTray Items="controller.Items" Attached="controller.Attached"
+                       HeldIds="@(new[] { controller.LeftHand?.Id, controller.RightHand?.Id }.OfType<string>().ToHashSet())"
+                       UnavailableReason="controller.UnavailableReason"
+                       OnEquip="id => Act(() => controller.Equip(id))"
+                       OnDragStart="id => dragging = id" />
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string ScenarioId { get; set; } = string.Empty;
+    /// <summary>Live vitals from the physiology engine.</summary>
+    [Parameter, EditorRequired] public PatientVitals Vitals { get; set; } = new();
+
+    private BedsideController? controller;
+    private BedsideCase? caseData;
+    private PresentationRules? rules;
+    private string toneId = "medium";
+    private string? dragging;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var catalog = await Data.GetEquipmentAsync();
+        rules = await Data.GetPresentationRulesAsync();
+        caseData = await Data.GetCaseAsync(ScenarioId);
+        if (caseData != null) toneId = caseData.DefaultSkinTone;
+        controller = new BedsideController(Sim, catalog, caseData);
+    }
+
+    private SkinTone Tone => rules?.SkinTones.FirstOrDefault(t => t.Id == toneId) ?? rules?.SkinTones.FirstOrDefault() ?? new SkinTone();
+
+    private PatientPresentation Presentation => PatientPresentation.From(Vitals, rules!, Tone);
+
+    private void Act(Action action)
+    {
+        action();
+        dragging = null;
+    }
+
+    private static string FeedbackClass(string kind) => kind switch
+    {
+        BedsideFeedback.Warning => "bg-amber-50 border-amber-200 text-amber-900",
+        BedsideFeedback.Success => "bg-emerald-50 border-emerald-200 text-emerald-900",
+        _ => "bg-slate-50 border-slate-200 text-slate-700",
+    };
+}

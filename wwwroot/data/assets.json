@@ -231,6 +231,21 @@
       "notes": "UI icons for the dissection tools and structure tree."
     },
     {
+      "id": "clinsim-bedside-art",
+      "category": "Artwork",
+      "title": "Bedside illustrations: patient, gloved hands and equipment",
+      "files": [],
+      "source": "ClinSim original (inline SVG in Components/PatientFigure.razor, HandsHud.razor, EquipmentArt.razor, AuscultationMap.razor)",
+      "url": "",
+      "license": "MIT",
+      "licenseUrl": "https://opensource.org/license/mit",
+      "author": "ClinSim project",
+      "attribution": [],
+      "retrievedOn": "",
+      "modified": "",
+      "notes": "Unbranded equipment drawings and a state-driven patient figure with five skin tones. No auscultation recordings are shipped yet; add only sounds with a confirmed license."
+    },
+    {
       "id": "clinsim-waveforms",
       "category": "Software",
       "title": "Procedural waveform synthesis",
