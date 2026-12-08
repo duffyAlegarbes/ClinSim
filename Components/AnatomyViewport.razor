@@ -57,7 +57,13 @@
 @code {
     /// <summary>Stage id from wwwroot/data/anatomy/stages.json (usually a scenario's primaryOrganSystem).</summary>
     [Parameter, EditorRequired] public string StageId { get; set; } = string.Empty;
+    /// <summary>Raised when a part mapped to a manifest structure is picked (3D click or hotspot).</summary>
     [Parameter] public EventCallback<string> OnStructureSelected { get; set; }
+    /// <summary>Raised for every pick in the 3D view or on a hotspot.</summary>
+    [Parameter] public EventCallback<PartSelection> OnPartSelected { get; set; }
+    /// <summary>Raised after a stage loads with its part hierarchy (for the structure tree).</summary>
+    [Parameter] public EventCallback<IReadOnlyList<PartNode>> OnPartTreeLoaded { get; set; }
+    [Parameter] public bool ShowHotspots { get; set; } = true;
     [Parameter] public string HeightClass { get; set; } = "h-[520px]";
     [Parameter] public bool ShowHud { get; set; } = true;
     /// <summary>Live vitals from the physiology engine; drives heartbeat, breathing and hypoxemia tint. Null = no motion.</summary>
@@ -75,6 +81,7 @@
     private string message = string.Empty;
     private bool disposed;
     private ViewerPhysiology? sentPhysiology;
+    private bool sentHotspots;
 
     private string AriaLabel => $"3D model: {stage?.Label ?? StageId}";
 
@@ -86,7 +93,8 @@
             try
             {
                 module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/anatomyViewer.js");
-                viewer = await module.InvokeAsync<IJSObjectReference>("createViewer", canvasContainer, new { quality = Quality }, dotNetRef);
+                viewer = await module.InvokeAsync<IJSObjectReference>("createViewer", canvasContainer, new { quality = Quality, hotspots = ShowHotspots }, dotNetRef);
+                sentHotspots = ShowHotspots;
             }
             catch (JSException ex)
             {
@@ -99,6 +107,12 @@
         {
             loadedStageId = StageId;
             await LoadStageAsync();
+        }
+
+        if (viewer != null && !disposed && ShowHotspots != sentHotspots)
+        {
+            sentHotspots = ShowHotspots;
+            await CallAsync("setHotspotsVisible", ShowHotspots);
         }
 
         if (viewer != null && !disposed && Physiology != null && Physiology != sentPhysiology)
@@ -133,10 +147,26 @@
     }
 
     [JSInvokable]
-    public void OnViewerStatus(string newState, string msg)
+    public async Task OnViewerStatus(string newState, string msg)
     {
         if (disposed) return;
+        var becameReady = newState == "ready" && state != "ready" && state != "contextlost";
         SetState(newState, msg);
+        if (becameReady && viewer != null && OnPartTreeLoaded.HasDelegate)
+        {
+            try
+            {
+                var tree = await viewer.InvokeAsync<List<PartNode>>("getPartTree");
+                await OnPartTreeLoaded.InvokeAsync(tree ?? new List<PartNode>());
+            }
+            catch (JSDisconnectedException) { }
+        }
+    }
+
+    [JSInvokable]
+    public async Task OnPartSelectedFrom3D(string partId, string label, string? structureId)
+    {
+        await OnPartSelected.InvokeAsync(new PartSelection(partId, label, structureId));
     }
 
     [JSInvokable]
@@ -150,6 +180,29 @@
     public Task SetStructuresVisible(IEnumerable<string> ids, bool visible) => CallAsync("setStructuresVisible", ids.ToArray(), visible);
     public Task SetExplode(double factor) => CallAsync("setExplode", factor);
     public Task SetClipPlane(bool enabled) => CallAsync("setClip", enabled);
+    /// <summary>axis: "sagittal", "coronal" or "axial"; position: -1 to 1 across the model.</summary>
+    public Task SetClip(bool enabled, string axis, double position) => CallAsync("setClip", enabled, axis, position);
+    public Task SelectPart(string partId) => CallAsync("selectPart", partId);
+    public Task ClearSelection() => CallAsync("clearSelection");
+    public Task IsolatePart(string partId) => CallAsync("isolatePart", partId);
+    public Task HidePart(string partId) => CallAsync("hidePart", partId);
+    public Task ShowPart(string partId) => CallAsync("showPart", partId);
+    public Task ShowAll() => CallAsync("showAll");
+    public Task FocusPart(string partId) => CallAsync("focusPart", partId);
+    public Task FocusStructure(string structureId) => CallAsync("focusStructure", structureId);
+
+    public async Task<IReadOnlyList<string>> GetHiddenPartsAsync()
+    {
+        if (viewer == null || disposed) return Array.Empty<string>();
+        try
+        {
+            return await viewer.InvokeAsync<string[]>("getHiddenParts");
+        }
+        catch (JSDisconnectedException)
+        {
+            return Array.Empty<string>();
+        }
+    }
     public Task Reset3DView() => CallAsync("resetView");
 
     private async Task CallAsync(string method, params object?[] args)

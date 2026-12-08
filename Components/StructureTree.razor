@@ -1,0 +1,274 @@
+@* Keyboard-accessible structure tree (WAI-ARIA tree pattern) mirroring the 3D selection.
+   Keys: Up/Down move, Right expands or enters, Left collapses or goes to parent, Home/End,
+   Enter/Space select, H hides or shows the focused part. *@
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<div class="space-y-3">
+    <label class="relative block">
+        <span class="sr-only">Search structures</span>
+        <LucideIcon Name="search" Size="14" Class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+        <input type="search" placeholder="Search structures" value="@search" @oninput="OnSearch"
+               class="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-studio-border bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-200" />
+    </label>
+
+    @if (Nodes.Count == 0)
+    {
+        <p class="text-xs text-slate-500">@EmptyText</p>
+    }
+    else if (rows.Count == 0)
+    {
+        <p class="text-xs text-slate-500">No structures match "@search".</p>
+    }
+    else
+    {
+        <ul role="tree" aria-label="@Title" class="@ListClass overflow-y-auto pr-1 space-y-0.5">
+            @foreach (var row in rows)
+            {
+                var n = row.Node;
+                var isSelected = n.Id == SelectedId;
+                var isHidden = HiddenIds.Contains(n.Id);
+                var hasKids = n.Children.Count > 0;
+                var isOpen = hasKids && IsExpanded(n.Id);
+                <li role="treeitem"
+                    aria-level="@(row.Depth + 1)"
+                    aria-expanded="@(hasKids ? (isOpen ? "true" : "false") : null)"
+                    aria-selected="@(isSelected ? "true" : "false")"
+                    tabindex="@(n.Id == focusedId ? 0 : -1)"
+                    @ref="rowRefs[n.Id]"
+                    @onclick="() => SelectAsync(n)"
+                    @onkeydown="e => OnKeyAsync(e, row)"
+                    @onfocus="() => focusedId = n.Id"
+                    class="group flex items-center gap-1 rounded-lg py-1.5 pr-1 text-xs cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-studio-blue
+                           @(isSelected ? "bg-blue-50 text-studio-blue font-bold" : "text-slate-700 hover:bg-slate-50")
+                           @(isHidden ? "opacity-50" : "")"
+                    style="padding-left: @(4 + row.Depth * 14)px">
+                    @if (hasKids)
+                    {
+                        <button type="button" tabindex="-1" aria-hidden="true" @onclick="() => Toggle(n.Id)" @onclick:stopPropagation="true"
+                                class="w-5 h-5 flex items-center justify-center rounded text-slate-400 hover:text-slate-700">
+                            <LucideIcon Name="chevron-right" Size="14" Class="@(isOpen ? "rotate-90 transition-transform" : "transition-transform")" />
+                        </button>
+                    }
+                    else
+                    {
+                        <span class="w-5 h-5"></span>
+                    }
+                    <span class="flex-1 truncate @(n.IsModel ? "font-bold text-slate-900" : "")" title="@n.Label">@Highlight(n.Label)</span>
+                    @if (n.Structure != null)
+                    {
+                        <span class="text-[11px] font-mono text-emerald-700 shrink-0" title="Study notes available">notes</span>
+                    }
+                    @if (!n.IsModel && OnToggleVisibility.HasDelegate)
+                    {
+                        <button type="button" tabindex="-1" @onclick="() => OnToggleVisibility.InvokeAsync(n)" @onclick:stopPropagation="true"
+                                aria-label="@(isHidden ? $"Show {n.Label}" : $"Hide {n.Label}")" title="@(isHidden ? "Show" : "Hide")"
+                                class="w-6 h-6 flex items-center justify-center rounded text-slate-400 hover:text-slate-800 @(isHidden ? "" : "opacity-0 group-hover:opacity-100 group-focus:opacity-100")">
+                            <LucideIcon Name="@(isHidden ? "eye-off" : "eye")" Size="14" />
+                        </button>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<PartNode> Nodes { get; set; } = Array.Empty<PartNode>();
+    [Parameter] public string? SelectedId { get; set; }
+    [Parameter] public IReadOnlySet<string> HiddenIds { get; set; } = new HashSet<string>();
+    [Parameter] public EventCallback<PartNode> OnSelect { get; set; }
+    [Parameter] public EventCallback<PartNode> OnToggleVisibility { get; set; }
+    [Parameter] public string Title { get; set; } = "Structures";
+    [Parameter] public string EmptyText { get; set; } = "Load a model to list its structures.";
+    [Parameter] public string ListClass { get; set; } = "max-h-80";
+
+    private sealed record Row(PartNode Node, int Depth, string? ParentId);
+
+    private readonly HashSet<string> expanded = new();
+    private readonly Dictionary<string, string?> parentOf = new();
+    private readonly Dictionary<string, ElementReference> rowRefs = new();
+    private List<Row> rows = new();
+    private string search = string.Empty;
+    private string? focusedId;
+    private IReadOnlyList<PartNode>? lastNodes;
+    private string? lastSelected;
+    private bool pendingFocus;
+    private bool pendingScroll;
+    private IJSObjectReference? dom;
+
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(Nodes, lastNodes))
+        {
+            lastNodes = Nodes;
+            expanded.Clear();
+            parentOf.Clear();
+            IndexParents(Nodes, null);
+            foreach (var n in Nodes.Where(n => n.IsModel)) expanded.Add(n.Id);
+            focusedId = Nodes.FirstOrDefault()?.Id;
+        }
+
+        if (SelectedId != lastSelected)
+        {
+            lastSelected = SelectedId;
+            if (SelectedId != null && parentOf.ContainsKey(SelectedId))
+            {
+                // Mirror a 3D pick: open its ancestors and bring it into view.
+                for (var p = parentOf[SelectedId]; p != null; p = parentOf.GetValueOrDefault(p)) expanded.Add(p);
+                focusedId = SelectedId;
+                pendingScroll = true;
+            }
+        }
+        Rebuild();
+    }
+
+    private void IndexParents(IEnumerable<PartNode> nodes, string? parent)
+    {
+        foreach (var n in nodes)
+        {
+            parentOf[n.Id] = parent;
+            IndexParents(n.Children, n.Id);
+        }
+    }
+
+    private bool Searching => search.Trim().Length > 0;
+    private bool IsExpanded(string id) => Searching || expanded.Contains(id);
+
+    private void Rebuild()
+    {
+        rows = new List<Row>();
+        var q = search.Trim();
+        if (q.Length == 0) Walk(Nodes, 0, null, null);
+        else Walk(Nodes, 0, null, q);
+        if (focusedId == null || rows.All(r => r.Node.Id != focusedId)) focusedId = rows.FirstOrDefault()?.Node.Id;
+    }
+
+    private static bool Matches(PartNode n, string q) =>
+        n.Label.Contains(q, StringComparison.OrdinalIgnoreCase) || n.Children.Any(c => Matches(c, q));
+
+    private void Walk(IEnumerable<PartNode> nodes, int depth, string? parent, string? q)
+    {
+        foreach (var n in nodes)
+        {
+            if (q != null && !Matches(n, q)) continue;
+            rows.Add(new Row(n, depth, parent));
+            if (n.Children.Count > 0 && (q != null || expanded.Contains(n.Id))) Walk(n.Children, depth + 1, n.Id, q);
+        }
+    }
+
+    private void OnSearch(ChangeEventArgs e)
+    {
+        search = e.Value?.ToString() ?? string.Empty;
+        Rebuild();
+    }
+
+    private void Toggle(string id)
+    {
+        if (!expanded.Remove(id)) expanded.Add(id);
+        Rebuild();
+    }
+
+    private async Task SelectAsync(PartNode n)
+    {
+        focusedId = n.Id;
+        if (n.IsModel)
+        {
+            Toggle(n.Id);
+            return;
+        }
+        await OnSelect.InvokeAsync(n);
+    }
+
+    private async Task OnKeyAsync(KeyboardEventArgs e, Row row)
+    {
+        var i = rows.FindIndex(r => r.Node.Id == row.Node.Id);
+        var n = row.Node;
+        switch (e.Key)
+        {
+            case "ArrowDown":
+                MoveFocus(Math.Min(rows.Count - 1, i + 1));
+                break;
+            case "ArrowUp":
+                MoveFocus(Math.Max(0, i - 1));
+                break;
+            case "Home":
+                MoveFocus(0);
+                break;
+            case "End":
+                MoveFocus(rows.Count - 1);
+                break;
+            case "ArrowRight":
+                if (n.Children.Count == 0) break;
+                if (!IsExpanded(n.Id)) Toggle(n.Id);
+                else MoveFocus(i + 1);
+                break;
+            case "ArrowLeft":
+                if (n.Children.Count > 0 && expanded.Contains(n.Id) && !Searching) Toggle(n.Id);
+                else if (row.ParentId != null) MoveFocus(rows.FindIndex(r => r.Node.Id == row.ParentId));
+                break;
+            case "Enter":
+            case " ":
+                await SelectAsync(n);
+                break;
+            case "h":
+            case "H":
+                if (!n.IsModel) await OnToggleVisibility.InvokeAsync(n);
+                break;
+        }
+    }
+
+    private void MoveFocus(int index)
+    {
+        if (index < 0 || index >= rows.Count) return;
+        focusedId = rows[index].Node.Id;
+        pendingFocus = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusedId == null || !rowRefs.TryGetValue(focusedId, out var el)) return;
+        if (pendingFocus)
+        {
+            pendingFocus = false;
+            try { await el.FocusAsync(); } catch (InvalidOperationException) { }
+        }
+        if (pendingScroll)
+        {
+            pendingScroll = false;
+            try
+            {
+                dom ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/domHelpers.js");
+                await dom.InvokeVoidAsync("scrollIntoView", el);
+            }
+            catch (JSDisconnectedException) { }
+            catch (JSException) { }
+        }
+    }
+
+    private RenderFragment Highlight(string label) => builder =>
+    {
+        var q = search.Trim();
+        var at = q.Length == 0 ? -1 : label.IndexOf(q, StringComparison.OrdinalIgnoreCase);
+        if (at < 0)
+        {
+            builder.AddContent(0, label);
+            return;
+        }
+        builder.AddContent(1, label[..at]);
+        builder.OpenElement(2, "mark");
+        builder.AddAttribute(3, "class", "bg-amber-100 text-inherit rounded-sm");
+        builder.AddContent(4, label.Substring(at, q.Length));
+        builder.CloseElement();
+        builder.AddContent(5, label[(at + q.Length)..]);
+    };
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (dom != null) await dom.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
+    }
+}

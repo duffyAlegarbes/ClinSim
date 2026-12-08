@@ -1,0 +1,133 @@
+@* 3D viewport + dissection tools + structure tree + part card, wired together.
+   Layout "side": viewport and tools on the left (8 cols), tree and card on the right (4 cols).
+   Layout "stacked": everything in one column, tree and card side by side below. *@
+@inject AnatomyCatalogService Catalog
+
+<div class="@(Layout == "side" ? "grid grid-cols-1 lg:grid-cols-12 gap-6 items-start" : "space-y-4")">
+    <div class="@(Layout == "side" ? "lg:col-span-8 space-y-4" : "space-y-4")">
+        <AnatomyViewport @ref="viewport" StageId="@StageId" Physiology="@Physiology" HeightClass="@HeightClass"
+                         ShowHotspots="@showHotspots"
+                         OnPartSelected="OnPartPicked" OnPartTreeLoaded="OnTreeLoaded" />
+
+        <DissectionTools Viewport="viewport" Selected="selection" StageKey="@StageId"
+                         HasHotspots="@hasHotspots" @bind-ShowHotspots="showHotspots"
+                         OnVisibilityChanged="RefreshHiddenAsync" OnReset="OnResetAsync" />
+
+        @ExtraTools
+    </div>
+
+    <div class="@(Layout == "side" ? "lg:col-span-4 space-y-4" : "grid grid-cols-1 md:grid-cols-2 gap-4 items-start")">
+        <PartCard Selection="selection" Structures="structures" />
+
+        <div class="bg-white border border-studio-border rounded-[28px] p-5 shadow-soft space-y-3">
+            <div class="flex items-center gap-2">
+                <LucideIcon Name="layers" Size="14" Class="text-slate-500" />
+                <span class="text-xs font-bold text-slate-800 font-mono uppercase">Structures</span>
+                <span class="text-[11px] text-slate-500 ml-auto">↑↓ move · Enter select · H hide</span>
+            </div>
+            <StructureTree Nodes="tree" SelectedId="@selection?.PartId" HiddenIds="hidden"
+                           OnSelect="SelectFromTreeAsync" OnToggleVisibility="ToggleVisibilityAsync"
+                           Title="@($"Structures in {StageId}")" EmptyText="Loading structures…" />
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string StageId { get; set; } = string.Empty;
+    [Parameter] public ViewerPhysiology? Physiology { get; set; }
+    [Parameter] public string Layout { get; set; } = "side";
+    [Parameter] public string HeightClass { get; set; } = "h-[520px]";
+    /// <summary>Extra controls under the tools (e.g. layer toggles); use <see cref="Viewport"/> to drive the 3D view.</summary>
+    [Parameter] public RenderFragment? ExtraTools { get; set; }
+    /// <summary>Raised when the selection changes (null after reset).</summary>
+    [Parameter] public EventCallback<PartSelection?> OnSelectionChanged { get; set; }
+    /// <summary>Raised after the dissection tools reset the view (all parts shown).</summary>
+    [Parameter] public EventCallback OnReset { get; set; }
+
+    public AnatomyViewport? Viewport => viewport;
+
+    private AnatomyViewport? viewport;
+    private IReadOnlyList<AnatomyStructure> structures = Array.Empty<AnatomyStructure>();
+    private IReadOnlyList<PartNode> tree = Array.Empty<PartNode>();
+    private HashSet<string> hidden = new();
+    private PartSelection? selection;
+    private bool showHotspots = true;
+    private bool hasHotspots;
+    private string? lastStage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        structures = await Catalog.GetStructuresAsync();
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (StageId != lastStage)
+        {
+            lastStage = StageId;
+            tree = Array.Empty<PartNode>();
+            hidden = new HashSet<string>();
+            selection = null;
+            hasHotspots = false;
+        }
+    }
+
+    private Task OnTreeLoaded(IReadOnlyList<PartNode> nodes)
+    {
+        tree = nodes;
+        hidden = new HashSet<string>();
+        hasHotspots = HasStructures(nodes);
+        return Task.CompletedTask;
+    }
+
+    private static bool HasStructures(IEnumerable<PartNode> nodes) =>
+        nodes.Any(n => n.Structure != null || HasStructures(n.Children));
+
+    private async Task OnPartPicked(PartSelection picked)
+    {
+        selection = picked;
+        await OnSelectionChanged.InvokeAsync(selection);
+    }
+
+    private async Task SelectFromTreeAsync(PartNode node)
+    {
+        selection = new PartSelection(node.Id, node.Label, node.Structure);
+        if (viewport != null) await viewport.SelectPart(node.Id);
+        await OnSelectionChanged.InvokeAsync(selection);
+    }
+
+    private async Task ToggleVisibilityAsync(PartNode node)
+    {
+        if (viewport == null) return;
+        if (hidden.Contains(node.Id))
+        {
+            await viewport.ShowPart(node.Id);
+        }
+        else
+        {
+            await viewport.HidePart(node.Id);
+            if (selection?.PartId == node.Id)
+            {
+                selection = null;
+                await OnSelectionChanged.InvokeAsync(null);
+            }
+        }
+        await RefreshHiddenAsync();
+    }
+
+    /// <summary>Re-read which parts are hidden (call after hiding parts through <see cref="Viewport"/>).</summary>
+    public async Task RefreshHiddenAsync()
+    {
+        if (viewport == null) return;
+        hidden = (await viewport.GetHiddenPartsAsync()).ToHashSet();
+        StateHasChanged();
+    }
+
+    private async Task OnResetAsync()
+    {
+        selection = null;
+        showHotspots = true;
+        await OnSelectionChanged.InvokeAsync(null);
+        await OnReset.InvokeAsync();
+    }
+}

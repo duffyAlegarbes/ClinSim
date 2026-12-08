@@ -1,0 +1,187 @@
+@* Dissection controls for an AnatomyViewport: selection actions, exploded view,
+   cut plane (axis + position) and hotspot labels. *@
+
+<div class="bg-white border border-studio-border rounded-[28px] p-5 shadow-soft space-y-4">
+    <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-100 pb-3">
+        <div class="min-w-0">
+            <span class="text-xs font-bold text-slate-800 uppercase font-mono block">Dissection tools</span>
+            <span class="text-xs text-slate-500 truncate block" aria-live="polite">
+                @(Selected != null ? $"Selected: {Selected.Label}" : "Click a part or choose one from the structure list")
+            </span>
+        </div>
+        <button type="button" @onclick="ResetAsync"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 border border-studio-border bg-white hover:bg-slate-50 text-xs font-bold rounded-full transition">
+            <LucideIcon Name="rotate-ccw" Size="14" /> Reset dissection
+        </button>
+    </div>
+
+    <!-- Selection actions -->
+    <div class="flex flex-wrap gap-2" role="group" aria-label="Selected part">
+        <button type="button" disabled="@(Selected == null)" @onclick="FocusAsync" class="@ActionClass">
+            <LucideIcon Name="crosshair" Size="14" /> Focus
+        </button>
+        <button type="button" disabled="@(Selected == null)" @onclick="IsolateAsync" class="@ActionClass">
+            <LucideIcon Name="scan" Size="14" /> Isolate
+        </button>
+        <button type="button" disabled="@(Selected == null)" @onclick="HideAsync" class="@ActionClass">
+            <LucideIcon Name="eye-off" Size="14" /> Hide
+        </button>
+        <button type="button" @onclick="ShowAllAsync" class="@ActionClass">
+            <LucideIcon Name="eye" Size="14" /> Show all
+        </button>
+        @if (HasHotspots)
+        {
+            <button type="button" aria-pressed="@(ShowHotspots ? "true" : "false")" @onclick="ToggleHotspotsAsync"
+                    class="@ActionClass @(ShowHotspots ? "bg-blue-50 text-studio-blue border-blue-200" : "")">
+                <LucideIcon Name="map-pin" Size="14" /> Labels
+            </button>
+        }
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <!-- Exploded view -->
+        <div class="space-y-1">
+            <div class="flex justify-between text-xs font-mono">
+                <label for="@($"{idPrefix}-explode")" class="text-slate-600 font-bold">Exploded view</label>
+                <span class="text-studio-blue font-bold">@((int)Math.Round(explode * 100))%</span>
+            </div>
+            <input id="@($"{idPrefix}-explode")" type="range" min="0" max="1" step="0.05" value="@explode"
+                   @oninput="OnExplodeAsync" class="w-full accent-studio-blue cursor-pointer" />
+        </div>
+
+        <!-- Cut plane -->
+        <div class="space-y-2">
+            <div class="flex justify-between items-center text-xs font-mono">
+                <span class="text-slate-600 font-bold">Cut plane</span>
+                <button type="button" aria-pressed="@(clipOn ? "true" : "false")" @onclick="ToggleClipAsync"
+                        class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-xs font-bold transition @(clipOn ? "bg-rose-50 text-rose-600 border-rose-200" : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100")">
+                    <LucideIcon Name="scissors" Size="13" /> @(clipOn ? "On" : "Off")
+                </button>
+            </div>
+            <div class="flex gap-1" role="radiogroup" aria-label="Cut plane axis">
+                @foreach (var (value, label) in Axes)
+                {
+                    var active = clipAxis == value;
+                    <button type="button" role="radio" aria-checked="@(active ? "true" : "false")" disabled="@(!clipOn)"
+                            @onclick="() => SetAxisAsync(value)"
+                            class="flex-1 py-1.5 text-xs font-mono rounded-lg border transition disabled:opacity-50 @(active ? "bg-blue-50 text-studio-blue border-blue-200 font-bold" : "bg-slate-50 text-slate-600 border-slate-200")">
+                        @label
+                    </button>
+                }
+            </div>
+            <label for="@($"{idPrefix}-clip")" class="sr-only">Cut plane position</label>
+            <input id="@($"{idPrefix}-clip")" type="range" min="-1" max="1" step="0.02" value="@clipPos" disabled="@(!clipOn)"
+                   @oninput="OnClipPosAsync" class="w-full accent-rose-500 cursor-pointer disabled:opacity-50" />
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public AnatomyViewport? Viewport { get; set; }
+    [Parameter] public PartSelection? Selected { get; set; }
+    /// <summary>Change this (e.g. the stage id) to reset the controls when a new model loads.</summary>
+    [Parameter] public string StageKey { get; set; } = string.Empty;
+    [Parameter] public bool HasHotspots { get; set; }
+    [Parameter] public bool ShowHotspots { get; set; } = true;
+    [Parameter] public EventCallback<bool> ShowHotspotsChanged { get; set; }
+    /// <summary>Raised after anything that hides or shows parts, so the tree can refresh.</summary>
+    [Parameter] public EventCallback OnVisibilityChanged { get; set; }
+    /// <summary>Raised after Reset (selection cleared).</summary>
+    [Parameter] public EventCallback OnReset { get; set; }
+
+    private static readonly (string Value, string Label)[] Axes = { ("sagittal", "Sagittal"), ("coronal", "Coronal"), ("axial", "Axial") };
+    private const string ActionClass = "inline-flex items-center gap-1.5 px-3 py-2 text-xs font-mono font-bold rounded-xl border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition";
+
+    private readonly string idPrefix = $"dt{Guid.NewGuid():N}"[..10];
+    private double explode;
+    private bool clipOn;
+    private string clipAxis = "sagittal";
+    private double clipPos;
+    private string? lastStageKey;
+
+    protected override void OnParametersSet()
+    {
+        if (StageKey != lastStageKey)
+        {
+            lastStageKey = StageKey;
+            explode = 0;
+            clipOn = false;
+            clipAxis = "sagittal";
+            clipPos = 0;
+        }
+    }
+
+    private async Task FocusAsync()
+    {
+        if (Viewport != null && Selected != null) await Viewport.FocusPart(Selected.PartId);
+    }
+
+    private async Task IsolateAsync()
+    {
+        if (Viewport == null || Selected == null) return;
+        await Viewport.IsolatePart(Selected.PartId);
+        await OnVisibilityChanged.InvokeAsync();
+    }
+
+    private async Task HideAsync()
+    {
+        if (Viewport == null || Selected == null) return;
+        await Viewport.HidePart(Selected.PartId);
+        await OnVisibilityChanged.InvokeAsync();
+    }
+
+    private async Task ShowAllAsync()
+    {
+        if (Viewport == null) return;
+        await Viewport.ShowAll();
+        await OnVisibilityChanged.InvokeAsync();
+    }
+
+    private async Task ToggleHotspotsAsync()
+    {
+        ShowHotspots = !ShowHotspots;
+        await ShowHotspotsChanged.InvokeAsync(ShowHotspots);
+    }
+
+    private async Task OnExplodeAsync(ChangeEventArgs e)
+    {
+        explode = Parse(e, 0);
+        if (Viewport != null) await Viewport.SetExplode(explode);
+    }
+
+    private Task ToggleClipAsync()
+    {
+        clipOn = !clipOn;
+        return ApplyClipAsync();
+    }
+
+    private Task SetAxisAsync(string axis)
+    {
+        clipAxis = axis;
+        return ApplyClipAsync();
+    }
+
+    private Task OnClipPosAsync(ChangeEventArgs e)
+    {
+        clipPos = Parse(e, 0);
+        return ApplyClipAsync();
+    }
+
+    private async Task ApplyClipAsync()
+    {
+        if (Viewport != null) await Viewport.SetClip(clipOn, clipAxis, clipPos);
+    }
+
+    private async Task ResetAsync()
+    {
+        explode = 0;
+        clipOn = false;
+        clipPos = 0;
+        if (Viewport != null) await Viewport.Reset3DView();
+        await OnVisibilityChanged.InvokeAsync();
+        await OnReset.InvokeAsync();
+    }
+
+    private static double Parse(ChangeEventArgs e, double fallback) =>
+        double.TryParse(e.Value?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : fallback;
+}

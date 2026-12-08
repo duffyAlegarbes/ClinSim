@@ -10,12 +10,22 @@ public class AnatomyStage
     public List<StageModel> Models { get; set; } = new();
     /// <summary>Manifest structure id -> glTF node names (see docs/model-inventory.md).</summary>
     public Dictionary<string, List<string>> Structures { get; set; } = new();
+    /// <summary>Clickable markers placed on mapped structures.</summary>
+    public List<StageHotspot> Hotspots { get; set; } = new();
+}
+
+public class StageHotspot
+{
+    public string Structure { get; set; } = string.Empty;
+    public string Label { get; set; } = string.Empty;
 }
 
 public class StageModel
 {
     public string Url { get; set; } = string.Empty;
     public string Role { get; set; } = string.Empty;
+    /// <summary>Name shown at the top level of the structure tree.</summary>
+    public string Label { get; set; } = string.Empty;
     public StagePlacement? Placement { get; set; }
 }
 
@@ -30,3 +40,17 @@ public class AnatomyStageFile
 {
     public List<AnatomyStage> Stages { get; set; } = new();
 }
+
+/// <summary>A selectable part of a loaded model (a named glTF node), as shown in the structure tree.</summary>
+public class PartNode
+{
+    public string Id { get; set; } = string.Empty;
+    public string Label { get; set; } = string.Empty;
+    /// <summary>Manifest structure id when this part is mapped in stages.json.</summary>
+    public string? Structure { get; set; }
+    public bool IsModel { get; set; }
+    public List<PartNode> Children { get; set; } = new();
+}
+
+/// <summary>A part picked in the 3D view, the structure tree or a hotspot.</summary>
+public record PartSelection(string PartId, string Label, string? StructureId);
