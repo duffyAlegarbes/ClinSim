@@ -1,17 +1,24 @@
 @page "/credits"
 @inject NavigationManager Nav
+@inject HttpClient Http
 
 <div class="max-w-4xl mx-auto space-y-6 pb-20">
-    
+
     <!-- Header -->
     <div class="flex items-center justify-between border-b border-studio-border pb-4">
         <div>
             <div class="flex items-center gap-2">
                 <span class="text-xs font-mono font-bold text-studio-blue uppercase">Open-Source Asset Registry</span>
-                <span class="px-2 py-0.5 rounded-full bg-blue-50 text-studio-blue text-[11px] font-mono font-bold">ATTRIBUTION.md</span>
+                <span class="px-2 py-0.5 rounded-full bg-blue-50 text-studio-blue text-[11px] font-mono font-bold">assets.json</span>
             </div>
             <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">Credits & Asset Licensing</h1>
-            <p class="text-xs text-slate-500 font-mono">Verified licenses per Section 5.9 of Master Specification • Creative Commons</p>
+            <p class="text-xs text-slate-500 font-mono">
+                Every third-party file shipped with ClinSim, with its source, author and license.
+                @if (_registry is not null && !string.IsNullOrEmpty(_registry.UpdatedOn))
+                {
+                    <span> Updated @_registry.UpdatedOn.</span>
+                }
+            </p>
         </div>
 
         <button @onclick="@(() => Nav.NavigateTo("simulation"))" class="text-xs text-slate-500 hover:text-slate-900 font-semibold font-mono">
@@ -19,38 +26,103 @@
         </button>
     </div>
 
-    <!-- License Inventory Table -->
+    <!-- License Inventory -->
     <div class="bg-white border border-studio-border rounded-[32px] p-7 shadow-soft space-y-4">
         <span class="text-xs font-bold text-slate-900 font-mono uppercase block">
             <span class="text-studio-blue mr-1">•</span> Third-Party Data & Visual Asset Licenses
         </span>
 
-        <div class="space-y-3 font-mono text-xs">
-            <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
-                <div class="flex justify-between items-start">
-                    <strong class="text-slate-900 text-sm">3D Organ & Body Anatomy</strong>
-                    <span class="text-studio-blue font-bold">CC BY-SA 4.0</span>
-                </div>
-                <p class="text-slate-600 font-sans text-xs">Z-Anatomy Atlas & BodyParts3D (Database Center for Life Science, Japan). Terminologia Anatomica names.</p>
-                <span class="text-[11px] text-slate-400 block pt-1">Provenance: Schematic PBR • ShareAlike applies to derived 3D models.</span>
+        @if (_error is not null)
+        {
+            <div class="p-4 rounded-2xl border border-red-200 bg-red-50 text-xs text-red-800">
+                Could not load the asset registry (data/assets.json): @_error
             </div>
+        }
+        else if (_registry is null)
+        {
+            <div class="space-y-3" aria-busy="true">
+                @for (var i = 0; i < 3; i++)
+                {
+                    <div class="h-20 rounded-2xl bg-slate-100 animate-pulse"></div>
+                }
+            </div>
+        }
+        else if (_registry.Assets.Count == 0)
+        {
+            <p class="text-xs text-slate-500">No assets registered.</p>
+        }
+        else
+        {
+            @foreach (var group in _registry.Assets.GroupBy(a => a.Category))
+            {
+                <div class="space-y-3">
+                    <h2 class="text-[11px] font-mono font-bold uppercase text-slate-500 pt-2">@group.Key</h2>
 
-            <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
-                <div class="flex justify-between items-start">
-                    <strong class="text-slate-900 text-sm">Procedural Waveform Synthesis</strong>
-                    <span class="text-emerald-700 font-bold">MIT License (ClinSim Original)</span>
-                </div>
-                <p class="text-slate-600 font-sans text-xs">Procedural mathematical sine-sweep waveform synthesis for real-time ECG, SpO₂ pleth, and respiration traces.</p>
-            </div>
+                    @foreach (var asset in group)
+                    {
+                        <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2 text-xs">
+                            <div class="flex justify-between items-start gap-4">
+                                <strong class="text-slate-900 text-sm">
+                                    @if (!string.IsNullOrEmpty(asset.Url))
+                                    {
+                                        <a href="@asset.Url" target="_blank" rel="noopener noreferrer" class="hover:text-studio-blue underline-offset-2 hover:underline">@asset.Title</a>
+                                    }
+                                    else
+                                    {
+                                        @asset.Title
+                                    }
+                                </strong>
+                                @if (!string.IsNullOrEmpty(asset.LicenseUrl))
+                                {
+                                    <a href="@asset.LicenseUrl" target="_blank" rel="noopener noreferrer" class="text-studio-blue font-bold font-mono whitespace-nowrap hover:underline">@asset.License</a>
+                                }
+                                else
+                                {
+                                    <span class="text-slate-800 font-bold font-mono whitespace-nowrap">@asset.License</span>
+                                }
+                            </div>
 
-            <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
-                <div class="flex justify-between items-start">
-                    <strong class="text-slate-900 text-sm">Clinical Practice Guidelines & Curriculum</strong>
-                    <span class="text-slate-800 font-bold">Public Domain / Philippine DOH</span>
+                            <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-slate-600">
+                                <dt class="font-mono text-slate-400">Author</dt>
+                                <dd>@asset.Author</dd>
+                                <dt class="font-mono text-slate-400">Source</dt>
+                                <dd>@asset.Source</dd>
+                                @if (!string.IsNullOrEmpty(asset.RetrievedOn))
+                                {
+                                    <dt class="font-mono text-slate-400">Retrieved</dt>
+                                    <dd>@asset.RetrievedOn</dd>
+                                }
+                                @if (!string.IsNullOrEmpty(asset.Modified))
+                                {
+                                    <dt class="font-mono text-slate-400">Changes</dt>
+                                    <dd>@asset.Modified</dd>
+                                }
+                                @if (asset.Files.Count > 0)
+                                {
+                                    <dt class="font-mono text-slate-400">Files</dt>
+                                    <dd class="font-mono text-[11px] break-all">@string.Join(", ", asset.Files)</dd>
+                                }
+                            </dl>
+
+                            @if (asset.Attribution.Count > 0)
+                            {
+                                <ul class="list-disc pl-5 text-slate-700 space-y-0.5">
+                                    @foreach (var line in asset.Attribution)
+                                    {
+                                        <li>@line</li>
+                                    }
+                                </ul>
+                            }
+
+                            @if (!string.IsNullOrEmpty(asset.Notes))
+                            {
+                                <p class="text-[11px] text-slate-500">@asset.Notes</p>
+                            }
+                        </div>
+                    }
                 </div>
-                <p class="text-slate-600 font-sans text-xs">Department of Health (Philippines) Dengue AO 2012-0006, NTP Manual 6th Ed, Philippine Practice Guidelines for COPD 2021, and CHED CMO No. 15 Series of 2017.</p>
-            </div>
-        </div>
+            }
+        }
     </div>
 
     <!-- Educational Non-Replacement Disclaimer -->
@@ -60,3 +132,21 @@
     </div>
 
 </div>
+
+@code {
+    private AssetRegistry? _registry;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _registry = await Http.GetFromJsonAsync<AssetRegistry>("data/assets.json")
+                ?? new AssetRegistry();
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+    }
+}

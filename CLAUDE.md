@@ -11,7 +11,7 @@ Work on one phase at a time. Do not start the next phase unless asked.
 - Never draw organs from primitives, SVG or CSS shapes. If a .glb is missing, show "Model not installed: <path>".
 - Do not change clinical values. Flag concerns with a TODO and set reviewStatus: draft.
 - Never read, open or edit binary files (.glb, .hdr, images); use scripts in tools/.
-- Every asset needs an entry in Data/assets.json (source, license, author) and must appear on the Credits page.
+- Every asset needs an entry in wwwroot/data/assets.json (source, license, author) and must appear on the Credits page.
 - No emoji icons; use Lucide SVGs.
 - Numbers on screen come from the physiology engine, never hard-coded.
 - Keep the app buildable after every step. Run `dotnet build` (and `dotnet test` once tests exist) before finishing.

@@ -1,0 +1,113 @@
+# Attribution
+
+Generated from `wwwroot/data/assets.json` by `tools/generate-attribution.mjs`. Edit the JSON, then re-run the script.
+
+ClinSim is an educational, non-commercial project. Some bundled models are licensed CC BY-NC-SA 4.0 (see below), so the app as distributed must not be used commercially.
+
+## 3D model
+
+### Z-Anatomy body systems (web GLB export)
+
+- Author: nqwrc (web export); Z-Anatomy; BodyParts3D, The Database Center for Life Science
+- Source: [nqwrc/3d-anatomy (GitHub), public/models at commit 8ca3b74](https://github.com/nqwrc/3d-anatomy)
+- License: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+- Retrieved: 2026-12-08
+- Changes: Not modified. Files copied as distributed (Draco-compressed).
+- Files: `wwwroot/models/zanatomy/cardiovascular.glb`, `wwwroot/models/zanatomy/joints.glb`, `wwwroot/models/zanatomy/lymphatic.glb`, `wwwroot/models/zanatomy/muscular.glb`, `wwwroot/models/zanatomy/nervous.glb`, `wwwroot/models/zanatomy/skeletal.glb`, `wwwroot/models/zanatomy/visceral.glb`, `wwwroot/models/zanatomy/LICENSE.txt`, `wwwroot/models/zanatomy/NOTICE.txt`, `wwwroot/models/zanatomy/UPSTREAM-License.txt`
+- Notes: Non-commercial because the inner ear (nervous.glb) and kidney (visceral.glb) meshes are NC-licensed. Educational, non-commercial use only. LICENSE, NOTICE and the upstream License.txt are shipped next to the models.
+- Required attribution:
+  - BodyParts3D - The Database Center for Life Science - CC-BY-SA 2.1 Japan
+  - Z-Anatomy - The open source atlas of anatomy - CC-BY-SA 4.0
+  - "Brainder" and "White matter" from the University of Washington
+  - Cranial Nerves and Foramina - by University of Dundee, CAHID - CC-BY 4.0
+  - Anatomy of the Inner Ear - by University of Dundee School of Medicine - CC-BY-NC-SA 4.0
+  - Kidney - by lissiecowley - CC-BY-NC 4.0
+
+### Heart, male (Human Reference Atlas, VH_M)
+
+- Author: Human Reference Atlas (HuBMAP / HRA) via NIH 3D
+- Source: [NIH 3D, Human Reference Atlas collection (file vh_m_heart-nih3d.glb)](https://3d.nih.gov/entries/3DPX-021000)
+- License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Retrieved: 2026-12-08
+- Changes: Optimized with gltf-transform: dedupe, prune, weld, simplify to about 90% of triangles, meshopt compression.
+- Files: `wwwroot/models/nih/heart-male.glb`
+- Notes: verify: entry ID and author string were taken from the asset plan, not read from the download page. Confirm on the NIH 3D entry page.
+
+### Lungs, female (Human Reference Atlas, VH_F)
+
+- Author: Human Reference Atlas (HuBMAP / HRA) via NIH 3D
+- Source: [NIH 3D, Human Reference Atlas collection (file 3d-vh-f-lung-nih3d.glb)](https://3d.nih.gov/entries/3DPX-020974)
+- License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Retrieved: 2026-12-08
+- Changes: Optimized with gltf-transform: dedupe, prune, weld, simplify (error 0.01), meshopt compression.
+- Files: `wwwroot/models/nih/lungs-female.glb`
+- Notes: verify: entry ID and author string were taken from the asset plan, not read from the download page. Confirm on the NIH 3D entry page.
+
+### Brain, male (Human Reference Atlas, Allen brain)
+
+- Author: Human Reference Atlas (HuBMAP / HRA) and Allen Institute via NIH 3D
+- Source: [NIH 3D, Human Reference Atlas collection (file 3d-vh-m-allen-brain-nih3d.glb)](https://3d.nih.gov/entries/3DPX-020960)
+- License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Retrieved: 2026-12-08
+- Changes: Optimized with gltf-transform: dedupe, prune, weld, simplify to about 25-30% of triangles (error 0.01), meshopt compression.
+- Files: `wwwroot/models/nih/brain-male.glb`
+- Notes: verify: entry ID and author string were taken from the asset plan, not read from the download page. Confirm on the NIH 3D entry page.
+
+### Realistic Human Lungs
+
+- Author: neshallads (https://sketchfab.com/neshallads)
+- Source: [Sketchfab](https://sketchfab.com/3d-models/realistic-human-lungs-ce09f4099a68467880f46e61eb9a3531)
+- License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Retrieved: 2026-12-08
+- Changes: Converted glTF to GLB; dedupe, prune; textures converted to WebP (base color and normal 2048 px, metallic-roughness and specular 1024 px); meshopt compression.
+- Files: `wwwroot/models/sketchfab/lungs-hero.glb`
+- Notes: Hero model for the Simulation stage (overview mode).
+- Required attribution:
+  - This work is based on "Realistic Human Lungs" (https://sketchfab.com/3d-models/realistic-human-lungs-ce09f4099a68467880f46e61eb9a3531) by neshallads (https://sketchfab.com/neshallads) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+### Human Heart 3D Model | Anatomy | Medical Project
+
+- Author: Mesh-Magnet (https://sketchfab.com/Mesh-Magnet)
+- Source: [Sketchfab](https://sketchfab.com/3d-models/human-heart-3d-model-anatomy-medical-project-5da08bb137014f0392c69f9997f777cd)
+- License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Retrieved: 2026-12-08
+- Changes: Converted glTF to GLB; dedupe, prune (removed empty camera and area nodes); texture converted to WebP 1024 px; meshopt compression.
+- Files: `wwwroot/models/sketchfab/heart.glb`
+- Notes: Textured overview heart.
+- Required attribution:
+  - This work is based on "Human Heart 3D Model | Anatomy | Medical Project" (https://sketchfab.com/3d-models/human-heart-3d-model-anatomy-medical-project-5da08bb137014f0392c69f9997f777cd) by Mesh-Magnet (https://sketchfab.com/Mesh-Magnet) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+## Lighting (HDRI)
+
+### Studio Small 09 (1K HDR)
+
+- Author: Sergej Majboroda
+- Source: [Poly Haven](https://polyhaven.com/a/studio_small_09)
+- License: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+- Retrieved: 2026-12-08
+- Changes: Not modified.
+- Files: `wwwroot/hdri/studio_small_09_1k.hdr`
+- Notes: Image-based lighting for the 3D viewer. Attribution not required under CC0; credited anyway.
+
+## Software
+
+### Procedural waveform synthesis
+
+- Author: ClinSim project
+- Source: ClinSim original
+- License: [MIT](https://opensource.org/license/mit)
+- Notes: Real-time ECG, SpO2 pleth and respiration traces synthesized in code.
+
+## Reference content
+
+### Clinical practice guidelines and curriculum
+
+- Author: Department of Health (Philippines) and others
+- Source: Department of Health (Philippines); Philippine College of Chest Physicians; CHED
+- License: Public domain / cited reference
+- Notes: Cited as references for scenario content.
+- Required attribution:
+  - DOH Dengue AO 2012-0006
+  - NTP Manual of Procedures, 6th Edition
+  - Philippine Practice Guidelines for COPD 2021
+  - CHED CMO No. 15, Series of 2017

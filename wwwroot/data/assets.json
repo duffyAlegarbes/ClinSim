@@ -1,0 +1,168 @@
+{
+  "version": 1,
+  "updatedOn": "2026-12-08",
+  "assets": [
+    {
+      "id": "zanatomy-systems",
+      "category": "3D model",
+      "title": "Z-Anatomy body systems (web GLB export)",
+      "files": [
+        "models/zanatomy/cardiovascular.glb",
+        "models/zanatomy/joints.glb",
+        "models/zanatomy/lymphatic.glb",
+        "models/zanatomy/muscular.glb",
+        "models/zanatomy/nervous.glb",
+        "models/zanatomy/skeletal.glb",
+        "models/zanatomy/visceral.glb",
+        "models/zanatomy/LICENSE.txt",
+        "models/zanatomy/NOTICE.txt",
+        "models/zanatomy/UPSTREAM-License.txt"
+      ],
+      "source": "nqwrc/3d-anatomy (GitHub), public/models at commit 8ca3b74",
+      "url": "https://github.com/nqwrc/3d-anatomy",
+      "license": "CC BY-NC-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+      "author": "nqwrc (web export); Z-Anatomy; BodyParts3D, The Database Center for Life Science",
+      "attribution": [
+        "BodyParts3D - The Database Center for Life Science - CC-BY-SA 2.1 Japan",
+        "Z-Anatomy - The open source atlas of anatomy - CC-BY-SA 4.0",
+        "\"Brainder\" and \"White matter\" from the University of Washington",
+        "Cranial Nerves and Foramina - by University of Dundee, CAHID - CC-BY 4.0",
+        "Anatomy of the Inner Ear - by University of Dundee School of Medicine - CC-BY-NC-SA 4.0",
+        "Kidney - by lissiecowley - CC-BY-NC 4.0"
+      ],
+      "retrievedOn": "2026-12-08",
+      "modified": "Not modified. Files copied as distributed (Draco-compressed).",
+      "notes": "Non-commercial because the inner ear (nervous.glb) and kidney (visceral.glb) meshes are NC-licensed. Educational, non-commercial use only. LICENSE, NOTICE and the upstream License.txt are shipped next to the models."
+    },
+    {
+      "id": "nih-hra-heart-male",
+      "category": "3D model",
+      "title": "Heart, male (Human Reference Atlas, VH_M)",
+      "files": ["models/nih/heart-male.glb"],
+      "source": "NIH 3D, Human Reference Atlas collection (file vh_m_heart-nih3d.glb)",
+      "url": "https://3d.nih.gov/entries/3DPX-021000",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "author": "Human Reference Atlas (HuBMAP / HRA) via NIH 3D",
+      "attribution": [],
+      "retrievedOn": "2026-12-08",
+      "modified": "Optimized with gltf-transform: dedupe, prune, weld, simplify to about 90% of triangles, meshopt compression.",
+      "notes": "verify: entry ID and author string were taken from the asset plan, not read from the download page. Confirm on the NIH 3D entry page."
+    },
+    {
+      "id": "nih-hra-lungs-female",
+      "category": "3D model",
+      "title": "Lungs, female (Human Reference Atlas, VH_F)",
+      "files": ["models/nih/lungs-female.glb"],
+      "source": "NIH 3D, Human Reference Atlas collection (file 3d-vh-f-lung-nih3d.glb)",
+      "url": "https://3d.nih.gov/entries/3DPX-020974",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "author": "Human Reference Atlas (HuBMAP / HRA) via NIH 3D",
+      "attribution": [],
+      "retrievedOn": "2026-12-08",
+      "modified": "Optimized with gltf-transform: dedupe, prune, weld, simplify (error 0.01), meshopt compression.",
+      "notes": "verify: entry ID and author string were taken from the asset plan, not read from the download page. Confirm on the NIH 3D entry page."
+    },
+    {
+      "id": "nih-hra-brain-male",
+      "category": "3D model",
+      "title": "Brain, male (Human Reference Atlas, Allen brain)",
+      "files": ["models/nih/brain-male.glb"],
+      "source": "NIH 3D, Human Reference Atlas collection (file 3d-vh-m-allen-brain-nih3d.glb)",
+      "url": "https://3d.nih.gov/entries/3DPX-020960",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "author": "Human Reference Atlas (HuBMAP / HRA) and Allen Institute via NIH 3D",
+      "attribution": [],
+      "retrievedOn": "2026-12-08",
+      "modified": "Optimized with gltf-transform: dedupe, prune, weld, simplify to about 25-30% of triangles (error 0.01), meshopt compression.",
+      "notes": "verify: entry ID and author string were taken from the asset plan, not read from the download page. Confirm on the NIH 3D entry page."
+    },
+    {
+      "id": "sketchfab-realistic-lungs",
+      "category": "3D model",
+      "title": "Realistic Human Lungs",
+      "files": ["models/sketchfab/lungs-hero.glb"],
+      "source": "Sketchfab",
+      "url": "https://sketchfab.com/3d-models/realistic-human-lungs-ce09f4099a68467880f46e61eb9a3531",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "author": "neshallads (https://sketchfab.com/neshallads)",
+      "attribution": [
+        "This work is based on \"Realistic Human Lungs\" (https://sketchfab.com/3d-models/realistic-human-lungs-ce09f4099a68467880f46e61eb9a3531) by neshallads (https://sketchfab.com/neshallads) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+      ],
+      "retrievedOn": "2026-12-08",
+      "modified": "Converted glTF to GLB; dedupe, prune; textures converted to WebP (base color and normal 2048 px, metallic-roughness and specular 1024 px); meshopt compression.",
+      "notes": "Hero model for the Simulation stage (overview mode)."
+    },
+    {
+      "id": "sketchfab-heart",
+      "category": "3D model",
+      "title": "Human Heart 3D Model | Anatomy | Medical Project",
+      "files": ["models/sketchfab/heart.glb"],
+      "source": "Sketchfab",
+      "url": "https://sketchfab.com/3d-models/human-heart-3d-model-anatomy-medical-project-5da08bb137014f0392c69f9997f777cd",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "author": "Mesh-Magnet (https://sketchfab.com/Mesh-Magnet)",
+      "attribution": [
+        "This work is based on \"Human Heart 3D Model | Anatomy | Medical Project\" (https://sketchfab.com/3d-models/human-heart-3d-model-anatomy-medical-project-5da08bb137014f0392c69f9997f777cd) by Mesh-Magnet (https://sketchfab.com/Mesh-Magnet) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+      ],
+      "retrievedOn": "2026-12-08",
+      "modified": "Converted glTF to GLB; dedupe, prune (removed empty camera and area nodes); texture converted to WebP 1024 px; meshopt compression.",
+      "notes": "Textured overview heart."
+    },
+    {
+      "id": "polyhaven-studio-small-09",
+      "category": "Lighting (HDRI)",
+      "title": "Studio Small 09 (1K HDR)",
+      "files": ["hdri/studio_small_09_1k.hdr"],
+      "source": "Poly Haven",
+      "url": "https://polyhaven.com/a/studio_small_09",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "Sergej Majboroda",
+      "attribution": [],
+      "retrievedOn": "2026-12-08",
+      "modified": "Not modified.",
+      "notes": "Image-based lighting for the 3D viewer. Attribution not required under CC0; credited anyway."
+    },
+    {
+      "id": "clinsim-waveforms",
+      "category": "Software",
+      "title": "Procedural waveform synthesis",
+      "files": [],
+      "source": "ClinSim original",
+      "url": "",
+      "license": "MIT",
+      "licenseUrl": "https://opensource.org/license/mit",
+      "author": "ClinSim project",
+      "attribution": [],
+      "retrievedOn": "",
+      "modified": "",
+      "notes": "Real-time ECG, SpO2 pleth and respiration traces synthesized in code."
+    },
+    {
+      "id": "clinical-guidelines",
+      "category": "Reference content",
+      "title": "Clinical practice guidelines and curriculum",
+      "files": [],
+      "source": "Department of Health (Philippines); Philippine College of Chest Physicians; CHED",
+      "url": "",
+      "license": "Public domain / cited reference",
+      "licenseUrl": "",
+      "author": "Department of Health (Philippines) and others",
+      "attribution": [
+        "DOH Dengue AO 2012-0006",
+        "NTP Manual of Procedures, 6th Edition",
+        "Philippine Practice Guidelines for COPD 2021",
+        "CHED CMO No. 15, Series of 2017"
+      ],
+      "retrievedOn": "",
+      "modified": "",
+      "notes": "Cited as references for scenario content."
+    }
+  ]
+}
