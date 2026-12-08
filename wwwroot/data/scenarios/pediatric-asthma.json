@@ -2,6 +2,7 @@
   "id": "pediatric-asthma",
   "title": "Pediatric Bronchial Asthma Exacerbation",
   "category": "ClinicalAssessment",
+  "primaryOrganSystem": "respiratory",
   "difficulty": "Intermediate",
   "estimatedDurationMinutes": 12,
   "source": "Global Initiative for Asthma (GINA) Pediatric Guidelines 2023; PAFP Guidelines",

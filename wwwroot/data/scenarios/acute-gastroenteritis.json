@@ -2,6 +2,7 @@
   "id": "acute-gastroenteritis",
   "title": "Acute Gastroenteritis with Moderate Dehydration",
   "category": "NursingSkills",
+  "primaryOrganSystem": "gastrointestinal",
   "difficulty": "Beginner",
   "estimatedDurationMinutes": 10,
   "source": "WHO / DOH Guidelines for the Management of Acute Diarrhea in Children and Adults",

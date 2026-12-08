@@ -2,6 +2,7 @@
   "id": "hypertensive-urgency",
   "title": "Hypertensive Crisis with Impending Target Organ Damage",
   "category": "Emergency",
+  "primaryOrganSystem": "cardiovascular",
   "difficulty": "Intermediate",
   "estimatedDurationMinutes": 10,
   "source": "Philippine Heart Association Clinical Practice Guidelines on Hypertension 2021",

@@ -1,0 +1,72 @@
+{
+  "_comment": "3D viewer stages. Node names come from docs/model-inventory.md. A stage id matches a scenario's primaryOrganSystem. placement (optional): rotationDeg is applied first, then the model is scaled uniformly so its bounding-box height equals 'height' and moved so its bounding-box center sits at 'center' (glTF units, metres, Y up, +Z anterior). Without placement a model keeps its own coordinates, so Z-Anatomy files line up with each other.",
+  "stages": [
+    {
+      "id": "respiratory",
+      "label": "Lungs and heart",
+      "mode": "overview",
+      "models": [
+        { "url": "models/sketchfab/lungs-hero.glb", "role": "lungs" },
+        {
+          "url": "models/sketchfab/heart.glb",
+          "role": "heart",
+          "placement": { "height": 0.193, "center": [0.022, 0.052, -0.054], "rotationDeg": [0, 0, 0] },
+          "_placementNote": "Derived from Z-Anatomy heart-to-lung proportions applied to the hero lungs' bounding box. Not yet checked by eye; tune here if the heart sits wrong."
+        }
+      ],
+      "structures": {}
+    },
+    {
+      "id": "cardiovascular",
+      "label": "Heart",
+      "mode": "dissect",
+      "models": [{ "url": "models/zanatomy/heart.glb", "role": "heart" }],
+      "structures": {
+        "left-ventricle": ["Left ventricle"],
+        "right-ventricle": ["Right ventricle"],
+        "atria-base": ["Left atrium", "Right atrium"],
+        "aorta-arch": ["Ascending aorta", "Aortic arch"],
+        "pulmonary-trunk": ["Pulmonary trunk", "Left pulmonary artery", "Right pulmonary artery"],
+        "coronary-system": ["Left coronary artery", "Right coronary artery", "Coronary sinus"]
+      }
+    },
+    {
+      "id": "thorax",
+      "label": "Thorax (lungs, airways and heart)",
+      "mode": "dissect",
+      "models": [
+        { "url": "models/zanatomy/lungs.glb", "role": "lungs" },
+        { "url": "models/zanatomy/heart.glb", "role": "heart" }
+      ],
+      "structures": {
+        "left-ventricle": ["Left ventricle"],
+        "right-ventricle": ["Right ventricle"],
+        "atria-base": ["Left atrium", "Right atrium"],
+        "aorta-arch": ["Ascending aorta", "Aortic arch"],
+        "pulmonary-trunk": ["Pulmonary trunk", "Left pulmonary artery", "Right pulmonary artery"],
+        "coronary-system": ["Left coronary artery", "Right coronary artery", "Coronary sinus"]
+      }
+    },
+    {
+      "id": "neurological",
+      "label": "Brain",
+      "mode": "overview",
+      "models": [{ "url": "models/nih/brain-male.glb", "role": "brain" }],
+      "structures": {}
+    },
+    {
+      "id": "renal",
+      "label": "Kidneys and urinary tract",
+      "mode": "overview",
+      "models": [{ "url": "models/zanatomy/kidneys.glb", "role": "kidneys" }],
+      "structures": {}
+    },
+    {
+      "id": "gastrointestinal",
+      "label": "Digestive tract",
+      "mode": "overview",
+      "models": [{ "url": "models/zanatomy/digestive.glb", "role": "digestive" }],
+      "structures": {}
+    }
+  ]
+}

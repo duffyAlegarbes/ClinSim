@@ -83,6 +83,7 @@ public class ScenarioProvider
                 Id = "respiratory-distress",
                 Title = "Acute Respiratory Distress (COPD Exacerbation)",
                 Category = ScenarioCategory.Emergency,
+                PrimaryOrganSystem = "respiratory",
                 Difficulty = DifficultyLevel.Intermediate,
                 EstimatedDurationMinutes = 10,
                 Source = "Philippine Practice Guidelines for COPD 2021; AHA ACLS 2020",

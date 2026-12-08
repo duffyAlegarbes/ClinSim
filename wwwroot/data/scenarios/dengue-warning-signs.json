@@ -2,6 +2,7 @@
   "id": "dengue-warning-signs",
   "title": "Dengue with Warning Signs",
   "category": "Emergency",
+  "primaryOrganSystem": "cardiovascular",
   "difficulty": "Advanced",
   "estimatedDurationMinutes": 15,
   "source": "DOH Clinical Practice Guidelines for Dengue in Children and Adults (Administrative Order 2012-0006)",

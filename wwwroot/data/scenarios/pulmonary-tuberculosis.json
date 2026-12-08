@@ -2,6 +2,7 @@
   "id": "pulmonary-tuberculosis",
   "title": "Pulmonary Tuberculosis (PTB) with Hemoptysis",
   "category": "ClinicalAssessment",
+  "primaryOrganSystem": "respiratory",
   "difficulty": "Intermediate",
   "estimatedDurationMinutes": 12,
   "source": "National Tuberculosis Control Program (NTP) Manual of Procedures 6th Ed., DOH Philippines",

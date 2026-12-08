@@ -2,6 +2,7 @@
   "id": "leptospirosis-flood",
   "title": "Leptospirosis following Typhoon Inundation",
   "category": "ClinicalAssessment",
+  "primaryOrganSystem": "renal",
   "difficulty": "Intermediate",
   "estimatedDurationMinutes": 10,
   "source": "DOH Clinical Practice Guidelines for the Diagnosis and Management of Leptospirosis 2020",

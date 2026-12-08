@@ -8,7 +8,7 @@ public class AnatomyStructure
     public string FilipinoName { get; set; } = string.Empty;
     public string System { get; set; } = "Cardiovascular";
     public string Layer { get; set; } = "myocardium";
-    public string Provenance { get; set; } = "Schematic PBR";
+    public string Provenance { get; set; } = string.Empty;
     public string License { get; set; } = "CC BY 4.0";
     public string Description { get; set; } = string.Empty;
     public string Function { get; set; } = string.Empty;

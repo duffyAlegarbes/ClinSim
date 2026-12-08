@@ -2,6 +2,7 @@
   "id": "respiratory-distress",
   "title": "Acute Respiratory Distress",
   "category": "Emergency",
+  "primaryOrganSystem": "respiratory",
   "difficulty": "Intermediate",
   "estimatedDurationMinutes": 10,
   "source": "Philippine Practice Guidelines for COPD Exacerbation 2021; AHA ACLS 2020",

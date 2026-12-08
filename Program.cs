@@ -13,6 +13,8 @@ builder.Services.AddScoped<ScenarioProvider>();
 
 builder.Services.AddScoped<AnatomyCatalogService>();
 
+builder.Services.AddScoped<AnatomyStageService>();
+
 builder.Services.AddScoped<PhysiologyEngine>();
 
 builder.Services.AddScoped<OfflineStorageService>();

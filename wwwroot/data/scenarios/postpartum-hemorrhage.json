@@ -2,6 +2,7 @@
   "id": "postpartum-hemorrhage",
   "title": "Postpartum Hemorrhage (PPH) — Uterine Atony",
   "category": "Emergency",
+  "primaryOrganSystem": "cardiovascular",
   "difficulty": "Advanced",
   "estimatedDurationMinutes": 12,
   "source": "WHO Recommendations for the Prevention and Treatment of Postpartum Haemorrhage 2018; DOH BEmONC Manual",

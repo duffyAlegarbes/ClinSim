@@ -2,6 +2,7 @@
   "id": "hypoglycemia-t2dm",
   "title": "Acute Hypoglycemia in Type 2 Diabetes",
   "category": "Emergency",
+  "primaryOrganSystem": "neurological",
   "difficulty": "Beginner",
   "estimatedDurationMinutes": 8,
   "source": "Philippine Society of Endocrinology, Diabetes and Metabolism (PSEDM) Clinical Practice Guidelines 2020",

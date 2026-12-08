@@ -2,6 +2,7 @@
   "id": "community-acquired-pneumonia",
   "title": "Community-Acquired Pneumonia — Moderate Risk",
   "category": "ClinicalAssessment",
+  "primaryOrganSystem": "respiratory",
   "difficulty": "Beginner",
   "estimatedDurationMinutes": 10,
   "source": "Philippine Clinical Practice Guidelines for Community-Acquired Pneumonia in Adults 2021",
