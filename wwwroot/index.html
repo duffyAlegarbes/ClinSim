@@ -136,7 +136,24 @@
     <!-- Storage & Service Worker Registration -->
     <script src="js/storageInterop.js"></script>
     <script>
-        if ('serviceWorker' in navigator) {
+        // The service worker serves everything cache-first, which hides new builds during
+        // development. On localhost, remove any installed worker and its caches instead,
+        // then reload once so the page comes from the dev server.
+        const isLocalDev = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+        if ('serviceWorker' in navigator && isLocalDev) {
+            navigator.serviceWorker.getRegistrations().then(async (regs) => {
+                const hadWorker = regs.length > 0 || navigator.serviceWorker.controller;
+                await Promise.all(regs.map(r => r.unregister()));
+                if ('caches' in window) {
+                    const keys = await caches.keys();
+                    await Promise.all(keys.filter(k => k.startsWith('clinsim-')).map(k => caches.delete(k)));
+                }
+                if (hadWorker && !sessionStorage.getItem('clinsim-sw-cleared')) {
+                    sessionStorage.setItem('clinsim-sw-cleared', '1');
+                    location.reload();
+                }
+            });
+        } else if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('service-worker.js')
                     .then(reg => console.log('[ClinSim PWA] Registered:', reg.scope))
