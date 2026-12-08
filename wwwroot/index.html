@@ -51,7 +51,19 @@
         body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #F8FAFC; }
         .archealth-nav.active { color: #0F172A !important; font-weight: 700 !important; border-bottom: 2px solid #0F172A !important; }
     </style>
+    <link rel="icon" type="image/png" href="icon-192.png" />
     <link rel="manifest" href="manifest.json" />
+
+    <!-- three.js r187 (0.187.0), vendored in js/lib/three by tools/vendor-three.mjs.
+         Only resolved when a page dynamically imports js/anatomyViewer.js. -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "./js/lib/three/build/three.module.js",
+            "three/addons/": "./js/lib/three/addons/"
+        }
+    }
+    </script>
 </head>
 <body class="bg-studio-bg text-studio-dark antialiased min-h-screen">
     <div id="app">
@@ -132,11 +144,6 @@
             });
         }
     </script>
-
-    <!-- Three.js CDN -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-    <script src="js/anatomyViewer.js"></script>
 
     <script src="_framework/blazor.webassembly.js"></script>
 </body>

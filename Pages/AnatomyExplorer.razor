@@ -29,7 +29,7 @@
         <!-- Left: 3D Viewport & Dissection Control Bar (8 cols) -->
         <div class="lg:col-span-8 space-y-4">
             
-            <AnatomyViewport @ref="viewport" OnStructureSelected="SelectStructure" />
+            <AnatomyViewport @ref="viewport" StageId="cardiovascular" OnStructureSelected="SelectStructure" />
 
             <!-- Dissection Toolset Bar (Peel, Explode Slider, Clip) -->
             <div class="bg-white border border-studio-border rounded-[28px] p-5 shadow-soft space-y-4">
@@ -180,7 +180,8 @@
 
         if (viewport != null)
         {
-            await viewport.SetLayerVisible(layer, layer == "vessels" ? layerVessels : layerCoronary);
+            var ids = structures.Where(s => s.Layer == layer).Select(s => s.Id);
+            await viewport.SetStructuresVisible(ids, layer == "vessels" ? layerVessels : layerCoronary);
         }
     }
 

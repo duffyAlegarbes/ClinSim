@@ -1,261 +1,560 @@
-window.anatomyViewer = {
-    scene: null,
-    camera: null,
-    renderer: null,
-    controls: null,
-    structures: {},
-    centroids: {},
-    dotNetRef: null,
-    raycaster: new THREE.Raycaster(),
-    mouse: new THREE.Vector2(),
-    selectedId: null,
-    clipPlane: null,
+// ClinSim 3D viewer (ES module). Loaded with dynamic import() only on pages that show it.
+//
+// Blazor usage (see Components/AnatomyViewport.razor):
+//   const mod = await import('./js/anatomyViewer.js');
+//   const viewer = mod.createViewer(container, { quality: 'auto' }, dotNetRef);
+//   await viewer.loadStage(stage);   // or viewer.loadModel(url)
+//   viewer.dispose();
+//
+// Organs are always loaded from .glb files. Nothing here builds anatomy from
+// primitives; a missing file is reported as "Model not installed: <path>".
+//
+// Rendering look (IBL, tone mapping, tissue materials) and physiology hooks are
+// Phase 13b; interaction polish (outline, clip axis, hotspots, tree) is Phase 13c.
 
-    init: function (canvasContainer, dotNetHelper) {
-        if (!canvasContainer) return;
-        this.dotNetRef = dotNetHelper;
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
-        const width = canvasContainer.clientWidth || 600;
-        const height = canvasContainer.clientHeight || 500;
+const DRACO_PATH = new URL('./lib/three/addons/libs/draco/gltf/', import.meta.url).href;
+const HIGHLIGHT = new THREE.Color(0x38bdf8);
+const CLICK_SLOP_PX = 4;
 
-        // 1. Scene & Camera
+const QUALITY = {
+    low: { pixelRatio: 1, antialias: false },
+    medium: { pixelRatio: 1.5, antialias: true },
+    high: { pixelRatio: 2, antialias: true },
+};
+
+/** Pick a quality tier from device hints. */
+export function detectQuality() {
+    const mem = navigator.deviceMemory ?? 8;
+    const cores = navigator.hardwareConcurrency ?? 8;
+    const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+    if (mem <= 4 || cores <= 4) return 'low';
+    if (coarse || mem < 8) return 'medium';
+    return 'high';
+}
+
+// One shared loader set: decoders are heavy and safe to reuse across viewers.
+let sharedLoader = null;
+function getLoader() {
+    if (sharedLoader) return sharedLoader;
+    const draco = new DRACOLoader();
+    draco.setDecoderPath(DRACO_PATH);
+    sharedLoader = new GLTFLoader();
+    sharedLoader.setDRACOLoader(draco);
+    sharedLoader.setMeshoptDecoder(MeshoptDecoder);
+    return sharedLoader;
+}
+
+class ModelMissingError extends Error {
+    constructor(path) {
+        super(`Model not installed: ${path}`);
+        this.path = path;
+    }
+}
+
+/** Fetch a GLB and fail clearly if it is absent (including hosts that answer 404s with index.html). */
+async function fetchGlb(url, signal) {
+    let res;
+    try {
+        res = await fetch(url, { signal });
+    } catch (err) {
+        if (err.name === 'AbortError') throw err;
+        throw new ModelMissingError(url);
+    }
+    const type = res.headers.get('content-type') ?? '';
+    if (!res.ok || type.includes('text/html')) throw new ModelMissingError(url);
+    return res.arrayBuffer();
+}
+
+export class ViewerInstance {
+    constructor() {
+        this.container = null;
+        this.dotNet = null;
+        this.disposed = false;
+        this.quality = 'medium';
+        this.running = false;
+        this.visible = true;
+        this.contextLost = false;
+
+        this.root = new THREE.Group(); // everything loaded
+        this.models = []; // { url, role, object }
+        this.structures = new Map(); // structure id -> Object3D[]
+        this.nodeToStructure = new Map(); // Object3D -> structure id
+        this.basePositions = new Map(); // Object3D -> Vector3 (for explode)
+        this.highlighted = new Set(); // meshes with a cloned highlight material
+        this.loadToken = 0;
+        this.abort = null;
+
+        this.pointerDown = null;
+
+        // Bound handlers so they can be removed in dispose().
+        this.onFrame = this.onFrame.bind(this);
+        this.onVisibility = this.updateRunning.bind(this);
+        this.onPointerDown = this.onPointerDown.bind(this);
+        this.onPointerUp = this.onPointerUp.bind(this);
+        this.onContextLost = this.onContextLost.bind(this);
+        this.onContextRestored = this.onContextRestored.bind(this);
+    }
+
+    /** @param {HTMLElement} container @param {{quality?: string}} options @param {any} dotNetRef */
+    init(container, options = {}, dotNetRef = null) {
+        this.container = container;
+        this.dotNet = dotNetRef;
+        const requested = options.quality ?? 'auto';
+        this.quality = QUALITY[requested] ? requested : detectQuality();
+        const tier = QUALITY[this.quality];
+
+        const width = Math.max(1, container.clientWidth);
+        const height = Math.max(1, container.clientHeight);
+
         this.scene = new THREE.Scene();
-        this.scene.background = new THREE.Color(0xffffff);
+        this.scene.add(this.root);
 
-        this.camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
-        this.camera.position.set(0, 1, 6.5);
+        this.camera = new THREE.PerspectiveCamera(35, width / height, 0.01, 100);
+        this.camera.position.set(0, 0, 1);
 
-        // 2. Renderer
-        this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-        this.renderer.setSize(width, height);
-        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-        this.renderer.shadowMap.enabled = true;
+        this.renderer = new THREE.WebGLRenderer({ antialias: tier.antialias, alpha: true, powerPreference: 'high-performance' });
+        this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, tier.pixelRatio));
+        this.renderer.setSize(width, height, false);
         this.renderer.localClippingEnabled = true;
+        const canvas = this.renderer.domElement;
+        canvas.style.width = '100%';
+        canvas.style.height = '100%';
+        canvas.style.display = 'block';
+        canvas.style.touchAction = 'none';
+        container.replaceChildren(canvas);
 
-        canvasContainer.innerHTML = '';
-        canvasContainer.appendChild(this.renderer.domElement);
+        // Basic neutral lighting so models read correctly. Phase 13b replaces this
+        // with image-based lighting, tone mapping and the tissue material presets.
+        this.scene.add(new THREE.HemisphereLight(0xffffff, 0xd6dde6, 1.6));
+        const key = new THREE.DirectionalLight(0xffffff, 1.8);
+        key.position.set(2, 3, 4);
+        this.scene.add(key);
+        const rim = new THREE.DirectionalLight(0x9be7ff, 0.8);
+        rim.position.set(-3, 1, -3);
+        this.scene.add(rim);
 
-        // 3. Orbit Controls
-        this.controls = new THREE.OrbitControls(this.camera, this.renderer.domElement);
+        this.controls = new OrbitControls(this.camera, canvas);
         this.controls.enableDamping = true;
-        this.controls.dampingFactor = 0.05;
-        this.controls.maxDistance = 12;
-        this.controls.minDistance = 2.5;
+        this.controls.dampingFactor = 0.08;
 
-        // 4. Studio Lighting (Clinical Studio Glow)
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
-        this.scene.add(ambientLight);
+        this.raycaster = new THREE.Raycaster();
 
-        const keyLight = new THREE.DirectionalLight(0xffffff, 0.8);
-        keyLight.position.set(5, 8, 6);
-        this.scene.add(keyLight);
+        canvas.addEventListener('pointerdown', this.onPointerDown);
+        canvas.addEventListener('pointerup', this.onPointerUp);
+        canvas.addEventListener('webglcontextlost', this.onContextLost);
+        canvas.addEventListener('webglcontextrestored', this.onContextRestored);
+        document.addEventListener('visibilitychange', this.onVisibility);
 
-        const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.6); // Cyan rim light
-        rimLight.position.set(-6, -4, -4);
-        this.scene.add(rimLight);
+        this.resizeObserver = new ResizeObserver(() => this.resize());
+        this.resizeObserver.observe(container);
 
-        // 5. Circular Dais Grid Stage (Matches Image 1)
-        const stageGeo = new THREE.CylinderGeometry(2.8, 2.8, 0.1, 48);
-        const stageMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.8 });
-        const stage = new THREE.Mesh(stageGeo, stageMat);
-        stage.position.y = -1.8;
-        this.scene.add(stage);
-
-        const ringGeo = new THREE.RingGeometry(2.9, 2.95, 64);
-        const ringMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide });
-        const ring = new THREE.Mesh(ringGeo, ringMat);
-        ring.rotation.x = Math.PI / 2;
-        ring.position.y = -1.74;
-        this.scene.add(ring);
-
-        // 6. Build High-Fidelity 3D Anatomical Heart Sub-structures
-        this.buildHeartModel();
-
-        // 7. Click Raycasting
-        const self = this;
-        this.renderer.domElement.addEventListener('pointerdown', (e) => self.onPointerDown(e, canvasContainer));
-
-        // 8. Resize listener
-        window.addEventListener('resize', () => {
-            if (canvasContainer) {
-                const w = canvasContainer.clientWidth;
-                const h = canvasContainer.clientHeight;
-                self.camera.aspect = w / h;
-                self.camera.updateProjectionMatrix();
-                self.renderer.setSize(w, h);
-            }
+        this.intersectionObserver = new IntersectionObserver((entries) => {
+            this.visible = entries.some((e) => e.isIntersecting);
+            this.updateRunning();
         });
+        this.intersectionObserver.observe(container);
 
-        // 9. Render loop
-        function animate() {
-            requestAnimationFrame(animate);
-            self.controls.update();
-            self.renderer.render(self.scene, self.camera);
+        this.updateRunning();
+        return this;
+    }
+
+    // ---------- loading ----------
+
+    /** Load a single model (replaces whatever is shown). */
+    async loadModel(url) {
+        return this.loadStage({ id: url, models: [{ url, role: '' }], structures: {} });
+    }
+
+    /**
+     * Load a stage: { id, models: [{ url, role, placement? }], structures: { id: [nodeNames] } }.
+     * Returns { status: 'ready' | 'missing' | 'error' | 'cancelled', missing: [paths] }.
+     */
+    async loadStage(stage) {
+        if (this.disposed) return { status: 'cancelled', missing: [] };
+        const token = ++this.loadToken;
+        this.abort?.abort();
+        this.abort = new AbortController();
+        const signal = this.abort.signal;
+
+        this.clearModels();
+        this.status('loading', stage?.label ?? '');
+
+        const models = stage?.models ?? [];
+        if (models.length === 0) {
+            this.status('missing', `Model not installed: no models configured for stage "${stage?.id ?? ''}"`);
+            return { status: 'missing', missing: [] };
         }
-        animate();
-    },
 
-    buildHeartModel: function () {
-        this.structures = {};
-        this.centroids = {};
-
-        const materials = {
-            leftVentricle: new THREE.MeshStandardMaterial({ color: 0x9f1239, roughness: 0.35, metalness: 0.1 }),
-            rightVentricle: new THREE.MeshStandardMaterial({ color: 0xbe123c, roughness: 0.35, metalness: 0.1 }),
-            atria: new THREE.MeshStandardMaterial({ color: 0x881337, roughness: 0.4 }),
-            aorta: new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.3 }),
-            pulmonary: new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.3 }),
-            coronary: new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.2, emissive: 0x0284c7, emissiveIntensity: 0.3 })
-        };
-
-        // Left Ventricle (Apex & Thick Wall)
-        const lvGeo = new THREE.SphereGeometry(0.85, 32, 24);
-        lvGeo.scale(0.9, 1.3, 0.9);
-        const lvMesh = new THREE.Mesh(lvGeo, materials.leftVentricle.clone());
-        lvMesh.position.set(0.35, -0.4, 0.1);
-        lvMesh.rotation.z = -0.25;
-        this.registerPart("left-ventricle", lvMesh, new THREE.Vector3(0.5, -0.4, 0.2));
-
-        // Right Ventricle (Anterior wall)
-        const rvGeo = new THREE.SphereGeometry(0.75, 32, 24);
-        rvGeo.scale(0.85, 1.15, 0.75);
-        const rvMesh = new THREE.Mesh(rvGeo, materials.rightVentricle.clone());
-        rvMesh.position.set(-0.4, -0.45, 0.25);
-        rvMesh.rotation.z = 0.2;
-        this.registerPart("right-ventricle", rvMesh, new THREE.Vector3(-0.6, -0.4, 0.3));
-
-        // Atria Base (Left & Right Atria)
-        const atriaGeo = new THREE.SphereGeometry(0.75, 32, 20);
-        atriaGeo.scale(1.2, 0.65, 0.85);
-        const atriaMesh = new THREE.Mesh(atriaGeo, materials.atria.clone());
-        atriaMesh.position.set(0, 0.45, -0.15);
-        this.registerPart("atria-base", atriaMesh, new THREE.Vector3(0, 0.6, -0.3));
-
-        // Aorta & Aortic Arch
-        const aortaCurve = new THREE.CubicBezierCurve3(
-            new THREE.Vector3(0.1, 0.3, 0.1),
-            new THREE.Vector3(0.2, 1.4, 0.1),
-            new THREE.Vector3(-0.4, 1.4, -0.2),
-            new THREE.Vector3(-0.4, 0.5, -0.3)
+        const loader = getLoader();
+        const missing = [];
+        let failure = null;
+        const loaded = await Promise.all(
+            models.map(async (m) => {
+                try {
+                    const buffer = await fetchGlb(m.url, signal);
+                    const base = new URL(m.url, document.baseURI).href;
+                    const gltf = await loader.parseAsync(buffer, base.substring(0, base.lastIndexOf('/') + 1));
+                    return { ...m, object: gltf.scene };
+                } catch (err) {
+                    if (err.name === 'AbortError') return null;
+                    if (err instanceof ModelMissingError) missing.push(err.path);
+                    else failure = err;
+                    return null;
+                }
+            })
         );
-        const aortaGeo = new THREE.TubeGeometry(aortaCurve, 32, 0.22, 16, false);
-        const aortaMesh = new THREE.Mesh(aortaGeo, materials.aorta.clone());
-        this.registerPart("aorta-arch", aortaMesh, new THREE.Vector3(0, 1.0, 0));
 
-        // Pulmonary Artery Trunk
-        const pulmCurve = new THREE.CubicBezierCurve3(
-            new THREE.Vector3(-0.15, 0.2, 0.25),
-            new THREE.Vector3(-0.1, 0.9, 0.2),
-            new THREE.Vector3(0.3, 0.9, -0.1),
-            new THREE.Vector3(0.5, 0.7, -0.3)
-        );
-        const pulmGeo = new THREE.TubeGeometry(pulmCurve, 32, 0.2, 16, false);
-        const pulmMesh = new THREE.Mesh(pulmGeo, materials.pulmonary.clone());
-        this.registerPart("pulmonary-trunk", pulmMesh, new THREE.Vector3(-0.2, 0.8, 0.3));
+        if (token !== this.loadToken || this.disposed) {
+            loaded.forEach((m) => m && disposeObject(m.object));
+            return { status: 'cancelled', missing: [] };
+        }
 
-        // Coronary Artery System (Anterior Interventricular Branch)
-        const coronaryCurve = new THREE.CubicBezierCurve3(
-            new THREE.Vector3(0.05, 0.3, 0.8),
-            new THREE.Vector3(0.0, -0.2, 0.85),
-            new THREE.Vector3(0.15, -0.7, 0.65),
-            new THREE.Vector3(0.3, -1.1, 0.2)
-        );
-        const coronaryGeo = new THREE.TubeGeometry(coronaryCurve, 28, 0.045, 12, false);
-        const coronaryMesh = new THREE.Mesh(coronaryGeo, materials.coronary.clone());
-        this.registerPart("coronary-system", coronaryMesh, new THREE.Vector3(0.2, -0.5, 0.9));
-    },
-
-    registerPart: function (id, mesh, centroidOffset) {
-        mesh.name = id;
-        mesh.userData = { id: id, basePosition: mesh.position.clone() };
-        this.scene.add(mesh);
-        this.structures[id] = mesh;
-        this.centroids[id] = centroidOffset;
-    },
-
-    onPointerDown: function (event, container) {
-        const rect = container.getBoundingClientRect();
-        this.mouse.x = ((event.clientX - rect.left) / container.clientWidth) * 2 - 1;
-        this.mouse.y = -((event.clientY - rect.top) / container.clientHeight) * 2 + 1;
-
-        this.raycaster.setFromCamera(this.mouse, this.camera);
-        const meshList = Object.values(this.structures).filter(m => m.visible);
-        const intersects = this.raycaster.intersectObjects(meshList, true);
-
-        if (intersects.length > 0) {
-            const hit = intersects[0].object;
-            const id = hit.userData.id;
-            this.highlightStructure(id);
-            if (this.dotNetRef) {
-                this.dotNetRef.invokeMethodAsync('OnStructureSelectedFrom3D', id);
+        if (missing.length || failure) {
+            loaded.forEach((m) => m && disposeObject(m.object));
+            if (missing.length) {
+                this.status('missing', `Model not installed: ${missing.join(', ')}`);
+                return { status: 'missing', missing };
             }
+            console.error('[anatomyViewer] load failed', failure);
+            this.status('error', `Could not load 3D model: ${failure.message ?? failure}`);
+            return { status: 'error', missing: [] };
         }
-    },
 
-    highlightStructure: function (id) {
-        this.selectedId = id;
-        for (const [key, mesh] of Object.entries(this.structures)) {
-            if (key === id) {
-                mesh.material.emissive = new THREE.Color(0x38bdf8);
-                mesh.material.emissiveIntensity = 0.5;
-            } else {
-                mesh.material.emissive = new THREE.Color(0x000000);
-                mesh.material.emissiveIntensity = 0.0;
-            }
+        for (const m of loaded) {
+            applyPlacement(m.object, m.placement);
+            m.object.userData.role = m.role;
+            this.root.add(m.object);
+            this.models.push(m);
         }
-    },
+        this.indexStructures(stage.structures ?? {});
+        this.fitCamera();
+        this.status('ready', '');
+        return { status: 'ready', missing: [] };
+    }
 
-    isolateStructure: function (id) {
-        for (const [key, mesh] of Object.entries(this.structures)) {
-            mesh.visible = (key === id);
+    clearModels() {
+        this.resetHighlight();
+        for (const m of this.models) {
+            this.root.remove(m.object);
+            disposeObject(m.object);
         }
-        this.highlightStructure(id);
-    },
+        this.models = [];
+        this.structures.clear();
+        this.nodeToStructure.clear();
+        this.basePositions.clear();
+        this.highlighted.clear();
+        this.renderer.clippingPlanes = [];
+    }
 
-    setLayerVisible: function (layerId, isVisible) {
-        if (layerId === "vessels") {
-            if (this.structures["aorta-arch"]) this.structures["aorta-arch"].visible = isVisible;
-            if (this.structures["pulmonary-trunk"]) this.structures["pulmonary-trunk"].visible = isVisible;
-        } else if (layerId === "coronary") {
-            if (this.structures["coronary-system"]) this.structures["coronary-system"].visible = isVisible;
-        } else if (layerId === "myocardium") {
-            if (this.structures["left-ventricle"]) this.structures["left-ventricle"].visible = isVisible;
-            if (this.structures["right-ventricle"]) this.structures["right-ventricle"].visible = isVisible;
-            if (this.structures["atria-base"]) this.structures["atria-base"].visible = isVisible;
+    indexStructures(map) {
+        const byName = new Map();
+        this.root.traverse((o) => {
+            if (o.name && !byName.has(o.name)) byName.set(o.name, o);
+            // GLTFLoader sanitizes names; Z-Anatomy keeps the original in extras.za_name.
+            const za = o.userData?.za_name;
+            if (za && !byName.has(za)) byName.set(za, o);
+        });
+        for (const [id, names] of Object.entries(map)) {
+            const nodes = names.map((n) => byName.get(n) ?? byName.get(THREE.PropertyBinding.sanitizeNodeName(n))).filter(Boolean);
+            if (nodes.length === 0) continue;
+            this.structures.set(id, nodes);
+            for (const n of nodes) this.nodeToStructure.set(n, id);
         }
-    },
+        // Explode targets: mapped structures, else each model's top-level children.
+        const parts = this.structures.size ? [...this.structures.values()].flat() : this.models.flatMap((m) => m.object.children);
+        for (const p of parts) this.basePositions.set(p, p.position.clone());
+    }
 
-    setExplodeFactor: function (factor) {
-        // Translates sub-parts outward from parent centroid
-        for (const [key, mesh] of Object.entries(this.structures)) {
-            const offset = this.centroids[key] || new THREE.Vector3(0, 0, 0);
-            const base = mesh.userData.basePosition;
-            mesh.position.x = base.x + offset.x * factor * 1.5;
-            mesh.position.y = base.y + offset.y * factor * 1.5;
-            mesh.position.z = base.z + offset.z * factor * 1.5;
-        }
-    },
+    fitCamera() {
+        const box = new THREE.Box3().setFromObject(this.root);
+        if (box.isEmpty()) return;
+        const center = box.getCenter(new THREE.Vector3());
+        const sphere = box.getBoundingSphere(new THREE.Sphere());
+        // Recentre the content on the origin so orbiting feels natural.
+        this.root.position.sub(center);
+        this.root.updateMatrixWorld(true);
 
-    setClipPlaneEnabled: function (enabled) {
-        if (enabled) {
-            this.clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0.1);
-            this.renderer.clippingPlanes = [this.clipPlane];
-        } else {
-            this.renderer.clippingPlanes = [];
-            this.clipPlane = null;
-        }
-    },
+        const r = sphere.radius;
+        const fov = THREE.MathUtils.degToRad(this.camera.fov);
+        const dist = (r / Math.sin(fov / 2)) * 1.05;
+        this.home = { position: new THREE.Vector3(0, r * 0.1, dist), target: new THREE.Vector3(0, 0, 0) };
+        this.camera.near = Math.max(dist / 100, 0.001);
+        this.camera.far = dist * 20;
+        this.camera.updateProjectionMatrix();
+        this.controls.minDistance = r * 0.6;
+        this.controls.maxDistance = dist * 3;
+        this.radius = r;
+        this.resetCamera();
+    }
 
-    resetView: function () {
-        for (const [key, mesh] of Object.entries(this.structures)) {
-            mesh.visible = true;
-            mesh.position.copy(mesh.userData.basePosition);
-            mesh.material.emissive = new THREE.Color(0x000000);
-            mesh.material.emissiveIntensity = 0.0;
-        }
-        this.setClipPlaneEnabled(false);
-        this.camera.position.set(0, 1, 6.5);
-        this.controls.target.set(0, 0, 0);
+    resetCamera() {
+        if (!this.home) return;
+        this.camera.position.copy(this.home.position);
+        this.controls.target.copy(this.home.target);
         this.controls.update();
     }
-};
+
+    // ---------- structure operations (basic; refined in Phase 13c) ----------
+
+    highlight(id) {
+        this.resetHighlight();
+        const nodes = this.structures.get(id);
+        if (!nodes) return false;
+        for (const node of nodes) {
+            node.traverse((o) => {
+                if (!o.isMesh) return;
+                // Clone per mesh: glTF meshes share materials, so editing in place
+                // would light up every mesh using the same material.
+                if (!o.userData.originalMaterial) o.userData.originalMaterial = o.material;
+                const src = o.userData.originalMaterial;
+                o.material = Array.isArray(src) ? src.map(tint) : tint(src);
+                this.highlighted.add(o);
+            });
+        }
+        return true;
+    }
+
+    resetHighlight() {
+        for (const o of this.highlighted) {
+            const tinted = o.material;
+            o.material = o.userData.originalMaterial;
+            delete o.userData.originalMaterial;
+            (Array.isArray(tinted) ? tinted : [tinted]).forEach((m) => m.dispose());
+        }
+        this.highlighted.clear();
+    }
+
+    isolate(id) {
+        const nodes = this.structures.get(id);
+        if (!nodes) return false;
+        const keep = new Set();
+        for (const n of nodes) {
+            n.traverse((o) => keep.add(o));
+            n.traverseAncestors((o) => keep.add(o));
+        }
+        this.root.traverse((o) => {
+            if (o.isMesh) o.visible = keep.has(o);
+        });
+        this.highlight(id);
+        return true;
+    }
+
+    /** Show or hide a set of structures (e.g. one anatomical layer). */
+    setStructuresVisible(ids, visible) {
+        for (const id of ids ?? []) {
+            for (const n of this.structures.get(id) ?? []) {
+                n.traverse((o) => {
+                    if (o.isMesh) o.visible = visible;
+                });
+            }
+        }
+    }
+
+    /** Move parts away from the content centre along their bounding-box centre direction. */
+    setExplode(factor) {
+        const f = Math.max(0, Math.min(1, Number(factor) || 0));
+        const center = new THREE.Box3().setFromObject(this.root).getCenter(new THREE.Vector3());
+        for (const [part, base] of this.basePositions) {
+            part.position.copy(base);
+        }
+        this.root.updateMatrixWorld(true);
+        if (f === 0) return;
+        const spread = (this.radius ?? 1) * 0.45 * f;
+        for (const [part, base] of this.basePositions) {
+            const partCenter = new THREE.Box3().setFromObject(part).getCenter(new THREE.Vector3());
+            const dir = partCenter.sub(center);
+            if (dir.lengthSq() < 1e-12) continue;
+            dir.normalize().multiplyScalar(spread);
+            // Convert the world-space offset into the parent's local space.
+            const parent = part.parent;
+            const worldBase = parent.localToWorld(base.clone());
+            const localTarget = parent.worldToLocal(worldBase.add(dir));
+            part.position.copy(localTarget);
+        }
+    }
+
+    /** Sagittal clipping plane through the content centre (axis and slider come in Phase 13c). */
+    setClip(enabled) {
+        this.renderer.clippingPlanes = enabled ? [new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0)] : [];
+    }
+
+    resetView() {
+        this.resetHighlight();
+        this.root.traverse((o) => {
+            if (o.isMesh) o.visible = true;
+        });
+        this.setExplode(0);
+        this.setClip(false);
+        this.resetCamera();
+    }
+
+    setQuality(tier) {
+        const q = QUALITY[tier] ? tier : detectQuality();
+        this.quality = q;
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, QUALITY[q].pixelRatio));
+        this.resize();
+        return q;
+    }
+
+    getInfo() {
+        return {
+            quality: this.quality,
+            models: this.models.map((m) => m.url),
+            structures: [...this.structures.keys()],
+            three: THREE.REVISION,
+        };
+    }
+
+    // ---------- picking ----------
+
+    onPointerDown(e) {
+        this.pointerDown = { x: e.clientX, y: e.clientY };
+    }
+
+    onPointerUp(e) {
+        const start = this.pointerDown;
+        this.pointerDown = null;
+        if (!start || Math.hypot(e.clientX - start.x, e.clientY - start.y) > CLICK_SLOP_PX) return; // orbit drag
+        if (this.structures.size === 0) return;
+
+        const rect = this.renderer.domElement.getBoundingClientRect();
+        const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+        this.raycaster.setFromCamera(ndc, this.camera);
+        const hits = this.raycaster.intersectObject(this.root, true).filter((h) => h.object.visible && isUnclipped(h.point, this.renderer.clippingPlanes));
+        for (const hit of hits) {
+            let o = hit.object;
+            while (o && !this.nodeToStructure.has(o)) o = o.parent;
+            if (!o) continue;
+            const id = this.nodeToStructure.get(o);
+            this.highlight(id);
+            this.dotNet?.invokeMethodAsync('OnStructureSelectedFrom3D', id).catch(() => {});
+            return;
+        }
+    }
+
+    // ---------- loop, resize, visibility, context loss ----------
+
+    updateRunning() {
+        const shouldRun = !this.disposed && !this.contextLost && this.visible && !document.hidden;
+        if (shouldRun === this.running) return;
+        this.running = shouldRun;
+        this.renderer.setAnimationLoop(shouldRun ? this.onFrame : null);
+    }
+
+    onFrame() {
+        this.controls.update();
+        this.renderer.render(this.scene, this.camera);
+    }
+
+    resize() {
+        if (this.disposed) return;
+        const w = Math.max(1, this.container.clientWidth);
+        const h = Math.max(1, this.container.clientHeight);
+        this.camera.aspect = w / h;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(w, h, false);
+        if (!this.running) this.renderer.render(this.scene, this.camera);
+    }
+
+    onContextLost(e) {
+        e.preventDefault(); // allow the browser to restore the context
+        this.contextLost = true;
+        this.updateRunning();
+        this.status('contextlost', 'Restoring 3D view');
+    }
+
+    onContextRestored() {
+        // WebGLRenderer re-initialises its GL state; GPU resources re-upload on next render.
+        this.contextLost = false;
+        this.status('ready', '');
+        this.updateRunning();
+    }
+
+    status(state, message) {
+        this.dotNet?.invokeMethodAsync('OnViewerStatus', state, message ?? '').catch(() => {});
+    }
+
+    dispose() {
+        if (this.disposed) return;
+        this.disposed = true;
+        this.loadToken++;
+        this.abort?.abort();
+        this.renderer.setAnimationLoop(null);
+        this.running = false;
+        this.resizeObserver?.disconnect();
+        this.intersectionObserver?.disconnect();
+        document.removeEventListener('visibilitychange', this.onVisibility);
+        const canvas = this.renderer.domElement;
+        canvas.removeEventListener('pointerdown', this.onPointerDown);
+        canvas.removeEventListener('pointerup', this.onPointerUp);
+        canvas.removeEventListener('webglcontextlost', this.onContextLost);
+        canvas.removeEventListener('webglcontextrestored', this.onContextRestored);
+        this.clearModels();
+        this.controls.dispose();
+        this.renderer.dispose();
+        this.renderer.forceContextLoss();
+        canvas.remove();
+        this.dotNet = null;
+        this.container = null;
+    }
+}
+
+// ---------- helpers ----------
+
+function tint(material) {
+    const m = material.clone();
+    if (m.emissive) {
+        m.emissive = HIGHLIGHT.clone();
+        m.emissiveIntensity = 0.45;
+    } else if (m.color) {
+        m.color = m.color.clone().lerp(HIGHLIGHT, 0.5);
+    }
+    return m;
+}
+
+function isUnclipped(point, planes) {
+    return planes.every((p) => p.distanceToPoint(point) >= 0);
+}
+
+/** Apply { rotationDeg, height, center } from stages.json to a loaded scene. */
+function applyPlacement(object, placement) {
+    if (!placement) return;
+    const r = placement.rotationDeg;
+    if (r) object.rotation.set(...r.map((d) => THREE.MathUtils.degToRad(d)));
+    object.updateMatrixWorld(true);
+    if (placement.height) {
+        const size = new THREE.Box3().setFromObject(object).getSize(new THREE.Vector3());
+        if (size.y > 0) object.scale.multiplyScalar(placement.height / size.y);
+        object.updateMatrixWorld(true);
+    }
+    if (placement.center) {
+        const c = new THREE.Box3().setFromObject(object).getCenter(new THREE.Vector3());
+        object.position.add(new THREE.Vector3(...placement.center).sub(c));
+        object.updateMatrixWorld(true);
+    }
+}
+
+function disposeObject(object) {
+    object.traverse((o) => {
+        if (o.geometry) o.geometry.dispose();
+        const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+        for (const m of mats) {
+            for (const value of Object.values(m)) {
+                if (value && value.isTexture) value.dispose();
+            }
+            m.dispose();
+        }
+    });
+}
+
+/** Entry point for Blazor: returns a viewer whose methods are called through IJSObjectReference. */
+export function createViewer(container, options, dotNetRef) {
+    return new ViewerInstance().init(container, options ?? {}, dotNetRef ?? null);
+}

@@ -1,40 +1,129 @@
 @inject IJSRuntime JS
+@inject AnatomyStageService Stages
 @implements IAsyncDisposable
 
-<div class="relative w-full h-[520px] bg-white border border-studio-border rounded-[32px] overflow-hidden shadow-soft select-none">
-    
-    <!-- Three.js Canvas Container -->
-    <div @ref="canvasContainer" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
+<div class="relative w-full @HeightClass bg-white border border-studio-border rounded-[32px] overflow-hidden shadow-soft select-none">
 
-    <!-- 3D Viewport HUD Overlay -->
-    <div class="absolute top-5 left-6 z-10 flex items-center gap-2 pointer-events-none">
-        <span class="px-3 py-1 text-xs font-mono bg-blue-50 text-studio-blue border border-blue-200 rounded-full font-bold shadow-sm">
-            Three.js WebGL Engine
-        </span>
-        <span class="text-xs font-mono text-slate-400">Cardiovascular Atlas</span>
-    </div>
+    <!-- Viewer canvas (managed by js/anatomyViewer.js; Blazor renders no children here) -->
+    <div @ref="canvasContainer" data-anatomy-viewer class="absolute inset-0 cursor-grab active:cursor-grabbing" aria-label="@AriaLabel" role="img"></div>
 
-    <!-- Quick Reset Button -->
-    <div class="absolute top-5 right-6 z-10">
-        <button @onclick="Reset3DView" class="px-3 py-1.5 bg-white/90 backdrop-blur border border-studio-border hover:bg-slate-50 text-xs font-mono rounded-xl shadow-sm transition">
-            ↺ Reset Camera
-        </button>
-    </div>
+    @if (ShowHud)
+    {
+        <div class="absolute top-5 left-6 z-10 flex items-center gap-2 pointer-events-none">
+            <span class="px-3 py-1 text-xs font-mono bg-blue-50 text-studio-blue border border-blue-200 rounded-full font-bold shadow-sm">
+                3D
+            </span>
+            <span class="text-xs font-mono text-slate-500">@(stage?.Label ?? StageId)</span>
+        </div>
+
+        <div class="absolute top-5 right-6 z-10">
+            <button @onclick="Reset3DView" disabled="@(state != "ready")"
+                    class="px-3 py-1.5 bg-white/90 backdrop-blur border border-studio-border hover:bg-slate-50 disabled:opacity-50 text-xs font-mono rounded-xl shadow-sm transition">
+                Reset camera
+            </button>
+        </div>
+    }
+
+    @if (state == "loading")
+    {
+        <div class="absolute inset-0 z-20 flex items-center justify-center pointer-events-none" aria-live="polite">
+            <div class="flex flex-col items-center gap-3">
+                <div class="w-40 h-40 rounded-full bg-slate-100 animate-pulse"></div>
+                <span class="text-xs font-mono text-slate-500">Loading 3D model…</span>
+            </div>
+        </div>
+    }
+    else if (state is "missing" or "error" or "unavailable")
+    {
+        <div class="absolute inset-0 z-20 flex items-center justify-center p-8" role="alert">
+            <div class="max-w-md text-center space-y-1">
+                <p class="text-sm font-bold text-slate-800">@(state == "error" ? "3D model failed to load" : state == "unavailable" ? "3D view unavailable" : "Model not installed")</p>
+                <p class="text-xs font-mono text-slate-500 break-all">@message</p>
+            </div>
+        </div>
+    }
+    else if (state == "contextlost")
+    {
+        <div class="absolute inset-0 z-20 flex items-center justify-center bg-white/70" aria-live="polite">
+            <span class="text-xs font-mono text-slate-500">Restoring 3D view…</span>
+        </div>
+    }
 </div>
 
 @code {
+    /// <summary>Stage id from wwwroot/data/anatomy/stages.json (usually a scenario's primaryOrganSystem).</summary>
+    [Parameter, EditorRequired] public string StageId { get; set; } = string.Empty;
     [Parameter] public EventCallback<string> OnStructureSelected { get; set; }
+    [Parameter] public string HeightClass { get; set; } = "h-[520px]";
+    [Parameter] public bool ShowHud { get; set; } = true;
+    /// <summary>"auto", "low", "medium" or "high".</summary>
+    [Parameter] public string Quality { get; set; } = "auto";
 
     private ElementReference canvasContainer;
     private DotNetObjectReference<AnatomyViewport>? dotNetRef;
+    private IJSObjectReference? module;
+    private IJSObjectReference? viewer;
+    private AnatomyStage? stage;
+    private string? loadedStageId;
+    private string state = "loading";
+    private string message = string.Empty;
+    private bool disposed;
+
+    private string AriaLabel => $"3D model: {stage?.Label ?? StageId}";
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
             dotNetRef = DotNetObjectReference.Create(this);
-            await JS.InvokeVoidAsync("anatomyViewer.init", canvasContainer, dotNetRef);
+            try
+            {
+                module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/anatomyViewer.js");
+                viewer = await module.InvokeAsync<IJSObjectReference>("createViewer", canvasContainer, new { quality = Quality }, dotNetRef);
+            }
+            catch (JSException ex)
+            {
+                SetState("unavailable", $"WebGL could not start: {ex.Message}");
+                return;
+            }
         }
+
+        if (viewer != null && !disposed && loadedStageId != StageId)
+        {
+            loadedStageId = StageId;
+            await LoadStageAsync();
+        }
+    }
+
+    private async Task LoadStageAsync()
+    {
+        stage = await Stages.GetStageAsync(StageId);
+        if (stage == null)
+        {
+            SetState("missing", $"Model not installed: no stage \"{StageId}\" in {AnatomyStageService.StagesPath}");
+            return;
+        }
+        StateHasChanged(); // show the stage label
+        try
+        {
+            await viewer!.InvokeVoidAsync("loadStage", stage);
+        }
+        catch (JSDisconnectedException) { }
+        catch (TaskCanceledException) { }
+    }
+
+    private void SetState(string s, string msg)
+    {
+        state = s;
+        message = msg;
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public void OnViewerStatus(string newState, string msg)
+    {
+        if (disposed) return;
+        SetState(newState, msg);
     }
 
     [JSInvokable]
@@ -43,38 +132,36 @@
         await OnStructureSelected.InvokeAsync(structureId);
     }
 
-    public async Task HighlightStructure(string id)
-    {
-        await JS.InvokeVoidAsync("anatomyViewer.highlightStructure", id);
-    }
+    public Task HighlightStructure(string id) => CallAsync("highlight", id);
+    public Task IsolateStructure(string id) => CallAsync("isolate", id);
+    public Task SetStructuresVisible(IEnumerable<string> ids, bool visible) => CallAsync("setStructuresVisible", ids.ToArray(), visible);
+    public Task SetExplode(double factor) => CallAsync("setExplode", factor);
+    public Task SetClipPlane(bool enabled) => CallAsync("setClip", enabled);
+    public Task Reset3DView() => CallAsync("resetView");
 
-    public async Task IsolateStructure(string id)
+    private async Task CallAsync(string method, params object?[] args)
     {
-        await JS.InvokeVoidAsync("anatomyViewer.isolateStructure", id);
-    }
-
-    public async Task SetLayerVisible(string layer, bool isVisible)
-    {
-        await JS.InvokeVoidAsync("anatomyViewer.setLayerVisible", layer, isVisible);
-    }
-
-    public async Task SetExplode(double factor)
-    {
-        await JS.InvokeVoidAsync("anatomyViewer.setExplodeFactor", factor);
-    }
-
-    public async Task SetClipPlane(bool enabled)
-    {
-        await JS.InvokeVoidAsync("anatomyViewer.setClipPlaneEnabled", enabled);
-    }
-
-    public async Task Reset3DView()
-    {
-        await JS.InvokeVoidAsync("anatomyViewer.resetView");
+        if (viewer == null || disposed) return;
+        try
+        {
+            await viewer.InvokeVoidAsync(method, args);
+        }
+        catch (JSDisconnectedException) { }
     }
 
     public async ValueTask DisposeAsync()
     {
+        disposed = true;
+        try
+        {
+            if (viewer != null)
+            {
+                await viewer.InvokeVoidAsync("dispose");
+                await viewer.DisposeAsync();
+            }
+            if (module != null) await module.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
         dotNetRef?.Dispose();
     }
 }

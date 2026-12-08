@@ -5,6 +5,7 @@
 @inject NavigationManager Nav
 @implements IDisposable
 @inject ILearnerModel LearnerModel
+@inject ScenarioProvider Scenarios
 
 <div class="space-y-6 pb-16">
 
@@ -68,7 +69,14 @@
         
         <!-- Left & Center (8 cols) -->
         <div class="lg:col-span-8 space-y-5">
-            <HeartStagePlaceholder />
+            @if (stageId != null)
+            {
+                <AnatomyViewport StageId="@stageId" />
+            }
+            else
+            {
+                <div class="w-full h-[520px] rounded-[32px] bg-slate-100 animate-pulse border border-studio-border"></div>
+            }
 
             <!-- • Real-Time Physiological Parameters Row (From Image 1) -->
             <div class="bg-white border border-studio-border rounded-[28px] p-5 shadow-soft">
@@ -147,6 +155,16 @@
 @code {
     private bool isNrbActive => Sim.ActiveInterventions.Any(i => i.Id == "nrb-15l");
     private bool isCannulaActive => Sim.ActiveInterventions.Any(i => i.Id == "cannula-2l");
+
+    // The simulation currently always runs the respiratory distress case (see InitializeScenario below).
+    private const string ScenarioId = "respiratory-distress";
+    private string? stageId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var scenario = await Scenarios.GetScenarioByIdAsync(ScenarioId);
+        stageId = string.IsNullOrWhiteSpace(scenario?.PrimaryOrganSystem) ? "respiratory" : scenario.PrimaryOrganSystem;
+    }
 
     protected override void OnInitialized()
     {

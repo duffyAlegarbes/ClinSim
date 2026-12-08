@@ -1,4 +1,4 @@
-const CACHE_NAME = 'clinsim-v2-cache-v1';
+const CACHE_NAME = 'clinsim-v2-cache-v2';
 const PRECACHE_ASSETS = [
     './',
     './index.html',
