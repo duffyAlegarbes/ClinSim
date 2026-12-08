@@ -12,6 +12,7 @@ Node scripts for asset work. They never ship with the app. Run `npm install` her
 | `node smoke-dissection.mjs [baseUrl] [screenshotDir]` | Drives the dissection UI: picks a part on the canvas, checks the structure tree and part card, isolate/show all, the cut plane, the organ-system selector and the Simulation Overview/Dissect switch. Fails on console errors. |
 | `node check-waveforms.mjs` | Tests the waveform synthesis in `wwwroot/js/waveforms.js` in Node: one R wave per beat at the given HR, one breath per RR cycle, ART spanning DBP..SBP, and the same sweep at 60 Hz and 144 Hz. |
 | `node smoke-waveforms.mjs [baseUrl] [screenshotDir]` | Opens `/simulation` and checks the four monitor traces fill their cards, draw and move, with no console errors. |
+| `node smoke-bedside.mjs [baseUrl] [screenshotDir]` | Phase 14 acceptance on `/simulation`: stethoscope fills the left hand, auscultation shows a finding, the NRB mask appears and SpO2 rises, drag-and-drop applies the pulse oximeter, and every action reaches the event log. |
 | `node generate-attribution.mjs` | Regenerates `ATTRIBUTION.md` from `wwwroot/data/assets.json`. |
 
 Regenerate the inventory from the repo root:
