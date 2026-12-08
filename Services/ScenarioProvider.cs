@@ -10,13 +10,13 @@ public class ScenarioProvider
     private readonly HttpClient _http;
     private List<Scenario>? _cachedScenarios;
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    internal static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
         Converters = { new JsonStringEnumConverter() }
     };
 
-    private static readonly string[] ScenarioFiles = new[]
+    internal static readonly string[] ScenarioFiles = new[]
     {
         "respiratory-distress.json",
         "dengue-warning-signs.json",

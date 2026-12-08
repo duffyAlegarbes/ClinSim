@@ -86,7 +86,10 @@ public class PhysiologyEngine : IDisposable
         }
     }
 
-    private void HandleTimerTick(object? sender, ElapsedEventArgs e)
+    private void HandleTimerTick(object? sender, ElapsedEventArgs e) => Tick();
+
+    /// <summary>Advances the simulation by one second. Called by the 1 Hz timer; tests call it directly.</summary>
+    internal void Tick()
     {
         ElapsedSeconds++;
 
