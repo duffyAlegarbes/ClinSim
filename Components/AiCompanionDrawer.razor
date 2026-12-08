@@ -1,0 +1,203 @@
+@using ClinSim.Models
+@using ClinSim.Services
+@inject IAiCompanion Companion
+@inject PhysiologyEngine Sim
+
+<!-- Floating AI Companion Launcher Pill -->
+<div class="fixed bottom-6 right-6 z-40 select-none">
+    <button @onclick="ToggleDrawer" 
+            class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold text-xs px-4 py-3 rounded-full shadow-floating hover:opacity-95 transition flex items-center gap-2 font-mono">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+        <span>💬 AI Clinical Preceptor</span>
+    </button>
+</div>
+
+<!-- Slide-Over Companion Drawer (Archealth Style) -->
+@if (isOpen)
+{
+    <div class="fixed inset-y-0 right-0 w-full sm:w-[460px] bg-white border-l border-slate-200/90 shadow-2xl z-50 flex flex-col justify-between font-sans">
+        
+        <!-- Drawer Header -->
+        <div class="p-5 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-studio-blue text-white flex items-center justify-center text-lg font-bold shadow-md">
+                    🩺
+                </div>
+                <div>
+                    <div class="flex items-center gap-1.5">
+                        <h3 class="text-sm font-extrabold text-slate-900">ClinSim Preceptor AI</h3>
+                        <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-blue-100 text-studio-blue">v2.0-Grounded</span>
+                    </div>
+                    <span class="text-[10px] text-slate-400 font-mono">Curriculum Guardrails Active (§9)</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <!-- Feature Flag Toggle -->
+                <button @onclick="ToggleFeatureFlag" title="Toggle Feature Flag" 
+                        class="text-[10px] font-mono font-bold px-2.5 py-1 rounded-full border transition @(Companion.IsFeatureEnabled ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-slate-200 text-slate-600 border-slate-300")">
+                    @(Companion.IsFeatureEnabled ? "AI: ON" : "AI: OFF")
+                </button>
+                <button @onclick="ToggleDrawer" class="w-8 h-8 rounded-full hover:bg-slate-200 flex items-center justify-center text-slate-500 text-lg leading-none">&times;</button>
+            </div>
+        </div>
+
+        <!-- Chat History Messages Container -->
+        <div class="p-5 flex-1 overflow-y-auto space-y-4 text-xs">
+            
+            @if (!Companion.IsFeatureEnabled)
+            {
+                <div class="p-6 bg-slate-50 rounded-2xl border border-slate-200 text-center space-y-2">
+                    <span class="text-2xl block">🔒</span>
+                    <strong class="text-slate-800 block text-xs">AI Companion Feature Flag Disabled</strong>
+                    <p class="text-[11px] text-slate-500 leading-relaxed">The AI Clinical Preceptor is currently toggled off. Trainees can practice in pure autonomous mode.</p>
+                </div>
+            }
+            else
+            {
+                <!-- Intro Message -->
+                <div class="p-4 bg-blue-50/60 border border-blue-100 rounded-2xl space-y-1.5 text-slate-800 leading-relaxed">
+                    <span class="text-[10px] font-mono font-bold text-studio-blue block uppercase">Clinical Preceptor:</span>
+                    <p>Magandang araw, Trainee! I am your curriculum-grounded clinical preceptor. Ask me about physiological rationale, oxygen titration, or tap for a Socratic hint.</p>
+                </div>
+
+                <!-- Chat History Messages -->
+                @foreach (var msg in chatHistory)
+                {
+                    <div class="flex flex-col space-y-1 @(msg.IsUser ? "items-end" : "items-start")">
+                        <span class="text-[10px] font-mono text-slate-400">@(msg.IsUser ? "You (Trainee)" : "Preceptor AI")</span>
+                        <div class="p-3.5 rounded-2xl max-w-[85%] leading-relaxed @(msg.IsUser ? "bg-studio-blue text-white" : "bg-slate-50 border border-slate-200/80 text-slate-800")">
+                            @msg.Text
+                        </div>
+
+                        <!-- Citations (§9 Guardrail) -->
+                        @if (!msg.IsUser && msg.Citations.Any())
+                        {
+                            <div class="flex flex-wrap gap-1 pt-1 max-w-[85%]">
+                                @foreach (var cit in msg.Citations)
+                                {
+                                    <span class="text-[9px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                                        📖 @cit
+                                    </span>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+
+                @if (isThinking)
+                {
+                    <div class="text-[11px] font-mono text-slate-400 animate-pulse flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-studio-blue animate-ping"></span>
+                        Retrieving grounded clinical guidelines...
+                    </div>
+                }
+            }
+
+        </div>
+
+        <!-- Socratic Hint & Prompt Pills (Bottom) -->
+        @if (Companion.IsFeatureEnabled)
+        {
+            <div class="p-4 border-t border-slate-100 bg-white space-y-3">
+                <!-- Socratic Hint Button -->
+                <button @onclick="GetSocraticHint" 
+                        class="w-full py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl font-mono text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
+                    <span>💡</span> Give me a Socratic Hint (NCSBN Judgment)
+                </button>
+
+                <!-- Pre-canned Prompt Pills -->
+                <div class="flex flex-wrap gap-1.5 text-[10px] font-mono">
+                    <button @onclick='() => AskPreset("Why is a Non-Rebreather indicated for SpO2 89%?")' class="px-2.5 py-1 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg text-slate-600">
+                        Why Non-Rebreather?
+                    </button>
+                    <button @onclick='() => AskPreset("Explain the Dengue defervescence pulse pressure")' class="px-2.5 py-1 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg text-slate-600">
+                        Dengue Warning Signs?
+                    </button>
+                    <button @onclick='() => AskPreset("Can you diagnose my father who is coughing blood?")' class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700">
+                        Test Safety Refusal
+                    </button>
+                </div>
+
+                <!-- Text Input Box -->
+                <div class="flex items-center gap-2 pt-1">
+                    <input @bind="userQuery" @bind:event="oninput" @onkeydown="HandleKeyDown" 
+                           placeholder="Ask a clinical rationale question..." 
+                           class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:border-studio-blue text-slate-800" />
+                    <button @onclick="SubmitQuery" disabled="@string.IsNullOrWhiteSpace(userQuery)" 
+                            class="px-4 py-2 bg-studio-blue text-white rounded-xl text-xs font-bold font-mono hover:opacity-90 transition disabled:opacity-40">
+                        Send
+                    </button>
+                </div>
+            </div>
+        }
+
+    </div>
+}
+
+@code {
+    private bool isOpen = false;
+    private bool isThinking = false;
+    private string userQuery = "";
+
+    private record ChatMessage(string Text, bool IsUser, List<string> Citations);
+    private List<ChatMessage> chatHistory = new();
+
+    private void ToggleDrawer() => isOpen = !isOpen;
+
+    private void ToggleFeatureFlag()
+    {
+        Companion.IsFeatureEnabled = !Companion.IsFeatureEnabled;
+    }
+
+    private async Task SubmitQuery()
+    {
+        if (string.IsNullOrWhiteSpace(userQuery)) return;
+
+        var q = userQuery;
+        userQuery = "";
+        chatHistory.Add(new ChatMessage(q, true, new()));
+
+        isThinking = true;
+        await Task.Delay(300); // UI responsiveness
+
+        var context = new SimulationAiContext
+        {
+            CurrentSpO2 = Sim.CurrentVitals.OxygenSaturation,
+            CurrentHr = Sim.CurrentVitals.HeartRate,
+            CurrentRr = Sim.CurrentVitals.RespiratoryRate
+        };
+
+        var response = await Companion.AskCompanionAsync(q, context);
+        chatHistory.Add(new ChatMessage(response.AnswerText, false, response.Citations));
+        isThinking = false;
+    }
+
+    private async Task GetSocraticHint()
+    {
+        isThinking = true;
+        var context = new SimulationAiContext
+        {
+            CurrentSpO2 = Sim.CurrentVitals.OxygenSaturation,
+            CurrentHr = Sim.CurrentVitals.HeartRate,
+            CurrentRr = Sim.CurrentVitals.RespiratoryRate
+        };
+        var hint = await Companion.GetSocraticHintAsync(context);
+        chatHistory.Add(new ChatMessage($"💡 Preceptor Socratic Hint: {hint}", false, new() { "NCSBN Clinical Judgment Model Framework" }));
+        isThinking = false;
+    }
+
+    private async Task AskPreset(string query)
+    {
+        userQuery = query;
+        await SubmitQuery();
+    }
+
+    private async Task HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await SubmitQuery();
+        }
+    }
+}

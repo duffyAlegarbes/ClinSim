@@ -1,0 +1,62 @@
+@page "/credits"
+@inject NavigationManager Nav
+
+<div class="max-w-4xl mx-auto space-y-6 pb-20">
+    
+    <!-- Header -->
+    <div class="flex items-center justify-between border-b border-studio-border pb-4">
+        <div>
+            <div class="flex items-center gap-2">
+                <span class="text-xs font-mono font-bold text-studio-blue uppercase">Open-Source Asset Registry</span>
+                <span class="px-2 py-0.5 rounded-full bg-blue-50 text-studio-blue text-[10px] font-mono font-bold">ATTRIBUTION.md</span>
+            </div>
+            <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">Credits & Asset Licensing</h1>
+            <p class="text-xs text-slate-500 font-mono">Verified licenses per Section 5.9 of Master Specification • Creative Commons</p>
+        </div>
+
+        <button @onclick="@(() => Nav.NavigateTo("simulation"))" class="text-xs text-slate-500 hover:text-slate-900 font-semibold font-mono">
+            &larr; Back to Sim
+        </button>
+    </div>
+
+    <!-- License Inventory Table -->
+    <div class="bg-white border border-studio-border rounded-[32px] p-7 shadow-soft space-y-4">
+        <span class="text-xs font-bold text-slate-900 font-mono uppercase block">
+            <span class="text-studio-blue mr-1">•</span> Third-Party Data & Visual Asset Licenses
+        </span>
+
+        <div class="space-y-3 font-mono text-xs">
+            <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
+                <div class="flex justify-between items-start">
+                    <strong class="text-slate-900 text-sm">3D Organ & Body Anatomy</strong>
+                    <span class="text-studio-blue font-bold">CC BY-SA 4.0</span>
+                </div>
+                <p class="text-slate-600 font-sans text-xs">Z-Anatomy Atlas & BodyParts3D (Database Center for Life Science, Japan). Terminologia Anatomica names.</p>
+                <span class="text-[10px] text-slate-400 block pt-1">Provenance: Schematic PBR • ShareAlike applies to derived 3D models.</span>
+            </div>
+
+            <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
+                <div class="flex justify-between items-start">
+                    <strong class="text-slate-900 text-sm">Procedural Waveform Synthesis</strong>
+                    <span class="text-emerald-700 font-bold">MIT License (ClinSim Original)</span>
+                </div>
+                <p class="text-slate-600 font-sans text-xs">Procedural mathematical sine-sweep waveform synthesis for real-time ECG, SpO₂ pleth, and respiration traces.</p>
+            </div>
+
+            <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
+                <div class="flex justify-between items-start">
+                    <strong class="text-slate-900 text-sm">Clinical Practice Guidelines & Curriculum</strong>
+                    <span class="text-slate-800 font-bold">Public Domain / Philippine DOH</span>
+                </div>
+                <p class="text-slate-600 font-sans text-xs">Department of Health (Philippines) Dengue AO 2012-0006, NTP Manual 6th Ed, Philippine Practice Guidelines for COPD 2021, and CHED CMO No. 15 Series of 2017.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Educational Non-Replacement Disclaimer -->
+    <div class="p-6 bg-blue-50/70 border border-blue-200 rounded-[28px] text-xs text-slate-700 leading-relaxed space-y-1">
+        <strong class="text-studio-blue block font-bold font-mono uppercase text-sm">Persistent Educational Disclaimer:</strong>
+        <p>ClinSim is an educational clinical simulator designed to support student training and retention. It is NOT certified medical device software and must never replace actual clinical preceptorship, hospital clinical duties, official institutional protocols, or professional medical guidance.</p>
+    </div>
+
+</div>
