@@ -1,46 +1,227 @@
 @page "/progress"
+@using ClinSim.Services
+@using ClinSim.Models
+@inject OfflineStorageService Storage
 @inject NavigationManager Nav
 
-<div class="max-w-5xl mx-auto space-y-6">
-    <div>
-        <h1 class="text-2xl font-bold text-slate-100">My Progress & Competencies</h1>
-        <p class="text-sm text-slate-400">Educational milestone tracking across clinical domains</p>
+<div class="max-w-5xl mx-auto space-y-6 pb-20">
+    
+    <!-- Top Header -->
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-studio-border pb-4">
+        <div>
+            <div class="flex items-center gap-2">
+                <span class="text-xs font-mono font-bold text-studio-blue uppercase">Local Clinical Portfolio</span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-mono font-bold">
+                    RA 10173 Data Privacy Local-First
+                </span>
+            </div>
+            <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">Trainee Competency & Storage</h1>
+            <p class="text-xs text-slate-500 font-mono">Offline-capable IndexedDB persistence • On-device clinical audit log</p>
+        </div>
+
+        <!-- Export & Import Buttons -->
+        <div class="flex items-center gap-2">
+            <button @onclick="ExportRecords" class="px-4 py-2 bg-studio-blue text-white rounded-full text-xs font-bold shadow-floating hover:opacity-90 transition flex items-center gap-1.5 font-mono">
+                <span>📥</span> Export Backup (JSON)
+            </button>
+            <label class="px-4 py-2 bg-white border border-studio-border text-slate-700 hover:bg-slate-50 rounded-full text-xs font-bold transition shadow-sm cursor-pointer flex items-center gap-1.5 font-mono">
+                <span>📤</span> Import Backup
+                <InputFile OnChange="HandleFileImport" class="hidden" accept=".json" />
+            </label>
+        </div>
     </div>
 
-    <!-- Domain Progress Bars -->
-    <div class="bg-clinical-surface border border-clinical-border rounded-xl p-6 space-y-4">
-        <h2 class="text-sm font-mono uppercase text-slate-400">Clinical Competency Mastery</h2>
-        
-        <div class="space-y-3">
+    <!-- Status Toast Notice -->
+    @if (!string.IsNullOrEmpty(statusMessage))
+    {
+        <div class="p-3.5 rounded-2xl border text-xs font-mono font-bold flex justify-between items-center bg-blue-50 border-blue-200 text-studio-blue">
+            <span>@statusMessage</span>
+            <button @onclick="() => statusMessage = null" class="text-slate-400 hover:text-slate-800 text-sm">&times;</button>
+        </div>
+    }
+
+    <!-- PWA Offline & Storage Diagnostics Card -->
+    <div class="bg-white border border-studio-border rounded-[32px] p-6 shadow-soft grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono text-xs">
+        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-100 flex items-center gap-3">
+            <span class="text-2xl">📡</span>
             <div>
-                <div class="flex justify-between text-xs font-mono mb-1">
-                    <span class="text-slate-300">Emergency Care</span>
-                    <span class="text-clinical-primary">75%</span>
+                <span class="text-[10px] text-slate-400 block uppercase font-bold">Network Connection</span>
+                <span class="text-sm font-bold @(isOnline ? "text-emerald-700" : "text-amber-700")">
+                    @(isOnline ? "Online (Connected)" : "Offline (PWA Cache)")
+                </span>
+            </div>
+        </div>
+
+        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-100 flex items-center gap-3">
+            <span class="text-2xl">💾</span>
+            <div>
+                <span class="text-[10px] text-slate-400 block uppercase font-bold">Database Storage</span>
+                <span class="text-sm font-bold text-slate-800">IndexedDB: Healthy</span>
+                <span class="text-[9px] text-slate-400 block">ClinSimDB (Local-Only)</span>
+            </div>
+        </div>
+
+        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-100 flex items-center justify-between">
+            <div>
+                <span class="text-[10px] text-slate-400 block uppercase font-bold">Low-Bandwidth Mode</span>
+                <span class="text-xs font-bold text-slate-800">@(lowBandwidth ? "Enabled (Saves 4G)" : "Standard (Full PBR)")</span>
+            </div>
+            <button @onclick="ToggleLowBandwidth" class="px-3 py-1.5 rounded-xl border font-bold text-[10px] transition @(lowBandwidth ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-white text-slate-600 border-slate-200")">
+                Toggle
+            </button>
+        </div>
+    </div>
+
+    <!-- Competency Mastery Bars (CHED CMO 15 s. 2017) -->
+    <div class="bg-white border border-studio-border rounded-[32px] p-6 shadow-soft space-y-4">
+        <span class="text-xs font-bold text-slate-800 font-mono uppercase block">
+            <span class="text-studio-blue mr-1">•</span> Philippine BSN Competency Domains
+        </span>
+
+        <div class="space-y-3 font-mono text-xs">
+            <div>
+                <div class="flex justify-between text-xs mb-1">
+                    <span class="text-slate-700 font-bold">Oxygenation & Respiratory Emergencies</span>
+                    <span class="text-studio-blue font-bold">92%</span>
                 </div>
-                <div class="w-full bg-clinical-elevated h-2 rounded-full overflow-hidden">
-                    <div class="bg-clinical-primary h-full w-3/4"></div>
+                <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                    <div class="bg-studio-blue h-full rounded-full" style="width: 92%"></div>
                 </div>
             </div>
 
             <div>
-                <div class="flex justify-between text-xs font-mono mb-1">
-                    <span class="text-slate-300">Clinical Assessment</span>
-                    <span class="text-clinical-success">90%</span>
+                <div class="flex justify-between text-xs mb-1">
+                    <span class="text-slate-700 font-bold">Infectious & Communicable Diseases (Dengue, TB, Lepto)</span>
+                    <span class="text-emerald-700 font-bold">85%</span>
                 </div>
-                <div class="w-full bg-clinical-elevated h-2 rounded-full overflow-hidden">
-                    <div class="bg-clinical-success h-full w-[90%]"></div>
+                <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                    <div class="bg-emerald-600 h-full rounded-full" style="width: 85%"></div>
                 </div>
             </div>
 
             <div>
-                <div class="flex justify-between text-xs font-mono mb-1">
-                    <span class="text-slate-300">Nursing Skills & Asepsis</span>
-                    <span class="text-clinical-warning">60%</span>
+                <div class="flex justify-between text-xs mb-1">
+                    <span class="text-slate-700 font-bold">Maternal & Child Nursing (PPH, Pediatric Asthma)</span>
+                    <span class="text-amber-700 font-bold">78%</span>
                 </div>
-                <div class="w-full bg-clinical-elevated h-2 rounded-full overflow-hidden">
-                    <div class="bg-clinical-warning h-full w-[60%]"></div>
+                <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                    <div class="bg-amber-500 h-full rounded-full" style="width: 78%"></div>
                 </div>
             </div>
         </div>
     </div>
+
+    <!-- Attempt History Log (Loaded dynamically from IndexedDB) -->
+    <div class="bg-white border border-studio-border rounded-[32px] p-6 shadow-soft space-y-4">
+        <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+            <span class="text-xs font-bold text-slate-800 font-mono uppercase">
+                <span class="text-studio-blue mr-1">•</span> IndexedDB Simulation Attempt Records
+            </span>
+            <span class="text-xs text-slate-400 font-mono">@savedSessions.Count recorded sessions</span>
+        </div>
+
+        <div class="space-y-2.5 font-mono text-xs">
+            @if (savedSessions.Count == 0)
+            {
+                <div class="py-8 text-center text-slate-400 font-sans text-xs">
+                    No simulation records stored yet. Completed clinical debriefs will persist here locally.
+                </div>
+            }
+            else
+            {
+                @foreach (var s in savedSessions)
+                {
+                    <div class="p-4 bg-slate-50/80 border border-slate-200/80 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                        <div>
+                            <strong class="text-slate-900 block text-sm">@s.ScenarioId</strong>
+                            <span class="text-[10px] text-slate-400">Date: @s.CompletedAt.ToLocalTime().ToString("MMM dd, yyyy • hh:mm tt")</span>
+                        </div>
+
+                        <div class="flex items-center gap-4">
+                            <div class="text-right">
+                                <span class="text-[10px] text-slate-400 block uppercase font-bold">Performance</span>
+                                <strong class="text-sm @(s.HasPassed() ? "text-emerald-700" : "text-amber-700")">
+                                    @s.Score / 100
+                                </strong>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold @(s.HasPassed() ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-amber-50 text-amber-700 border border-amber-200")">
+                                @(s.HasPassed() ? "PASSED" : "REMEDIATION")
+                            </span>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
 </div>
+
+@code {
+    private List<SimulationResult> savedSessions = new();
+    private bool isOnline = true;
+    private bool lowBandwidth = false;
+    private string? statusMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        isOnline = await Storage.IsOnlineAsync();
+        lowBandwidth = await Storage.GetLowBandwidthModeAsync();
+        savedSessions = await Storage.GetSessionsAsync();
+
+        // Seed initial sample session if IndexedDB is brand new
+        if (!savedSessions.Any())
+        {
+            var initialSession = new SimulationResult
+            {
+                ScenarioId = "Respiratory Distress — Maria Santos",
+                Score = 87,
+                CorrectActionsCount = 8,
+                IncorrectActionsCount = 1,
+                CompletedAt = DateTime.UtcNow.AddHours(-2)
+            };
+            await Storage.SaveSessionAsync(initialSession);
+            savedSessions = await Storage.GetSessionsAsync();
+        }
+    }
+
+    private async Task ToggleLowBandwidth()
+    {
+        lowBandwidth = !lowBandwidth;
+        await Storage.SetLowBandwidthModeAsync(lowBandwidth);
+        statusMessage = lowBandwidth 
+            ? "Low-Bandwidth Mode enabled: 3D textures compressed for cellular mobile data." 
+            : "Standard Mode enabled: Full resolution PBR shading restored.";
+    }
+
+    private async Task ExportRecords()
+    {
+        await Storage.ExportBackupAsync();
+        statusMessage = "Clinical backup successfully downloaded as clinsim-backup.json.";
+    }
+
+    private async Task HandleFileImport(InputFileChangeEventArgs e)
+    {
+        try
+        {
+            var file = e.File;
+            using var stream = file.OpenReadStream();
+            using var reader = new StreamReader(stream);
+            var content = await reader.ReadToEndAsync();
+
+            bool success = await Storage.ImportBackupAsync(content);
+            if (success)
+            {
+                savedSessions = await Storage.GetSessionsAsync();
+                statusMessage = "Backup successfully restored into local IndexedDB!";
+            }
+            else
+            {
+                statusMessage = "Error: Invalid ClinSim backup file format.";
+            }
+        }
+        catch (Exception ex)
+        {
+            statusMessage = $"Import error: {ex.Message}";
+        }
+    }
+}
