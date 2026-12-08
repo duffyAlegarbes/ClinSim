@@ -21,4 +21,6 @@ builder.Services.AddSingleton<SpacedRepetitionService>();
 
 builder.Services.AddSingleton<PnleService>();
 
+builder.Services.AddSingleton<ILearnerModel, LearnerModelService>();
+
 await builder.Build().RunAsync();
