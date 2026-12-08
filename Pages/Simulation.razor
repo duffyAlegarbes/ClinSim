@@ -69,7 +69,27 @@
         
         <!-- Left & Center (8 cols) -->
         <div class="lg:col-span-8 space-y-5">
-            @if (stageId != null)
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="inline-flex p-1 rounded-full bg-slate-100 border border-studio-border" role="group" aria-label="3D view mode">
+                    <button type="button" aria-pressed="@(!dissectMode ? "true" : "false")" @onclick="() => dissectMode = false"
+                            class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold transition @(!dissectMode ? "bg-white text-studio-blue shadow-sm" : "text-slate-500 hover:text-slate-800")">
+                        <LucideIcon Name="scan" Size="14" /> Overview
+                    </button>
+                    <button type="button" aria-pressed="@(dissectMode ? "true" : "false")" @onclick="() => dissectMode = true"
+                            class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold transition @(dissectMode ? "bg-white text-studio-blue shadow-sm" : "text-slate-500 hover:text-slate-800")">
+                        <LucideIcon Name="scissors" Size="14" /> Dissect
+                    </button>
+                </div>
+                <span class="text-[11px] font-mono text-slate-500">
+                    @(dissectMode ? "Heart and lungs together: pick, hide, isolate, explode or cut any part" : "Organ system for this scenario, moving with the live vitals")
+                </span>
+            </div>
+
+            @if (dissectMode)
+            {
+                <DissectionWorkspace StageId="@DissectStageId" Layout="stacked" Physiology="@ViewerPhysiology.FromVitals(Sim.CurrentVitals)" />
+            }
+            else if (stageId != null)
             {
                 <AnatomyViewport StageId="@stageId" Physiology="@ViewerPhysiology.FromVitals(Sim.CurrentVitals)" />
             }
@@ -159,6 +179,9 @@
     // The simulation currently always runs the respiratory distress case (see InitializeScenario below).
     private const string ScenarioId = "respiratory-distress";
     private string? stageId;
+    /// <summary>Dissect mode swaps in the combined heart-and-lungs stage with the dissection tools.</summary>
+    private bool dissectMode;
+    private const string DissectStageId = "thorax";
 
     protected override async Task OnInitializedAsync()
     {
