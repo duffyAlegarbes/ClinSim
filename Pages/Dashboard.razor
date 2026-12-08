@@ -1,57 +1,87 @@
 @page "/"
 @page "/dashboard"
+@using ClinSim.Components
+@using ClinSim.Services
 @inject NavigationManager Nav
 
-<div class="max-w-6xl mx-auto space-y-6">
-    <!-- Welcome Header -->
-    <div class="bg-clinical-surface border border-clinical-border rounded-xl p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+<div class="space-y-8 pb-20">
+    
+    <!-- Top Welcome Banner -->
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-studio-border pb-4">
         <div>
-            <h1 class="text-2xl font-bold text-slate-100">Welcome to ClinSim</h1>
-            <p class="text-sm text-slate-400 mt-1">Interactive First-Person Clinical Simulation Environment</p>
+            <div class="flex items-center gap-2 font-mono text-xs text-studio-blue font-bold uppercase">
+                <span>Clinical Overview</span>
+                <span>•</span>
+                <span>BSN Level 3 Trainee Station</span>
+            </div>
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mt-1">
+                Clinical Simulation <span class="text-studio-blue">Workspace</span>
+            </h1>
+            <p class="text-xs text-slate-500 font-mono">Philippine Nursing Licensure & Objective Structured Clinical Examination (OSCE) Environment</p>
         </div>
-        <button @onclick="@(() => Nav.NavigateTo("scenarios"))" class="bg-clinical-primary text-black font-semibold px-4 py-2 rounded-lg hover:opacity-90 transition">
-            Browse All Scenarios
+
+        <button @onclick="@(() => Nav.NavigateTo("scenarios"))" class="px-5 py-2.5 bg-studio-blue text-white font-bold text-xs rounded-full shadow-floating hover:opacity-90 transition">
+            Explore 10 Clinical Cases &rarr;
         </button>
     </div>
 
-    <!-- Continue Simulation Card -->
-    <div class="bg-gradient-to-r from-clinical-surface to-clinical-elevated border border-clinical-border rounded-xl p-6">
-        <div class="flex items-center justify-between mb-4">
-            <span class="text-xs font-mono px-2.5 py-1 bg-clinical-warning/20 text-clinical-warning border border-clinical-warning/30 rounded">
-                Active Scenario In Progress
-            </span>
-            <span class="text-xs text-slate-400 font-mono">ED Bed 03</span>
+    <!-- The Clinical AI Preceptor Coach Panel (Evaluates Real Weak Areas & Prescribes Action) -->
+    <ClinicalCoachPanel />
+
+    <!-- Active Featured Clinical Case: Acute Respiratory Distress (Archealth Card Styling) -->
+    <div class="bg-gradient-to-r from-[#133E36] to-[#18473E] text-white rounded-[32px] p-8 shadow-floating flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+        <div class="space-y-2 max-w-2xl">
+            <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+                <span class="text-xs font-mono font-bold text-emerald-300 uppercase">Active Flagship Simulation</span>
+                <span class="text-xs text-emerald-200/60 font-mono">| ED Bed 03</span>
+            </div>
+            <h2 class="text-2xl font-extrabold tracking-tight">Acute Respiratory Distress — Maria Santos (58 F)</h2>
+            <p class="text-xs text-emerald-100 leading-relaxed">
+                Tachypneic (RR 28), SpO₂ 89%, severe wheezing. Practice 3D heart-lung interaction, live 1Hz physiology titrations, and STAT Arterial Blood Gas (ABG) orders.
+            </p>
         </div>
-        <h2 class="text-xl font-bold text-slate-100">Respiratory Distress — Maria Santos (58)</h2>
-        <p class="text-slate-400 text-sm mt-1 max-w-2xl">
-            Shortness of breath, tachypneic (RR 28), SpO₂ 89%. Practice rapid recognition and targeted oxygen delivery.
-        </p>
-        <div class="mt-4 flex gap-3">
-            <button @onclick="@(() => Nav.NavigateTo("briefing"))" class="bg-clinical-primary text-black text-sm font-semibold px-4 py-2 rounded-lg hover:opacity-90 transition">
-                View Briefing & Begin
+
+        <div class="flex items-center gap-3 shrink-0">
+            <button @onclick="@(() => Nav.NavigateTo("briefing/respiratory-distress"))" class="px-5 py-3 rounded-full bg-white text-slate-900 font-bold text-xs hover:bg-slate-100 transition shadow-md">
+                View Briefing
             </button>
-            <button @onclick="@(() => Nav.NavigateTo("simulation"))" class="bg-clinical-elevated border border-clinical-border text-slate-200 text-sm font-semibold px-4 py-2 rounded-lg hover:border-clinical-primary transition">
-                Enter Direct HUD
+            <button @onclick="@(() => Nav.NavigateTo("simulation"))" class="px-6 py-3 rounded-full bg-emerald-400 hover:bg-emerald-300 text-[#133E36] font-bold text-xs transition shadow-lg font-mono">
+                Launch Direct Sim &rarr;
             </button>
         </div>
     </div>
 
-    <!-- Quick Stats Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div class="bg-clinical-surface border border-clinical-border rounded-xl p-4">
-            <span class="text-xs text-slate-400 font-mono uppercase">Completed Simulations</span>
-            <p class="text-2xl font-bold font-mono text-clinical-primary mt-2">4</p>
-            <span class="text-xs text-clinical-success mt-1 block">100% adherence on safety checks</span>
+    <!-- Quick Curriculum Shortcuts Grid (Image 1 & 2 Style) -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+        
+        <div @onclick="@(() => Nav.NavigateTo("anatomy"))" class="bg-white border border-studio-border rounded-[28px] p-6 shadow-soft hover:border-studio-blue transition cursor-pointer group">
+            <div class="w-12 h-12 rounded-2xl bg-blue-50 text-studio-blue flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">
+                🫀
+            </div>
+            <h3 class="text-base font-bold text-slate-900 group-hover:text-studio-blue transition">3D Anatomy Dissection</h3>
+            <p class="text-xs text-slate-500 mt-1 leading-relaxed">Isolate heart chambers, explore exploded views, and study Latin & Filipino terminology.</p>
+            <span class="text-xs font-bold text-studio-blue font-mono mt-4 block">Open 3D Viewer &rarr;</span>
         </div>
-        <div class="bg-clinical-surface border border-clinical-border rounded-xl p-4">
-            <span class="text-xs text-slate-400 font-mono uppercase">Average Score</span>
-            <p class="text-2xl font-bold font-mono text-slate-100 mt-2">87.5%</p>
-            <span class="text-xs text-slate-400 mt-1 block">Benchmark: 80% passing</span>
+
+        <div @onclick="@(() => Nav.NavigateTo("review"))" class="bg-white border border-studio-border rounded-[28px] p-6 shadow-soft hover:border-studio-blue transition cursor-pointer group">
+            <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">
+                🗂️
+            </div>
+            <h3 class="text-base font-bold text-slate-900 group-hover:text-amber-600 transition">Spaced Review Deck</h3>
+            <p class="text-xs text-slate-500 mt-1 leading-relaxed">SuperMemo SM-2 daily retrieval queue automatically populated with missed clinical decisions.</p>
+            <span class="text-xs font-bold text-amber-600 font-mono mt-4 block">Review Due Cards &rarr;</span>
         </div>
-        <div class="bg-clinical-surface border border-clinical-border rounded-xl p-4">
-            <span class="text-xs text-slate-400 font-mono uppercase">Mastery Focus</span>
-            <p class="text-2xl font-bold font-mono text-clinical-warning mt-2">Emergency</p>
-            <span class="text-xs text-slate-400 mt-1 block">Oxygen therapy titrations</span>
+
+        <div @onclick="@(() => Nav.NavigateTo("pnle"))" class="bg-white border border-studio-border rounded-[28px] p-6 shadow-soft hover:border-studio-blue transition cursor-pointer group">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">
+                📝
+            </div>
+            <h3 class="text-base font-bold text-slate-900 group-hover:text-emerald-600 transition">PNLE Board Simulator</h3>
+            <p class="text-xs text-slate-500 mt-1 leading-relaxed">5-option situational board examination questions with instant rationales and pass benchmarks.</p>
+            <span class="text-xs font-bold text-emerald-600 font-mono mt-4 block">Start Board Drill &rarr;</span>
         </div>
+
     </div>
+
 </div>

@@ -4,6 +4,7 @@
 @inject PhysiologyEngine Sim
 @inject NavigationManager Nav
 @implements IDisposable
+@inject ILearnerModel LearnerModel
 
 <div class="space-y-6 pb-16">
 
@@ -21,7 +22,7 @@
             <p class="text-xs text-slate-400 mt-1 font-mono">ED Bed 03 • Maria Santos, 58 F • Deterministic 1Hz Physiology Loop</p>
         </div>
 
-        <button @onclick="@(() => Nav.NavigateTo("results"))" class="bg-studio-blue hover:bg-blue-600 text-white font-semibold text-xs px-5 py-2.5 rounded-full transition shadow-floating">
+       <button @onclick="EndSimulation" class="bg-studio-blue hover:bg-blue-600 text-white font-semibold text-xs px-5 py-2.5 rounded-full transition shadow-floating">
             End Simulation & Debrief &rarr;
         </button>
     </div>
@@ -217,5 +218,12 @@
     {
         Sim.OnTick -= HandleEngineTick;
         Sim.OnVitalsUpdated -= HandleVitalsUpdated;
+    }
+
+    private void EndSimulation()
+    {
+        // Feed action log into Learner Model diagnostic engine (§8 acceptance check)
+        LearnerModel.IngestEventLog(Sim.EventLog, "Acute Respiratory Distress");
+        Nav.NavigateTo("results");
     }
 }

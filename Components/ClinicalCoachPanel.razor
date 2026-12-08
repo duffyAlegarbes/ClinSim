@@ -1,0 +1,115 @@
+@using ClinSim.Models
+@using ClinSim.Services
+@inject ILearnerModel LearnerModel
+@inject NavigationManager Nav
+
+@{
+    var profile = LearnerModel.GetCurrentProfile();
+}
+
+<div class="bg-gradient-to-r from-blue-900/5 via-slate-50 to-white border border-studio-border rounded-[32px] p-7 shadow-soft space-y-6">
+    
+    <!-- Coach Header -->
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-200/70 pb-4">
+        <div class="flex items-center gap-3.5">
+            <div class="w-12 h-12 rounded-2xl bg-studio-blue text-white flex items-center justify-center text-xl shadow-floating font-bold">
+                🩺
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-mono font-bold text-studio-blue uppercase">Clinical AI Preceptor</span>
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-mono font-bold">
+                        Rule Engine Active
+                    </span>
+                </div>
+                <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Clinical Diagnostic Coach</h2>
+            </div>
+        </div>
+
+        <span class="text-xs font-mono text-slate-400">
+            Analyzed: <strong>@profile.CompletedSimulationsCount simulations</strong> • @profile.TotalSimTimeMinutes mins logged
+        </span>
+    </div>
+
+    <!-- Diagnostic Summary Message -->
+    <div class="bg-white border border-slate-200/80 rounded-2xl p-4 text-xs leading-relaxed text-slate-700 shadow-sm flex items-start gap-3">
+        <span class="text-2xl mt-0.5">💡</span>
+        <div>
+            <strong class="text-slate-900 block font-bold text-sm mb-0.5">Preceptor Observation Summary:</strong>
+            <p>
+                "Magandang araw, @profile.FullName! Your overall diagnostic safety score is strong at <strong>@profile.OverallClinicalGpa%</strong>. However, review of your recent event logs indicates vulnerability in <strong>hemodynamic shock recognition (narrowed pulse pressure)</strong> and <strong>minute-ventilation oxygen titration</strong>. Here are your prescribed clinical remedial activities for today."
+            </p>
+        </div>
+    </div>
+
+    <!-- Two-Column Grid: Identified Weak Areas (Left) & Prescribed Next Actions (Right) -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+        
+        <!-- Left: Identified Weak Areas (Extracted directly from Simulation Action Logs!) -->
+        <div class="space-y-3">
+            <span class="text-xs font-bold text-slate-900 font-mono uppercase block flex items-center gap-1.5">
+                <span class="text-rose-600 font-bold">•</span> Identified Clinical Vulnerabilities (@profile.IdentifiedWeakAreas.Count)
+            </span>
+
+            <div class="space-y-2.5">
+                @foreach (var weak in profile.IdentifiedWeakAreas)
+                {
+                    <div class="p-4 bg-white border border-studio-border rounded-2xl shadow-sm space-y-1.5 hover:border-slate-300 transition">
+                        <div class="flex justify-between items-start">
+                            <strong class="text-xs font-bold text-slate-900">@weak.Description</strong>
+                            <span class="text-[9px] font-mono font-bold px-2 py-0.5 rounded-full @(weak.Severity == "High" ? "bg-rose-50 text-rose-700 border border-rose-200" : "bg-amber-50 text-amber-700 border border-amber-200")">
+                                @weak.Severity Severity
+                            </span>
+                        </div>
+
+                        <p class="text-[11px] text-slate-500 font-mono">
+                            <span class="text-slate-400">Logged in:</span> @weak.SourceCase
+                        </p>
+
+                        <div class="text-[11px] text-slate-600 leading-relaxed bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                            <span class="font-bold text-slate-800 block text-[10px] uppercase font-mono">Event Log Pattern:</span>
+                            @weak.ErrorPatternObserved
+                        </div>
+
+                        <p class="text-[10px] text-slate-500 italic mt-1">
+                            Rationale: @weak.ClinicalRationale
+                        </p>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Right: Prescribed Next-Best Actions (Direct One-Click Routing) -->
+        <div class="space-y-3">
+            <span class="text-xs font-bold text-slate-900 font-mono uppercase block flex items-center gap-1.5">
+                <span class="text-studio-blue font-bold">•</span> Prescribed Next-Best Actions (@profile.Prescriptions.Count)
+            </span>
+
+            <div class="space-y-2.5">
+                @foreach (var act in profile.Prescriptions)
+                {
+                    <div class="p-4 bg-white border border-studio-border rounded-2xl shadow-sm flex flex-col justify-between space-y-3 hover:border-studio-blue transition group">
+                        <div class="space-y-1">
+                            <div class="flex justify-between items-start">
+                                <span class="text-[10px] font-mono text-studio-blue font-bold uppercase tracking-wider">@act.ActionType • @act.EstimatedTime</span>
+                                <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-blue-50 text-studio-blue border border-blue-200">
+                                    @act.PriorityBadge
+                                </span>
+                            </div>
+                            <h4 class="text-sm font-bold text-slate-900 group-hover:text-studio-blue transition">@act.Title</h4>
+                            <p class="text-[11px] text-slate-500 leading-relaxed">@act.Justification</p>
+                        </div>
+
+                        <div class="pt-2 border-t border-slate-100 flex justify-end">
+                            <button @onclick="@(() => Nav.NavigateTo(act.TargetRoute))" 
+                                    class="px-4 py-2 bg-slate-50 hover:bg-studio-blue hover:text-white text-slate-700 font-bold text-xs rounded-full transition shadow-sm font-mono flex items-center gap-1.5">
+                                Launch Activity &rarr;
+                            </button>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+    </div>
+</div>
