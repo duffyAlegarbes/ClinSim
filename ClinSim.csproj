@@ -5,6 +5,11 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <!-- Static hosting (GitHub Pages, Netlify, Cloudflare Pages): index.html loads blazor.webassembly.js by
+         its plain name, and its own import map (three.js) stops the SDK writing one for dotnet.js, so the
+         framework files keep plain names. The dev server hides this; a published build 404s without it. -->
+    <BlazorFingerprintBlazorJs>false</BlazorFingerprintBlazorJs>
+    <WasmFingerprintAssets>false</WasmFingerprintAssets>
   </PropertyGroup>
 
   <ItemGroup>
