@@ -1,0 +1,29 @@
+@* Faculty review state for scenarios, glossary and anatomy entries (Phase 17).
+   "Faculty Verified" only with a named reviewer, a date and sources; otherwise "Draft content". *@
+@{
+    var verified = Content.IsFacultyVerified();
+    var title = verified
+        ? $"Reviewed by {Content!.ReviewedBy} on {Content.ReviewDate():MMM d, yyyy}"
+        : "Not yet reviewed by a faculty member. Check with your clinical instructor before relying on it.";
+}
+<span class="inline-flex items-center gap-1 rounded-full border font-mono font-semibold shrink-0 @Size @(verified ? VerifiedClass : DraftClass)"
+      title="@title" data-review="@(verified ? "verified" : "draft")">
+    <LucideIcon Name="@(verified ? "shield-check" : "triangle-alert")" Size="12" />
+    @(verified ? "Faculty Verified" : "Draft content")
+    @if (verified && ShowReviewer)
+    {
+        <span class="font-normal">· @Content!.ReviewedBy, @Content.ReviewDate()?.ToString("MMM d, yyyy")</span>
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired] public IReviewable? Content { get; set; }
+    /// <summary>Show the reviewer and date inside the badge (briefing), not only in the tooltip.</summary>
+    [Parameter] public bool ShowReviewer { get; set; }
+    /// <summary>"light" (default) for white cards, "dark" for the teal patient card.</summary>
+    [Parameter] public string Tone { get; set; } = "light";
+    [Parameter] public string Size { get; set; } = "text-caption px-2.5 py-0.5";
+
+    private string VerifiedClass => Tone == "dark" ? "bg-emerald-100 text-emerald-900 border-emerald-200" : "bg-emerald-50 text-emerald-700 border-emerald-200";
+    private string DraftClass => Tone == "dark" ? "bg-amber-100 text-amber-900 border-amber-200" : "bg-amber-50 text-amber-800 border-amber-200";
+}

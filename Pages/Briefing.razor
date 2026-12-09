@@ -31,12 +31,22 @@
         <!-- Faculty Audit & Evidence Citation Box (§9 Guardrails) -->
         <div class="bg-blue-50/70 border border-blue-100 rounded-2xl p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-xs">
             <div>
-                <span class="font-bold text-studio-blue block">Clinical Source / Guideline Citation:</span>
-                <span class="text-slate-600">@scenario.Source</span>
+                <span class="font-bold text-studio-blue block">Clinical sources:</span>
+                @if (scenario.Sources.Count == 0)
+                {
+                    <span class="text-slate-600">No sources listed yet.</span>
+                }
+                else
+                {
+                    <ul class="text-slate-600 list-disc pl-4" data-sources>
+                        @foreach (var src in scenario.Sources)
+                        {
+                            <li>@src</li>
+                        }
+                    </ul>
+                }
             </div>
-            <span class="px-3 py-1 rounded-full text-caption font-mono font-bold @(scenario.ReviewStatus == "reviewed" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800")">
-                Status: @scenario.ReviewStatus.ToUpperInvariant()
-            </span>
+            <ReviewBadge Content="scenario" ShowReviewer="true" Size="text-caption px-3 py-1" />
         </div>
 
         <!-- Patient Profile Card (Archealth Styling) -->

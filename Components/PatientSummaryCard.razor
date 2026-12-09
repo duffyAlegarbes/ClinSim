@@ -12,10 +12,9 @@
             <h2 class="mt-1 text-xl font-extrabold tracking-tight truncate" data-patient-name>@Patient.FullName</h2>
             <p class="text-sm text-archealth-tealMuted">@Patient.Age years · @Patient.Gender</p>
         </div>
-        @* Only "draft" is shown: a reviewed badge needs a named reviewer and date (Phase 17). *@
-        @if (ReviewStatus == "draft")
+        @if (Review is not null)
         {
-            <span class="shrink-0 px-2.5 py-1 rounded-full text-caption font-bold border bg-amber-100 text-amber-900 border-amber-200">Draft content</span>
+            <ReviewBadge Content="Review" Tone="dark" Size="text-caption px-2.5 py-1" />
         }
     </div>
 
@@ -60,6 +59,6 @@
     [Parameter, EditorRequired] public Patient Patient { get; set; } = new();
     /// <summary>Live vitals from the physiology engine; drive the flags.</summary>
     [Parameter, EditorRequired] public PatientVitals Vitals { get; set; } = new();
-    /// <summary>Scenario reviewStatus ("draft" or "reviewed").</summary>
-    [Parameter] public string? ReviewStatus { get; set; }
+    /// <summary>The scenario's review state (reviewer, date, sources); drives the Faculty Verified / Draft badge.</summary>
+    [Parameter] public IReviewable? Review { get; set; }
 }

@@ -51,13 +51,16 @@ public class CurriculumGroundedAiCompanion : IAiCompanion
         var lower = userPrompt.ToLowerInvariant();
 
         // 1. Oxygenation & Non-Rebreather Query
+        // TODO(faculty): this answer recommends a non-rebreather for the COPD case; GOLD/BTS target SpO2 88-92%
+        // with controlled oxygen when CO2 retention is a risk. Left unchanged pending review (docs/CLINICAL_REVIEW.md).
         if (lower.Contains("non-rebreather") || lower.Contains("oxygen") || lower.Contains("nrb") || lower.Contains("spo2"))
         {
             var entry = glossary.FirstOrDefault(g => g.Term.Contains("Non-Rebreather"));
             return new AiResponse
             {
                 AnswerText = "In severe hypoxemic respiratory distress (SpO₂ < 90% and RR > 25), a Non-Rebreather Mask (10–15 L/min) is indicated over low-flow nasal cannula. When a patient's minute ventilation is markedly elevated, low-flow devices entrain excess ambient room air (21% FiO₂), failing to correct tissue hypoxia. The non-rebreather reservoir bag delivers a guaranteed high FiO₂ of 80% to 95%.",
-                Citations = new List<string> { entry?.Source ?? "British Thoracic Society Guideline for Oxygen Use 2017", "CHED CMO 15 s. 2017: Oxygenation Alterations" }
+                Citations = new List<string> { entry?.Source ?? "British Thoracic Society Guideline for Oxygen Use 2017", "CHED CMO 15 s. 2017: Oxygenation Alterations" },
+                IsDraftContent = !entry.IsFacultyVerified()
             };
         }
 
@@ -68,7 +71,8 @@ public class CurriculumGroundedAiCompanion : IAiCompanion
             return new AiResponse
             {
                 AnswerText = "During Dengue, defervescence (the fever dropping on Days 3–7) marks the transition into the CRITICAL phase, not recovery. Plasma leakage peaks during this 24–48 hour window. A narrowed pulse pressure (≤ 20 mmHg, such as 95/75 mmHg) indicates severe hypovolemia and impending Dengue Shock Syndrome (DSS), requiring urgent isotonic crystalloids.",
-                Citations = new List<string> { entry?.Source ?? "DOH Administrative Order 2012-0006 Dengue CPG" }
+                Citations = new List<string> { entry?.Source ?? "DOH Administrative Order 2012-0006 Dengue CPG" },
+                IsDraftContent = !entry.IsFacultyVerified()
             };
         }
 
@@ -79,7 +83,8 @@ public class CurriculumGroundedAiCompanion : IAiCompanion
             return new AiResponse
             {
                 AnswerText = "An ABG showing pH 7.31, PaCO₂ 52 mmHg, and HCO₃ 28 mEq/L represents partially compensated respiratory acidosis with hypoxemia. The elevated HCO₃ (28) shows baseline renal retention typical of COPD, while the acute drop in pH (< 7.35) and elevated PaCO₂ indicate acute ventilatory fatigue requiring immediate bronchodilators and respiratory support.",
-                Citations = new List<string> { entry?.Source ?? "GOLD Global Strategy for COPD 2023" }
+                Citations = new List<string> { entry?.Source ?? "GOLD Global Strategy for COPD 2023" },
+                IsDraftContent = !entry.IsFacultyVerified()
             };
         }
 
@@ -90,7 +95,8 @@ public class CurriculumGroundedAiCompanion : IAiCompanion
             return new AiResponse
             {
                 AnswerText = "Primary postpartum hemorrhage within 24 hours of delivery is most commonly caused by uterine atony (the 'Tone' of the 4 Ts). The priority nursing interventions are immediate vigorous bimanual fundal massage, bladder catheterization to prevent uterine displacement, and administration of IV Oxytocin (20 IU in 1L normal saline).",
-                Citations = new List<string> { entry?.Source ?? "WHO PPH Recommendations; DOH BEmONC Manual" }
+                Citations = new List<string> { entry?.Source ?? "WHO PPH Recommendations; DOH BEmONC Manual" },
+                IsDraftContent = !entry.IsFacultyVerified()
             };
         }
 
@@ -101,7 +107,8 @@ public class CurriculumGroundedAiCompanion : IAiCompanion
             return new AiResponse
             {
                 AnswerText = "Pulmonary Tuberculosis transmission occurs via droplet nuclei that remain suspended in room air. Nurses must don a fitted N95 respirator mask before entering the negative-pressure isolation room. The diagnostic standard is GeneXpert MTB/RIF for rapid molecular identification and detection of Rifampicin resistance.",
-                Citations = new List<string> { entry?.Source ?? "DOH National Tuberculosis Control Program Manual 6th Ed." }
+                Citations = new List<string> { entry?.Source ?? "DOH National Tuberculosis Control Program Manual 6th Ed." },
+                IsDraftContent = !entry.IsFacultyVerified()
             };
         }
 

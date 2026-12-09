@@ -80,18 +80,7 @@
 
                         <!-- Faculty Audit Badge (§9 Guardrails) -->
                         <div class="pt-2 flex flex-wrap gap-1.5 items-center">
-                            @if (item.ReviewStatus == "reviewed")
-                            {
-                                <span class="inline-flex items-center gap-1 text-caption font-mono bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full font-semibold">
-                                    <LucideIcon Name="shield-check" Size="12" /> Faculty Verified
-                                </span>
-                            }
-                            else
-                            {
-                                <span class="inline-flex items-center gap-1 text-caption font-mono bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-0.5 rounded-full font-semibold">
-                                    <LucideIcon Name="triangle-alert" Size="12" /> Draft Content
-                                </span>
-                            }
+                            <ReviewBadge Content="item" />
                             <span class="text-caption font-mono bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">
                                 @item.Difficulty.ToDisplayName()
                             </span>

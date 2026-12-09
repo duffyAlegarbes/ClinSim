@@ -74,6 +74,13 @@
                         @if (!msg.IsUser && msg.Citations.Any())
                         {
                             <div class="flex flex-wrap gap-1 pt-1 max-w-[85%]">
+                                @if (msg.IsDraft)
+                                {
+                                    <span class="inline-flex items-center gap-1 text-caption font-mono font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200" data-review="draft"
+                                          title="This answer uses glossary content no faculty member has verified yet.">
+                                        <LucideIcon Name="triangle-alert" Size="12" /> Draft content
+                                    </span>
+                                }
                                 @foreach (var cit in msg.Citations)
                                 {
                                     <span class="inline-flex items-center gap-1 text-caption font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
@@ -140,7 +147,7 @@
     private bool isThinking = false;
     private string userQuery = "";
 
-    private record ChatMessage(string Text, bool IsUser, List<string> Citations);
+    private record ChatMessage(string Text, bool IsUser, List<string> Citations, bool IsDraft = false);
     private List<ChatMessage> chatHistory = new();
 
     private void ToggleDrawer() => isOpen = !isOpen;
@@ -169,7 +176,7 @@
         };
 
         var response = await Companion.AskCompanionAsync(q, context);
-        chatHistory.Add(new ChatMessage(response.AnswerText, false, response.Citations));
+        chatHistory.Add(new ChatMessage(response.AnswerText, false, response.Citations, response.IsDraftContent));
         isThinking = false;
     }
 
