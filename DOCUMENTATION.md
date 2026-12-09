@@ -82,6 +82,25 @@ Blazor WebAssembly clinical simulator for Philippine BSN students. Educational u
 - The 3D stage has zoom buttons (`ViewerInstance.zoom(factor)`, clamped to the orbit limits).
 - Smoke test: `node tools/smoke-simulation-layout.mjs http://localhost:5086 [shots]`.
 
+### App-wide polish (Phase 16)
+Before and after, per page:
+
+| Page | Before | After |
+|---|---|---|
+| Dashboard (`/`) | The coach block came first; the flagship card had fixed text with vitals typed in. Emoji tiles for shortcuts. | Hero first: the active case (`ScenarioProvider.ActiveScenarioId`) from the scenario file, with its organ render, a loading skeleton and a retry state. Lucide icons on the shortcuts (now real links), coach panel below. |
+| Case Library (`/scenarios`) | Text-only cards, emoji search/clock/badges, a plain "Loading..." line, a dead-end empty state. | Every card shows its organ render (`OrganImage`). Skeleton cards while loading. Empty search offers "Clear filters". Lucide icons, `aria-pressed` filters, labelled search box. |
+| Briefing | Emoji check marks; SpO₂ in rose-600 (low contrast). | Lucide checks; AA contrast. |
+| Simulation | Mode toggles in slate-500 on slate-100 (4.3:1). | slate-600 (AA). Tray items "Not in this case" no longer fade their text. |
+| 3D Anatomy | 18 px hotspots. | 24 px hit area around the same 18 px dot (WCAG 2.5.8). |
+| PNLE, Review, Challenges, Results, Progress | Emoji for restart, ticks, crosses, locks, celebration, export/import, network, storage; skipped heading levels. | Lucide icons; headings in order; status text with icons; contrast fixes. |
+| All pages | Navigation hidden below 1280 px; `focus:outline-none` on inputs; slate-400 grey text (2.6:1). | A scrollable compact nav row below 1280 px; one global `:focus-visible` ring; grey text is slate-500 or darker; reduced-motion respected. |
+
+- **Organ images.** `node tools/render-organ-thumbnails.mjs <baseUrl>` loads each stage in `stages.json` into the real anatomy viewer (same models, placement and lighting), renders it once offscreen, and saves `wwwroot/images/organs/<stage>.webp` (640x480, transparent). It adds each file to the `files` list of its source models in `assets.json`, so the images are credited on the Credits page under the model's author and licence. `Components/OrganImage.razor` shows the image for a scenario's `primaryOrganSystem`, with a skeleton while it loads and "Image not installed: <path>" if the file is missing. Nothing is rendered at runtime.
+- **Accessibility.** `node tools/lighthouse-a11y.mjs <baseUrl> [--all]` runs Lighthouse on every route (Edge via Playwright) and fails below 90. Last run: 100 on every page except `/anatomy` (97, because two hotspots sit close together from the default camera).
+- **Smoke test.** `node tools/smoke-polish.mjs <baseUrl>`: the hero and all case images load, the hero comes before the coach, the phone nav works, no route shows emoji, and the focus ring is visible.
+- **Unit tests.** `tests/ClinSim.Tests/PolishTests.cs` covers: no emoji in Razor or C# UI code; every scenario has a credited organ image; `OrganImage` loading, loaded and missing states; case cards and the dashboard hero; and no raw enum text.
+- **Known issue.** The Results page rubric shows fixed cue text with numbers (for example "SpO₂ 97% Achieved"). It is flagged with a TODO for faculty review, not changed (clinical values rule).
+
 ### Testing notes
 - `PhysiologyEngine.Tick()` is `internal` (visible to the test assembly). Tests call it directly instead of waiting on the 1 Hz timer.
 - Scenario tests read the real files in `wwwroot/data/scenarios/`, which are copied to the test output. A new scenario file must also be added to `ScenarioProvider.ScenarioFiles`, or a test fails.
@@ -103,8 +122,20 @@ Defined in `tailwind.config` in `wwwroot/index.html`.
 
 Fonts: Plus Jakarta Sans (UI), JetBrains Mono (data, labels).
 
+### Scales (Phase 16)
+| Scale | Steps | Notes |
+|---|---|---|
+| Type | `text-caption` (11/16 px), `text-xs` 12, `text-sm` 14, `text-base` 16, `text-lg` 18, `text-xl` 20, `text-2xl` 24, `text-3xl` 30, `text-4xl` 36 | `caption` replaces every `text-[10px]` / `text-[11px]`. |
+| Spacing | Tailwind's 4 px scale (`1` = 4 px) | No arbitrary spacing values. |
+| Radius | `rounded-lg` 8, `rounded-xl` 12, `rounded-2xl` 16 (inner tiles), `rounded-card` 24 (cards), `rounded-panel` 32 (large panels), `rounded-full` (pills) | Replaces 22/24/28/32 px one-offs. |
+| Focus | 2 px `#1E60F2` outline on `:focus-visible`, offset 2 px | Set once in `index.html`; do not add `outline-none`. |
+| Text colour on white | slate-500 or darker; emerald/rose/amber at 700 | Meets WCAG AA 4.5:1. |
+
 ## UI conventions
-- Minimum label size is **11px** (`text-[11px]`); do not use smaller text.
+- Minimum label size is **11px** (`text-caption`); do not use smaller text.
+- Icons are Lucide (`<LucideIcon Name="..." />`, add paths to `Components/LucideIcon.razor`); never emoji. A unit test scans the UI code.
+- Case and hero images come from `<OrganImage Stage="..." />`, never from runtime 3D renders.
+- Every async page has a loading state (skeleton), an empty state with a way out, and an error state.
 - Show enums with `value.ToDisplayName()`, never the raw enum name.
 - Demo or seeded learner statistics must carry `<SampleDataBadge />`.
 - On-screen vitals come from `PhysiologyEngine.CurrentVitals`, never hard-coded.
