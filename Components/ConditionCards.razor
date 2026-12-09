@@ -1,0 +1,163 @@
+@* Condition cards under the 3D stage: ABG, chest X-ray and 12-lead ECG. Each card is tied to the
+   matching order in the case work-up: clicking an un-ordered card places the order (logged by the
+   engine, same as the Orders tab); clicking an ordered card opens its finding. The ECG card draws
+   a live lead II strip from js/waveforms.js using the engine's vitals. *@
+@using ClinSim.Models
+@using ClinSim.Services
+@inject PhysiologyEngine Sim
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<section class="space-y-3" aria-label="Condition cards" data-condition-cards>
+    <h2 class="text-sm font-bold text-slate-900 px-1">Diagnostics</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        @foreach (var card in Cards)
+        {
+            var order = Workup.Order(card.OrderId);
+            if (order == null) continue;
+            var open = openId == card.OrderId;
+            <button type="button" @onclick="() => Activate(order)" aria-expanded="@(order.IsOrdered ? (open ? "true" : "false") : null)"
+                    data-condition="@card.Kind" data-ordered="@(order.IsOrdered ? "true" : "false")"
+                    class="text-left bg-white border rounded-[22px] p-4 shadow-soft transition hover:border-studio-blue focus-visible:outline focus-visible:outline-2 focus-visible:outline-studio-blue @(open ? "border-studio-blue ring-1 ring-studio-blue" : "border-studio-border")">
+                <span class="flex items-center justify-between gap-2">
+                    <span class="flex items-center gap-2 text-sm font-bold text-slate-900">
+                        <LucideIcon Name="@card.Icon" Size="16" Class="text-studio-blue" /> @card.Title
+                    </span>
+                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-full @(order.IsOrdered ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-slate-100 text-slate-600")">
+                        @(order.IsOrdered ? "Result ready" : "Order")
+                    </span>
+                </span>
+
+                <span class="mt-3 block h-20 rounded-2xl overflow-hidden relative @(card.Kind == "ecg" ? "monitor-grid bg-white border border-slate-100" : "bg-slate-50 border border-slate-100")">
+                    @if (card.Kind == "ecg")
+                    {
+                        <canvas @ref="ecgCanvas" data-ecg-strip class="absolute inset-0 w-full h-full block" aria-hidden="true"></canvas>
+                    }
+                    else if (card.Kind == "abg" && order.IsOrdered)
+                    {
+                        <span class="absolute inset-0 grid grid-cols-2 gap-1 p-2 font-mono text-[11px] font-bold text-slate-800">
+                            @foreach (var part in Parts(order.ResultSummary))
+                            {
+                                <span class="rounded-lg bg-white border border-slate-100 px-1.5 flex items-center">@part</span>
+                            }
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="absolute inset-0 flex flex-col items-center justify-center gap-1 text-slate-400">
+                            <LucideIcon Name="@card.Icon" Size="22" />
+                            <span class="text-[11px] font-medium text-slate-500">@(order.IsOrdered ? card.NoImage : "Not ordered yet")</span>
+                        </span>
+                    }
+                </span>
+
+                <span class="mt-2 block text-xs leading-snug @(order.IsOrdered ? "text-slate-700" : "text-slate-500")">
+                    @(order.IsOrdered ? order.ResultSummary : card.Prompt)
+                </span>
+            </button>
+        }
+    </div>
+
+    @if (openId != null && Workup.Order(openId) is { IsOrdered: true } shown)
+    {
+        <div class="bg-white border border-studio-border rounded-[22px] p-4 shadow-soft space-y-1" role="region" aria-label="@($"{shown.TestName} finding")" data-finding-detail>
+            <div class="flex items-start justify-between gap-3">
+                <p class="text-xs font-bold text-studio-blue uppercase tracking-wide">@shown.Category</p>
+                <button type="button" class="text-slate-400 hover:text-slate-700" aria-label="Close finding" @onclick="() => openId = null">
+                    <LucideIcon Name="x" Size="14" />
+                </button>
+            </div>
+            <p class="text-sm font-bold text-slate-900">@shown.TestName</p>
+            <p class="text-sm font-mono text-slate-800">@shown.ResultSummary</p>
+            <p class="text-sm leading-relaxed text-slate-600">@shown.DetailedReport</p>
+        </div>
+    }
+</section>
+
+@code {
+    /// <summary>Case work-up shared with the Orders tab.</summary>
+    [Parameter, EditorRequired] public CaseWorkup Workup { get; set; } = new();
+    /// <summary>Live vitals from the physiology engine (drive the ECG strip).</summary>
+    [Parameter, EditorRequired] public PatientVitals Vitals { get; set; } = new();
+
+    private sealed record Card(string OrderId, string Kind, string Title, string Icon, string Prompt, string NoImage);
+
+    // Order ids come from CaseWorkup.RespiratoryDistress().
+    private static readonly Card[] Cards =
+    {
+        new("o1", "abg", "ABG", "flask-conical", "Order an arterial blood gas to see pH, PaCO₂, PaO₂ and HCO₃.", ""),
+        new("o2", "cxr", "Chest X-ray", "scan-line", "Order a portable chest radiograph.", "Radiograph image not installed"),
+        new("o3", "ecg", "12-lead ECG", "activity", "Live lead II shown. Order a 12-lead ECG for the full reading.", ""),
+    };
+
+    private const string EcgColor = "#059669";
+
+    private string? openId;
+    private ElementReference ecgCanvas;
+    private IJSObjectReference? module;
+    private IJSObjectReference? monitor;
+    private WaveformVitals? sent;
+    private bool disposed;
+
+    private static IEnumerable<string> Parts(string summary) =>
+        summary.Split('•', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    private void Activate(DiagnosticOrder order)
+    {
+        if (!order.IsOrdered)
+        {
+            order.IsOrdered = true;
+            Sim.RecordDiagnosticOrder(order.TestName, order.ResultSummary);
+        }
+        openId = openId == order.Id ? null : order.Id;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (disposed) return;
+        if (firstRender)
+        {
+            try
+            {
+                module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/waveforms.js");
+                monitor = await module.InvokeAsync<IJSObjectReference>("createMonitor");
+                await monitor.InvokeVoidAsync("addTrace", ecgCanvas, "ecg", EcgColor);
+            }
+            catch (JSException ex)
+            {
+                Console.WriteLine($"ECG strip unavailable: {ex.Message}");
+                return;
+            }
+            catch (JSDisconnectedException)
+            {
+                return;
+            }
+        }
+
+        var now = WaveformVitals.FromVitals(Vitals);
+        if (monitor != null && now != sent)
+        {
+            sent = now;
+            try
+            {
+                await monitor.InvokeVoidAsync("setVitals", now);
+            }
+            catch (JSDisconnectedException) { }
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        disposed = true;
+        try
+        {
+            if (monitor != null)
+            {
+                await monitor.InvokeVoidAsync("dispose");
+                await monitor.DisposeAsync();
+            }
+            if (module != null) await module.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
+    }
+}
