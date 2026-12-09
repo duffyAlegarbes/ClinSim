@@ -89,7 +89,11 @@ check('NRB device shown or reported', await deviceOk('nrb-mask'));
 await shot('bedside-nrb');
 
 // Drag the pulse oximeter from the tray onto the right index finger in the 3D view.
-const finger = await regionPoint('finger');
+// Put the tray item at the bottom of the screen first so the finger is on screen too: a scroll
+// in the middle of an HTML drag cancels it.
+await page.$eval('[data-equipment=pulse-oximeter]', (el) => el.scrollIntoView({ block: 'end' }));
+await page.waitForTimeout(400);
+const finger = await projectRegion('finger');
 const host = await page.$(CANVAS_HOST);
 const box = await host.boundingBox();
 await page.dragAndDrop('[data-equipment=pulse-oximeter]', CANVAS_HOST, { targetPosition: { x: finger.x - box.x, y: finger.y - box.y } });
