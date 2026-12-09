@@ -4,10 +4,12 @@
 @inject IJSRuntime JS
 @implements IAsyncDisposable
 
-<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4" data-vitals-monitor>
+@* Phones: one row that scrolls sideways. Tablets and up: a 2- or 4-column grid. *@
+<div class="flex gap-4 overflow-x-auto snap-x snap-mandatory -mx-4 px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 xl:grid-cols-4 sm:overflow-visible"
+     data-vitals-monitor tabindex="0" role="region" aria-label="Bedside monitor">
     @foreach (var ch in Channels)
     {
-        <div class="relative bg-white border border-studio-border rounded-[22px] shadow-soft h-36 overflow-hidden flex flex-col"
+        <div class="relative shrink-0 w-[78%] snap-start sm:w-auto bg-white border border-studio-border rounded-[22px] shadow-soft h-36 overflow-hidden flex flex-col"
              role="group" aria-label="@ch.AriaLabel">
             <div class="flex justify-between items-start gap-2 px-4 pt-3 select-none">
                 <div class="min-w-0 space-y-1">
@@ -43,18 +45,18 @@
 
     private WaveformVitals Current => WaveformVitals.FromVitals(Vitals);
 
-    // Status wording and thresholds are the ones the Simulation page already used.
+    // Status wording and thresholds are shared with the organ status list (VitalStatus).
     private IEnumerable<Channel> Channels
     {
         get
         {
             var v = Current;
             yield return new Channel("ecg", "ECG II", "#059669", v.Hr.ToString(), "HR /min",
-                v.Hr > 100 ? "Sinus Tachy" : "Normal Sinus", $"ECG lead II, heart rate {v.Hr} per minute");
+                VitalStatus.Rhythm(v.Hr), $"ECG lead II, heart rate {v.Hr} per minute");
             yield return new Channel("resp", "Resp", "#D97706", v.Rr.ToString(), "RR /min",
-                v.Rr > 20 ? "Tachypneic" : "Eupneic", $"Respiration, rate {v.Rr} per minute");
+                VitalStatus.Breathing(v.Rr), $"Respiration, rate {v.Rr} per minute");
             yield return new Channel("pleth", "SpO₂ Pleth", "#0284C7", v.Spo2.ToString(), "SpO₂ %",
-                v.Spo2 < 92 ? "Hypoxemic" : "Acceptable", $"Pulse oximetry, saturation {v.Spo2} percent");
+                VitalStatus.Oxygenation(v.Spo2), $"Pulse oximetry, saturation {v.Spo2} percent");
             yield return new Channel("art", "ART", "#E11D48", $"{v.Sbp}/{v.Dbp}", $"MAP {v.Map} mmHg",
                 "Arterial line", $"Arterial pressure {v.Sbp} over {v.Dbp}, mean {v.Map} millimetres of mercury");
         }
