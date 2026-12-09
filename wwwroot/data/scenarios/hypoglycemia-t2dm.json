@@ -5,8 +5,13 @@
   "primaryOrganSystem": "neurological",
   "difficulty": "Beginner",
   "estimatedDurationMinutes": 8,
-  "source": "Philippine Society of Endocrinology, Diabetes and Metabolism (PSEDM) Clinical Practice Guidelines 2020",
-  "reviewStatus": "reviewed",
+  "reviewStatus": "draft",
+  "reviewedBy": null,
+  "reviewedOn": null,
+  "sources": [
+    "Philippine Society of Endocrinology, Diabetes and Metabolism (PSEDM) Clinical Practice Guidelines 2020"
+  ],
+  "reviewNotes": "TODO(faculty): The patient takes glibenclamide (a long-acting sulfonylurea), so hypoglycaemia can recur after D50W; confirm whether the case should teach extended monitoring or a dextrose infusion. Confirm D50W IV push versus oral glucose for a patient who is confused but may be able to swallow (GCS 13).",
   "curriculumTags": [
     "CMO 15 s. 2017: Endocrine & Metabolic Nursing Alterations",
     "PNLE Area: Pharmacological & Parenteral Therapies"

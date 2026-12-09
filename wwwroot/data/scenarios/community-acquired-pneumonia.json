@@ -5,8 +5,13 @@
   "primaryOrganSystem": "respiratory",
   "difficulty": "Beginner",
   "estimatedDurationMinutes": 10,
-  "source": "Philippine Clinical Practice Guidelines for Community-Acquired Pneumonia in Adults 2021",
-  "reviewStatus": "reviewed",
+  "reviewStatus": "draft",
+  "reviewedBy": null,
+  "reviewedOn": null,
+  "sources": [
+    "Philippine Clinical Practice Guidelines for Community-Acquired Pneumonia in Adults 2021"
+  ],
+  "reviewNotes": "TODO(faculty): Confirm the empiric antibiotic choice and the 4-hour timing against the 2021 Philippine CAP guideline, and confirm the CURB-65/CRB-65 teaching for this patient.",
   "curriculumTags": [
     "CMO 15 s. 2017: Care of Clients with Oxygenation and Infectious Problems",
     "PNLE Area: Physiological Integrity"

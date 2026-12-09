@@ -5,8 +5,13 @@
   "primaryOrganSystem": "gastrointestinal",
   "difficulty": "Beginner",
   "estimatedDurationMinutes": 10,
-  "source": "WHO / DOH Guidelines for the Management of Acute Diarrhea in Children and Adults",
-  "reviewStatus": "reviewed",
+  "reviewStatus": "draft",
+  "reviewedBy": null,
+  "reviewedOn": null,
+  "sources": [
+    "WHO / DOH Guidelines for the Management of Acute Diarrhea in Children and Adults"
+  ],
+  "reviewNotes": "TODO(faculty): The objective includes zinc supplementation, which WHO/DOH recommend for children under 5 with diarrhoea; this patient is 19. Confirm whether zinc belongs in an adult case. Confirm the dehydration category (some vs severe) for HR 105, BP 100/65 and the IV fluid choice.",
   "curriculumTags": [
     "CMO 15 s. 2017: Fluid and Electrolyte Management",
     "PNLE Area: Physiological Integrity"
