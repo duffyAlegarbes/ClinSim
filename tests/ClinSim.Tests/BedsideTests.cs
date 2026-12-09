@@ -284,6 +284,7 @@ public class BedsidePanelTests : BunitContext
     {
         _engine.InitializeScenario(BedsideData.Copd());
         _engine.Pause();
+        JSInterop.Mode = JSRuntimeMode.Loose; // the 3D viewport's module calls
         Services.AddSingleton(_engine);
         Services.AddSingleton(new BedsideDataService(new HttpClient(new FileHandler()) { BaseAddress = new Uri("http://localhost/") }));
     }
@@ -329,11 +330,11 @@ public class BedsidePanelTests : BunitContext
     }
 
     [Fact]
-    public void Low_saturation_shows_cyanosis_on_the_figure()
+    public void Low_saturation_shows_cyanosis_on_the_patient()
     {
         var cut = RenderPanel();
 
-        Assert.NotEqual("0", cut.Find("[data-patient-figure]").GetAttribute("data-cyanosis"));
+        Assert.NotEqual("0", cut.Find("[data-bedside-viewport]").GetAttribute("data-cyanosis"));
         Assert.NotNull(cut.Find("[data-sign=accessory-muscles]"));
         Assert.NotNull(cut.Find("[data-cyanosis-note]"));
     }

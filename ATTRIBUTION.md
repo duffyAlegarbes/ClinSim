@@ -91,6 +91,21 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
 - Required attribution:
   - This work is based on "Human Heart 3D Model | Anatomy | Medical Project" (https://sketchfab.com/3d-models/human-heart-3d-model-anatomy-medical-project-5da08bb137014f0392c69f9997f777cd) by Mesh-Magnet (https://sketchfab.com/Mesh-Magnet) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 
+### Bedside patient (built with MakeHuman / MPFB)
+
+- Author: MakeHuman team (base mesh, rig, middle-aged skins, eyes, eyebrow001, eyelashes01, ponytail01, teeth, tongue); OnlyTheGhosts (middle-aged Eurasian female skin); CutOff3D (Indian female skin); Margaret Toigo (shift dress); Mika Suominen (ARKit faceunits)
+- Source: [MakeHuman Community asset packs (system assets, Skins 01, Hair 01, Dress 01, Faceunits 01) via MPFB 2 for Blender](https://static.makehumancommunity.org/assets/assetpacks.html)
+- License: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+- Retrieved: 2026-12-09
+- Changes: Character assembled headless by tools/blender/build-patient.py (female, about 58, mostly Asian macro mix), posed in High-Fowler's, 11 face morph targets, cyanosis mask as a vertex colour from the lips and fingernails groups, gown given a plain pale-blue material. Optimised by tools/optimize-bedside.mjs (meshopt, WebP).
+- Files: `wwwroot/models/bedside/patient.glb`, `wwwroot/models/bedside/skins/light.webp`, `wwwroot/models/bedside/skins/light-medium.webp`, `wwwroot/models/bedside/skins/medium.webp`, `wwwroot/models/bedside/skins/medium-dark.webp`, `wwwroot/models/bedside/skins/dark.webp`
+- Notes: CC0: no attribution required; credited anyway. Skin textures for the five tones share the MakeHuman UV layout and are swapped at runtime.
+- Required attribution:
+  - MakeHuman system assets - CC0
+  - Skins 01: "Middle aged Eurasian female" by OnlyTheGhosts, "Indian female skin" by CutOff3D - CC0
+  - Dress 01: "Shift dress" by Margaret Toigo - CC0 (recoloured as a hospital gown)
+  - Faceunits 01 (ARKit-style face targets) by Mika Suominen - CC0
+
 ## Lighting (HDRI)
 
 ### Studio Small 09 (1K HDR)
@@ -153,12 +168,12 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
 
 ## Artwork
 
-### Bedside illustrations: patient, gloved hands and equipment
+### Bedside illustrations: gloved hands, equipment and auscultation map
 
 - Author: ClinSim project
-- Source: ClinSim original (inline SVG in Components/PatientFigure.razor, HandsHud.razor, EquipmentArt.razor, AuscultationMap.razor)
+- Source: ClinSim original (inline SVG in HandsHud.razor, EquipmentArt.razor, AuscultationMap.razor)
 - License: [MIT](https://opensource.org/license/mit)
-- Notes: Unbranded equipment drawings and a state-driven patient figure with five skin tones. No auscultation recordings are shipped yet; add only sounds with a confirmed license.
+- Notes: Unbranded equipment drawings, used in the tray until a 3D render of the item is installed. The patient is now the 3D MakeHuman model (makehuman-bedside-patient). No auscultation recordings are shipped yet; add only sounds with a confirmed license.
 
 ## Reference content
 

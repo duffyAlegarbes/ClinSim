@@ -1,9 +1,11 @@
 #!/usr/bin/env node
-// Phase 14 acceptance in headless Edge/Chrome (playwright-core). Start the app first, then:
+// Phase 14/14b acceptance in headless Edge/Chrome (playwright-core). Start the app first, then:
 //   node tools/smoke-bedside.mjs [baseUrl] [screenshotDir]
-// Checks: the stethoscope changes the left hand; auscultation shows a finding; applying the NRB
-// shows the mask, starts the SpO2 response and eases the patient's signs; drag-and-drop works;
-// every action appears in the event log; no console errors.
+// Checks: the 3D patient loads; the engine's signs reach the viewer (cyanosis, accessory muscles,
+// distressed face); the stethoscope changes the left hand; auscultation shows a finding; clicking
+// the face in the 3D view applies the NRB (picking by bone); dropping the pulse oximeter on the
+// finger in the 3D view applies it; the SpO2 response eases the signs; skin tones swap; every
+// action reaches the event log; devices without a model say "Model not installed"; no console errors.
 
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
@@ -22,54 +24,96 @@ page.on('response', (r) => r.status() >= 400 && errors.push(`HTTP ${r.status()}:
 
 const results = [];
 const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail });
-const shot = async (name) => {
+const VIEW = '[data-bedside-viewport]';
+const CANVAS_HOST = `${VIEW} [role=img]`;
+const shot = async (name, selector = VIEW) => {
   if (!shots) return;
   fs.mkdirSync(shots, { recursive: true });
-  await (await page.$('[data-bedside]')).screenshot({ path: path.join(shots, `${name}.png`) });
+  await (await page.$(selector)).screenshot({ path: path.join(shots, `${name}.png`) });
 };
 const logText = () => page.evaluate(() => document.body.innerText);
 const spo2 = async () => Number(await page.textContent('[data-vital=pleth]'));
+const state = () => page.evaluate((sel) => document.querySelector(sel).bedsideViewer?.getState(), CANVAS_HOST);
+const regionPoint = async (region) => {
+  await page.locator(CANVAS_HOST).scrollIntoViewIfNeeded();
+  await page.waitForTimeout(400);
+  return projectRegion(region);
+};
+const projectRegion = (region) => page.evaluate(([sel, r]) => document.querySelector(sel).bedsideViewer?.projectRegion(r), [CANVAS_HOST, region]);
+const deviceOk = async (id) => {
+  const el = await page.$(`[data-device=${id}]`);
+  if (!el) return false;
+  const s = await el.getAttribute('data-model-state');
+  return s === 'ready' || (s === 'missing' && (await el.textContent()).includes('Model not installed'));
+};
 
 await page.goto(`${base}/simulation`, { waitUntil: 'networkidle' });
 await page.waitForSelector('[data-bedside] [data-equipment=stethoscope]', { timeout: 60000 });
-await page.waitForTimeout(1000);
+await page.locator(VIEW).scrollIntoViewIfNeeded();
+await page.waitForSelector(`${VIEW}[data-viewer-state=ready]`, { timeout: 90000 }).catch(() => {});
+check('3D patient loaded', (await page.getAttribute(VIEW, 'data-viewer-state')) === 'ready', await page.getAttribute(VIEW, 'data-viewer-state'));
+await page.waitForTimeout(2500); // morphs ease in
 await shot('bedside-baseline');
 
-check('baseline: cyanosis drawn', Number(await page.getAttribute('[data-patient-figure]', 'data-cyanosis')) > 0);
-check('baseline: accessory muscles drawn', await page.$('[data-sign=accessory-muscles]'));
+let s = await state();
+check('baseline: cyanosis reaches the shader', s?.cyanosis > 0, `mix ${s?.cyanosis}`);
+check('baseline: accessory muscles listed', await page.$('[data-sign=accessory-muscles]'));
+check('baseline: distressed face (inner brows up)', s?.morph?.browInnerUp > 0.3, `browInnerUp ${s?.morph?.browInnerUp}`);
+const breaths = [];
+for (let i = 0; i < 12; i++) {
+  breaths.push((await state()).breath);
+  await page.waitForTimeout(250);
+}
+check('breathing moves the chest', Math.max(...breaths) - Math.min(...breaths) > 0.001, breaths.map((b) => b.toFixed(4)).join(' '));
 
 await page.click('[data-equipment=stethoscope]');
+await page.waitForTimeout(400);
 check('stethoscope changes the left hand', (await page.getAttribute('[data-hand=left]', 'data-holding')) === 'stethoscope');
 check('event log: picked up stethoscope', (await logText()).includes('Picked up stethoscope'));
+check('holding the stethoscope highlights the chest', (await state()).activeRegions.includes('chest'));
 
 await page.click('[data-point=ant-lower-r]');
 check('auscultation shows a finding', (await page.textContent('[data-finding]'))?.includes('Diminished breath sounds'));
 check('event log: auscultation', (await logText()).includes('Auscultation, Right lower zone'));
 
+// NRB: pick it up, then click the face in the 3D view.
 const before = await spo2();
 await page.click('[data-equipment=nrb-mask]');
-await page.click('[data-region=face]');
-check('NRB mask drawn on the patient', await page.$('[data-device=nrb-mask]'));
-check('event log: NRB applied', (await logText()).includes('Applied intervention: Non-Rebreather'));
+await page.waitForTimeout(300);
+const face = await regionPoint('face');
+const picked = await page.evaluate(([sel, p]) => document.querySelector(sel).bedsideViewer?.regionAt(p.x, p.y), [CANVAS_HOST, face]);
+await page.mouse.click(face.x, face.y);
+await page.waitForTimeout(500);
+check('clicking the face in 3D applies the NRB', (await logText()).includes('Applied intervention: Non-Rebreather'), `point ${Math.round(face.x)},${Math.round(face.y)} picks ${picked}`);
+check('NRB device shown or reported', await deviceOk('nrb-mask'));
 await shot('bedside-nrb');
 
-// Drag the pulse oximeter from the tray onto the finger.
-await page.dragAndDrop('[data-equipment=pulse-oximeter]', '[data-region=finger]');
-check('drag and drop applies the pulse oximeter', await page.$('[data-device=pulse-oximeter]'));
-check('event log: pulse oximeter reading', (await logText()).includes('Applied pulse oximeter'));
+// Drag the pulse oximeter from the tray onto the right index finger in the 3D view.
+const finger = await regionPoint('finger');
+const host = await page.$(CANVAS_HOST);
+const box = await host.boundingBox();
+await page.dragAndDrop('[data-equipment=pulse-oximeter]', CANVAS_HOST, { targetPosition: { x: finger.x - box.x, y: finger.y - box.y } });
+await page.waitForTimeout(500);
+check('dropping on the finger in 3D applies the pulse oximeter', (await logText()).includes('Applied pulse oximeter'));
+check('pulse oximeter device shown or reported', await deviceOk('pulse-oximeter'));
 
 await page.waitForTimeout(12000);
 const after = await spo2();
 check('SpO2 rises after the NRB', after > before, `${before}% -> ${after}%`);
 check('patient eases: accessory muscles gone', !(await page.$('[data-sign=accessory-muscles]')));
+s = await state();
+check('patient eases: less cyanosis in the shader', s.cyanosis === 0 || s.cyanosis < 0.1, `mix ${s.cyanosis}`);
 await shot('bedside-recovered');
 
-await page.click('[data-remove=nrb-mask]');
+if (await page.$('[data-remove=nrb-mask]')) await page.click('[data-remove=nrb-mask]');
 check('event log: NRB discontinued', (await logText()).includes('Discontinued intervention: Non-Rebreather'));
 
-await page.selectOption('[data-skin-tone]', 'dark');
-await page.waitForTimeout(200);
-if (shots) await (await page.$('[data-patient-figure]')).screenshot({ path: path.join(shots, 'bedside-dark.png') });
+for (const tone of ['light', 'light-medium', 'medium', 'medium-dark', 'dark']) {
+  await page.selectOption('[data-skin-tone]', tone);
+  await page.waitForTimeout(600);
+  if (tone === 'dark') check('skin tone swaps the texture', (await state()).tone === 'dark');
+  await shot(`bedside-tone-${tone}`, CANVAS_HOST);
+}
 
 check('no console errors', errors.length === 0, errors.join(' | '));
 await browser.close();
