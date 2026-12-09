@@ -87,13 +87,13 @@ public class ClinicalReviewTests : BunitContext
     }
 
     [Fact]
-    public void Case_library_shows_faculty_verified_only_for_signed_off_cases()
+    public async Task Case_library_shows_faculty_verified_only_for_signed_off_cases()
     {
         var cut = Render<ClinSim.Pages.Scenarios>();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-case-card]")), TimeSpan.FromSeconds(5));
 
         var provider = Services.GetRequiredService<ScenarioProvider>();
-        var expected = provider.GetScenariosAsync().Result.Count(s => s.IsFacultyVerified());
+        var expected = (await provider.GetScenariosAsync()).Count(s => s.IsFacultyVerified());
         Assert.Equal(expected, cut.FindAll("[data-case-card] [data-review=verified]").Count);
         Assert.Equal(cut.FindAll("[data-case-card]").Count, cut.FindAll("[data-case-card] [data-review]").Count);
     }

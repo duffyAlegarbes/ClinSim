@@ -1,7 +1,11 @@
 #!/usr/bin/env node
 // Lighthouse accessibility audit for every route (Phase 16 acceptance: score >= 90 on each page).
 // Start the app (dotnet watch, or a published build behind a static server), then:
-//   node tools/lighthouse-a11y.mjs [baseUrl] [--categories=accessibility,best-practices] [--min=90]
+//   node tools/lighthouse-a11y.mjs [baseUrl] [--categories=accessibility,performance] [--min=90] [--mobile] [--routes=a,b]
+// --mobile uses Lighthouse's phone emulation (simulated slow 4G, 4x CPU slowdown) instead of desktop.
+// Performance runs also print FCP, LCP, TBT, CLS and time to interactive.
+// Static hosts that answer deep links with 404 (GitHub Pages) make Lighthouse refuse the page; audit a
+// server that returns index.html with 200 instead.
 // Uses Microsoft Edge through Playwright (BROWSER_CHANNEL=chrome for Chrome). Exits 1 if any page scores below --min.
 // Prints each failing audit with the first offending element so it can be fixed.
 
@@ -14,9 +18,14 @@ const opt = (name, def) => args.find(a => a.startsWith(`--${name}=`))?.split('='
 const categories = opt('categories', 'accessibility').split(',');
 const min = Number(opt('min', '90'));
 const all = args.includes('--all'); // list every offending element, not just the first
+const mobile = args.includes('--mobile');
 
-export const ROUTES = ['', 'scenarios', 'briefing/respiratory-distress', 'simulation', 'anatomy', 'pnle',
+const ALL_ROUTES = ['', 'scenarios', 'briefing/respiratory-distress', 'simulation', 'anatomy', 'pnle',
   'review', 'challenges', 'progress', 'results', 'credits'];
+const ROUTES = opt('routes', null)?.split(',').map(r => r === '/' ? '' : r) ?? ALL_ROUTES;
+const settings = mobile
+  ? { maxWaitForLoad: 90000 } // Lighthouse defaults: mobile, simulated throttling
+  : { formFactor: 'desktop', screenEmulation: { disabled: true }, throttlingMethod: 'provided', maxWaitForLoad: 60000 };
 
 const PORT = Number(opt('port', '9333'));
 const browser = await chromium.launch({
@@ -30,11 +39,16 @@ try {
   for (const route of ROUTES) {
     const url = base + route;
     const { lhr } = await lighthouse(url, { port: PORT, onlyCategories: categories, output: 'json', logLevel: 'error' },
-      { extends: 'lighthouse:default', settings: { formFactor: 'desktop', screenEmulation: { disabled: true }, throttlingMethod: 'provided', maxWaitForLoad: 60000 } });
+      { extends: 'lighthouse:default', settings });
     const scores = categories.map(c => `${c} ${Math.round((lhr.categories[c]?.score ?? 0) * 100)}`);
     const low = categories.some(c => (lhr.categories[c]?.score ?? 0) * 100 < min);
     failed ||= low;
     console.log(`${low ? 'x' : '+'} /${route}  ${scores.join('  ')}`);
+    if (categories.includes('performance')) {
+      const m = id => lhr.audits[id]?.numericValue;
+      const sec = v => v == null ? '-' : `${(v / 1000).toFixed(1)} s`;
+      console.log(`    FCP ${sec(m('first-contentful-paint'))}  LCP ${sec(m('largest-contentful-paint'))}  TTI ${sec(m('interactive'))}  TBT ${Math.round(m('total-blocking-time') ?? 0)} ms  CLS ${(m('cumulative-layout-shift') ?? 0).toFixed(3)}`);
+    }
     for (const c of categories) {
       for (const ref of lhr.categories[c]?.auditRefs ?? []) {
         const a = lhr.audits[ref.id];
