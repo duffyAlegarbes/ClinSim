@@ -5,8 +5,13 @@
   "primaryOrganSystem": "respiratory",
   "difficulty": "Intermediate",
   "estimatedDurationMinutes": 12,
-  "source": "National Tuberculosis Control Program (NTP) Manual of Procedures 6th Ed., DOH Philippines",
   "reviewStatus": "draft",
+  "reviewedBy": null,
+  "reviewedOn": null,
+  "sources": [
+    "National Tuberculosis Control Program (NTP) Manual of Procedures 6th Ed., DOH Philippines"
+  ],
+  "reviewNotes": "TODO(faculty): Confirm airborne precautions and specimen collection steps against the NTP Manual of Procedures 6th edition.",
   "curriculumTags": [
     "CMO 15 s. 2017: Community Health Nursing & Airborne Infection Control",
     "PNLE Area: Safe & Quality Nursing Care"

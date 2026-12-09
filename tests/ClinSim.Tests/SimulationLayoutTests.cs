@@ -72,7 +72,10 @@ public class SimulationLayoutTests : BunitContext
     [Fact]
     public void Patient_summary_shows_identity_and_live_flags()
     {
-        var cut = Render<PatientSummaryCard>(p => p.Add(c => c.Patient, Maria()).Add(c => c.Vitals, Copd()).Add(c => c.ReviewStatus, "reviewed"));
+        var cut = Render<PatientSummaryCard>(p => p.Add(c => c.Patient, Maria()).Add(c => c.Vitals, Copd()).Add(c => c.Review, new Scenario
+        {
+            ReviewStatus = "reviewed", ReviewedBy = "A. Reyes, RN, MAN", ReviewedOn = "2026-11-30", Sources = { "GOLD 2025" },
+        }));
 
         Assert.Equal("Maria Santos", cut.Find("[data-patient-name]").TextContent);
         Assert.Contains("ED Bed 03", cut.Markup);
@@ -80,16 +83,18 @@ public class SimulationLayoutTests : BunitContext
         var flags = cut.FindAll("[data-flag]").Select(f => f.GetAttribute("data-flag")).ToArray();
         Assert.Equal(new[] { "Hypoxemic", "Tachypneic", "Tachycardic" }, flags);
         Assert.Contains("On arrival: Intercostal retractions", cut.Markup);
-        Assert.DoesNotContain("Draft content", cut.Markup); // no badge without information
+        Assert.DoesNotContain("Draft content", cut.Markup);
+        Assert.Contains("Faculty Verified", cut.Markup); // named reviewer, date and source
     }
 
     [Fact]
     public void Patient_summary_flags_clear_when_vitals_settle_and_draft_is_labelled()
     {
-        var cut = Render<PatientSummaryCard>(p => p.Add(c => c.Patient, Maria()).Add(c => c.Vitals, Settled()).Add(c => c.ReviewStatus, "draft"));
+        var cut = Render<PatientSummaryCard>(p => p.Add(c => c.Patient, Maria()).Add(c => c.Vitals, Settled()).Add(c => c.Review, new Scenario { ReviewStatus = "reviewed" }));
 
         Assert.Equal("none", Assert.Single(cut.FindAll("[data-flag]")).GetAttribute("data-flag"));
-        Assert.Contains("Draft content", cut.Markup);
+        Assert.Contains("Draft content", cut.Markup); // "reviewed" without a reviewer and date is still draft
+        Assert.DoesNotContain("Faculty Verified", cut.Markup);
     }
 
     [Fact]

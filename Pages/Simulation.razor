@@ -98,7 +98,7 @@
             <div class="space-y-5">
                 @if (scenario != null)
                 {
-                    <PatientSummaryCard Patient="scenario.Patient" Vitals="Sim.CurrentVitals" ReviewStatus="@scenario.ReviewStatus" />
+                    <PatientSummaryCard Patient="scenario.Patient" Vitals="Sim.CurrentVitals" Review="scenario" />
                 }
                 <PatientContextPanel Workup="workup" PatientName="@FirstName" />
             </div>

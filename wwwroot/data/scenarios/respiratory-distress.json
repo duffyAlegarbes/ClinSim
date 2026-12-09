@@ -5,8 +5,14 @@
   "primaryOrganSystem": "respiratory",
   "difficulty": "Intermediate",
   "estimatedDurationMinutes": 10,
-  "source": "Philippine Practice Guidelines for COPD Exacerbation 2021; AHA ACLS 2020",
-  "reviewStatus": "reviewed",
+  "reviewStatus": "draft",
+  "reviewedBy": null,
+  "reviewedOn": null,
+  "sources": [
+    "Philippine Practice Guidelines for COPD Exacerbation 2021",
+    "AHA ACLS 2020"
+  ],
+  "reviewNotes": "TODO(faculty): The objective gives a non-rebreather at 10-15 L/min to target SpO2 94-98%, and the bedside NRB response reaches 97%. For COPD with risk of CO2 retention (PaCO2 52 in this case's ABG), GOLD and BTS guidance target SpO2 88-92% with controlled oxygen (Venturi mask or nasal cannula). Confirm the intended teaching point before marking reviewed. Also confirm that 'Philippine Practice Guidelines for COPD Exacerbation 2021' is the correct citation.",
   "curriculumTags": [
     "CMO 15 s. 2017: Care of Clients with Oxygenation Problems",
     "PNLE Area: Physiological Integrity"

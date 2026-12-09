@@ -5,8 +5,13 @@
   "primaryOrganSystem": "cardiovascular",
   "difficulty": "Intermediate",
   "estimatedDurationMinutes": 10,
-  "source": "Philippine Heart Association Clinical Practice Guidelines on Hypertension 2021",
-  "reviewStatus": "reviewed",
+  "reviewStatus": "draft",
+  "reviewedBy": null,
+  "reviewedOn": null,
+  "sources": [
+    "Philippine Heart Association Clinical Practice Guidelines on Hypertension 2021"
+  ],
+  "reviewNotes": "TODO(faculty): The file id says hypertensive urgency and the title says impending target organ damage, but the objectives use the hypertensive emergency rule (lower MAP by no more than 20-25% in the first hour) with an IV nicardipine infusion. Urgency (no acute organ damage) is usually managed with oral agents and gradual reduction over 24-48 hours; visual blurring and a prior TIA may point to an emergency. Confirm the intended diagnosis and align the title and objectives.",
   "curriculumTags": [
     "CMO 15 s. 2017: Medical-Surgical Nursing — Cardiovascular Alterations",
     "PNLE Area: Physiological Adaptation"

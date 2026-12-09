@@ -5,8 +5,13 @@
   "primaryOrganSystem": "renal",
   "difficulty": "Intermediate",
   "estimatedDurationMinutes": 10,
-  "source": "DOH Clinical Practice Guidelines for the Diagnosis and Management of Leptospirosis 2020",
-  "reviewStatus": "reviewed",
+  "reviewStatus": "draft",
+  "reviewedBy": null,
+  "reviewedOn": null,
+  "sources": [
+    "DOH Clinical Practice Guidelines for the Diagnosis and Management of Leptospirosis 2020"
+  ],
+  "reviewNotes": "TODO(faculty): Confirm the antibiotic doses (penicillin G 1.5 million units IV q6h; ceftriaxone 1 g IV once daily) against the DOH 2020 leptospirosis CPG.",
   "curriculumTags": [
     "CMO 15 s. 2017: Care of Clients with Infectious Diseases & Disaster Nursing",
     "PNLE Area: Physiological Integrity & Community Epidemiology"
