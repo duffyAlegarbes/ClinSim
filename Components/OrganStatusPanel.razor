@@ -4,7 +4,7 @@
 @using ClinSim.Models
 @using ClinSim.Services
 
-<section class="bg-white border border-studio-border rounded-[28px] p-5 shadow-soft space-y-3" aria-label="Organ status" data-organ-status>
+<section class="bg-white border border-studio-border rounded-card p-5 shadow-soft space-y-3" aria-label="Organ status" data-organ-status>
     <div class="flex items-center justify-between gap-3">
         <h2 class="text-sm font-bold text-slate-900">Organ status</h2>
         @if (!string.IsNullOrEmpty(Organ))
@@ -17,13 +17,13 @@
         @foreach (var row in Rows)
         {
             <li class="py-2.5 flex items-center gap-3" data-status-row="@row.Id">
-                <span class="w-8 h-8 shrink-0 rounded-xl flex items-center justify-center @(row.Alert ? "bg-rose-50 text-rose-600" : "bg-slate-50 text-slate-500")">
+                <span class="w-8 h-8 shrink-0 rounded-xl flex items-center justify-center @(row.Alert ? "bg-rose-50 text-rose-700" : "bg-slate-50 text-slate-500")">
                     <LucideIcon Name="@row.Icon" Size="16" />
                 </span>
                 <div class="min-w-0 flex-1">
                     <div class="flex items-baseline justify-between gap-2">
                         <span class="text-sm font-semibold text-slate-800">@row.Label</span>
-                        <span class="font-mono tabular-nums text-sm font-bold @(row.Alert ? "text-rose-600" : "text-slate-900")">
+                        <span class="font-mono tabular-nums text-sm font-bold @(row.Alert ? "text-rose-700" : "text-slate-900")">
                             <span data-status-value>@row.Value</span> <span class="text-xs font-medium text-slate-500">@row.Unit</span>
                         </span>
                     </div>
