@@ -27,6 +27,22 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # The committed wwwroot/css/tailwind.css is rebuilt so the site never ships a stale stylesheet.
+      - name: Build Tailwind CSS
+        run: |
+          npx --yes tailwindcss@3.4.19 -c tailwind.config.js -i Styles/tailwind.css -o wwwroot/css/tailwind.css --minify
+          if ! git diff --quiet -- wwwroot/css/tailwind.css; then
+            echo "::warning::wwwroot/css/tailwind.css was out of date; rebuild it locally and commit it."
+          fi
+
+      # Unit tests include scenario/glossary JSON validation and the clinical review rules.
+      - name: Test
+        run: dotnet test tests/ClinSim.Tests/ClinSim.Tests.csproj -c Release
+
       - name: Publish
         run: dotnet publish ClinSim.csproj -c Release -o publish
 
