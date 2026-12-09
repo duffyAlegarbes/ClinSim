@@ -166,6 +166,203 @@
       "notes": "CC0: no attribution required; credited anyway. Skin textures for the five tones share the MakeHuman UV layout and are swapped at runtime."
     },
     {
+      "id": "sketchfab-bedside-nrb-mask",
+      "category": "3D model",
+      "title": "RESERVER MASK (bedside nrb-mask)",
+      "files": [
+        "models/bedside/nrb-mask.glb",
+        "images/bedside/nrb-mask.webp"
+      ],
+      "source": "Sketchfab",
+      "url": "https://sketchfab.com/3d-models/5e5abaf999f04b47bbb493f1e2e383f1",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "author": "星医療酸器 / Hoshi Iryo-Sanki (7634hosi)",
+      "attribution": [
+        "\"RESERVER MASK\" by 星医療酸器 / Hoshi Iryo-Sanki (7634hosi) on Sketchfab - CC BY 4.0"
+      ],
+      "retrievedOn": "2026-12-09",
+      "modified": "Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.",
+      "notes": "Brand check: no logos or brand text (confirm on the model page)."
+    },
+    {
+      "id": "sketchfab-bedside-nasal-cannula",
+      "category": "3D model",
+      "title": "Nasal Cannula (bedside nasal-cannula)",
+      "files": [
+        "models/bedside/nasal-cannula.glb",
+        "images/bedside/nasal-cannula.webp"
+      ],
+      "source": "Sketchfab",
+      "url": "https://sketchfab.com/3d-models/aff737bc2ee54a10b5352f5de30a1c68",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "author": "星医療酸器 / Hoshi Iryo-Sanki (7634hosi)",
+      "attribution": [
+        "\"Nasal Cannula\" by 星医療酸器 / Hoshi Iryo-Sanki (7634hosi) on Sketchfab - CC BY 4.0"
+      ],
+      "retrievedOn": "2026-12-09",
+      "modified": "Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.",
+      "notes": "Brand check: no logos or brand text (confirm on the model page)."
+    },
+    {
+      "id": "sketchfab-bedside-pulse-oximeter",
+      "category": "3D model",
+      "title": "Pulse Oximeter | Free Model (bedside pulse-oximeter)",
+      "files": [
+        "models/bedside/pulse-oximeter.glb",
+        "images/bedside/pulse-oximeter.webp"
+      ],
+      "source": "Sketchfab",
+      "url": "https://sketchfab.com/3d-models/e3ad5ac95aed4546bb869fcd984a7a99",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "author": "Nofil.Khan",
+      "attribution": [
+        "\"Pulse Oximeter | Free Model\" by Nofil.Khan on Sketchfab - CC BY 4.0"
+      ],
+      "retrievedOn": "2026-12-09",
+      "modified": "Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.",
+      "notes": "Brand check: no logos or brand text (confirm on the model page)."
+    },
+    {
+      "id": "sketchfab-bedside-bp-cuff",
+      "category": "3D model",
+      "title": "Sphygmomanometer Low Poly (bedside bp-cuff)",
+      "files": [
+        "models/bedside/bp-cuff.glb",
+        "images/bedside/bp-cuff.webp"
+      ],
+      "source": "Sketchfab",
+      "url": "https://sketchfab.com/3d-models/58f303b71fd047b0960785141485f8f0",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "author": "TheGiwi",
+      "attribution": [
+        "\"Sphygmomanometer Low Poly\" by TheGiwi on Sketchfab - CC BY 4.0"
+      ],
+      "retrievedOn": "2026-12-09",
+      "modified": "Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.",
+      "notes": "Brand check: no logos or brand text (confirm on the model page)."
+    },
+    {
+      "id": "sketchfab-bedside-thermometer",
+      "category": "3D model",
+      "title": "Digital thermometer (bedside thermometer)",
+      "files": [
+        "models/bedside/thermometer.glb",
+        "images/bedside/thermometer.webp"
+      ],
+      "source": "Sketchfab",
+      "url": "https://sketchfab.com/3d-models/5b8642731d324582ab75251f01cddf10",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "author": "星医療酸器 / Hoshi Iryo-Sanki (7634hosi)",
+      "attribution": [
+        "\"Digital thermometer\" by 星医療酸器 / Hoshi Iryo-Sanki (7634hosi) on Sketchfab - CC BY 4.0"
+      ],
+      "retrievedOn": "2026-12-09",
+      "modified": "Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.",
+      "notes": "Brand check: no logos or brand text (confirm on the model page)."
+    },
+    {
+      "id": "sketchfab-bedside-stethoscope",
+      "category": "3D model",
+      "title": "Stethoscope low poly (bedside stethoscope)",
+      "files": [
+        "models/bedside/stethoscope.glb",
+        "images/bedside/stethoscope.webp"
+      ],
+      "source": "Sketchfab",
+      "url": "https://sketchfab.com/3d-models/1971543980c8432686c80fd41b5e7f12",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "author": "zack424",
+      "attribution": [
+        "\"Stethoscope low poly\" by zack424 on Sketchfab - CC BY 4.0"
+      ],
+      "retrievedOn": "2026-12-09",
+      "modified": "Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.",
+      "notes": "Brand check: no logos or brand text (confirm on the model page)."
+    },
+    {
+      "id": "sketchfab-bedside-iv-stand",
+      "category": "3D model",
+      "title": "IV Stand and Bag (bedside iv-stand)",
+      "files": [
+        "models/bedside/iv-stand.glb"
+      ],
+      "source": "Sketchfab",
+      "url": "https://sketchfab.com/3d-models/a93a8e70ecd2459c99e7812c6e09b88c",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "author": "Somar52",
+      "attribution": [
+        "\"IV Stand and Bag\" by Somar52 on Sketchfab - CC BY 4.0"
+      ],
+      "retrievedOn": "2026-12-09",
+      "modified": "Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.",
+      "notes": "Brand check: no logos or brand text (confirm on the model page)."
+    },
+    {
+      "id": "sketchfab-bedside-iv-cannula",
+      "category": "3D model",
+      "title": "IV Supplies (bedside iv-cannula)",
+      "files": [
+        "models/bedside/iv-cannula.glb",
+        "images/bedside/iv-set.webp"
+      ],
+      "source": "Sketchfab",
+      "url": "https://sketchfab.com/3d-models/577ee63d736a44cca98497ed60f8a3c1",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "author": "Ethan Cragun (EDIIIC)",
+      "attribution": [
+        "\"IV Supplies\" by Ethan Cragun (EDIIIC) on Sketchfab - CC BY 4.0"
+      ],
+      "retrievedOn": "2026-12-09",
+      "modified": "Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.",
+      "notes": "Brand check: no logos or brand text (confirm on the model page)."
+    },
+    {
+      "id": "sketchfab-bedside-hospital-bed",
+      "category": "3D model",
+      "title": "Hospital Bed (bedside hospital-bed)",
+      "files": [
+        "models/bedside/hospital-bed.glb"
+      ],
+      "source": "Sketchfab",
+      "url": "https://sketchfab.com/3d-models/02ab679ff3f24018a8bcaf30b3b2cd47",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "author": "CobbleGames",
+      "attribution": [
+        "\"Hospital Bed\" by CobbleGames on Sketchfab - CC BY 4.0"
+      ],
+      "retrievedOn": "2026-12-09",
+      "modified": "Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.",
+      "notes": "Brand check: no logos or brand text (confirm on the model page)."
+    },
+    {
+      "id": "sketchfab-bedside-overbed-table",
+      "category": "3D model",
+      "title": "Over Bed-table (bedside overbed-table)",
+      "files": [
+        "models/bedside/overbed-table.glb"
+      ],
+      "source": "Sketchfab",
+      "url": "https://sketchfab.com/3d-models/c93acd5558564d4ab2c2c8b5a3cbc73e",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "author": "Dwayne.Barnett",
+      "attribution": [
+        "\"Over Bed-table\" by Dwayne.Barnett on Sketchfab - CC BY 4.0"
+      ],
+      "retrievedOn": "2026-12-09",
+      "modified": "Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.",
+      "notes": "Brand check: no logos or brand text (confirm on the model page)."
+    },
+    {
       "id": "polyhaven-studio-small-09",
       "category": "Lighting (HDRI)",
       "title": "Studio Small 09 (1K HDR)",

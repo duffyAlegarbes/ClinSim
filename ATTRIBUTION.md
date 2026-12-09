@@ -106,6 +106,126 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
   - Dress 01: "Shift dress" by Margaret Toigo - CC0 (recoloured as a hospital gown)
   - Faceunits 01 (ARKit-style face targets) by Mika Suominen - CC0
 
+### RESERVER MASK (bedside nrb-mask)
+
+- Author: 星医療酸器 / Hoshi Iryo-Sanki (7634hosi)
+- Source: [Sketchfab](https://sketchfab.com/3d-models/5e5abaf999f04b47bbb493f1e2e383f1)
+- License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Retrieved: 2026-12-09
+- Changes: Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.
+- Files: `wwwroot/models/bedside/nrb-mask.glb`
+- Notes: Brand check: no logos or brand text (confirm on the model page).
+- Required attribution:
+  - "RESERVER MASK" by 星医療酸器 / Hoshi Iryo-Sanki (7634hosi) on Sketchfab - CC BY 4.0
+
+### Nasal Cannula (bedside nasal-cannula)
+
+- Author: 星医療酸器 / Hoshi Iryo-Sanki (7634hosi)
+- Source: [Sketchfab](https://sketchfab.com/3d-models/aff737bc2ee54a10b5352f5de30a1c68)
+- License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Retrieved: 2026-12-09
+- Changes: Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.
+- Files: `wwwroot/models/bedside/nasal-cannula.glb`
+- Notes: Brand check: no logos or brand text (confirm on the model page).
+- Required attribution:
+  - "Nasal Cannula" by 星医療酸器 / Hoshi Iryo-Sanki (7634hosi) on Sketchfab - CC BY 4.0
+
+### Pulse Oximeter | Free Model (bedside pulse-oximeter)
+
+- Author: Nofil.Khan
+- Source: [Sketchfab](https://sketchfab.com/3d-models/e3ad5ac95aed4546bb869fcd984a7a99)
+- License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Retrieved: 2026-12-09
+- Changes: Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.
+- Files: `wwwroot/models/bedside/pulse-oximeter.glb`
+- Notes: Brand check: no logos or brand text (confirm on the model page).
+- Required attribution:
+  - "Pulse Oximeter | Free Model" by Nofil.Khan on Sketchfab - CC BY 4.0
+
+### Sphygmomanometer Low Poly (bedside bp-cuff)
+
+- Author: TheGiwi
+- Source: [Sketchfab](https://sketchfab.com/3d-models/58f303b71fd047b0960785141485f8f0)
+- License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Retrieved: 2026-12-09
+- Changes: Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.
+- Files: `wwwroot/models/bedside/bp-cuff.glb`
+- Notes: Brand check: no logos or brand text (confirm on the model page).
+- Required attribution:
+  - "Sphygmomanometer Low Poly" by TheGiwi on Sketchfab - CC BY 4.0
+
+### Digital thermometer (bedside thermometer)
+
+- Author: 星医療酸器 / Hoshi Iryo-Sanki (7634hosi)
+- Source: [Sketchfab](https://sketchfab.com/3d-models/5b8642731d324582ab75251f01cddf10)
+- License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Retrieved: 2026-12-09
+- Changes: Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.
+- Files: `wwwroot/models/bedside/thermometer.glb`
+- Notes: Brand check: no logos or brand text (confirm on the model page).
+- Required attribution:
+  - "Digital thermometer" by 星医療酸器 / Hoshi Iryo-Sanki (7634hosi) on Sketchfab - CC BY 4.0
+
+### Stethoscope low poly (bedside stethoscope)
+
+- Author: zack424
+- Source: [Sketchfab](https://sketchfab.com/3d-models/1971543980c8432686c80fd41b5e7f12)
+- License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Retrieved: 2026-12-09
+- Changes: Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.
+- Files: `wwwroot/models/bedside/stethoscope.glb`
+- Notes: Brand check: no logos or brand text (confirm on the model page).
+- Required attribution:
+  - "Stethoscope low poly" by zack424 on Sketchfab - CC BY 4.0
+
+### IV Stand and Bag (bedside iv-stand)
+
+- Author: Somar52
+- Source: [Sketchfab](https://sketchfab.com/3d-models/a93a8e70ecd2459c99e7812c6e09b88c)
+- License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Retrieved: 2026-12-09
+- Changes: Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.
+- Files: `wwwroot/models/bedside/iv-stand.glb`
+- Notes: Brand check: no logos or brand text (confirm on the model page).
+- Required attribution:
+  - "IV Stand and Bag" by Somar52 on Sketchfab - CC BY 4.0
+
+### IV Supplies (bedside iv-cannula)
+
+- Author: Ethan Cragun (EDIIIC)
+- Source: [Sketchfab](https://sketchfab.com/3d-models/577ee63d736a44cca98497ed60f8a3c1)
+- License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Retrieved: 2026-12-09
+- Changes: Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.
+- Files: `wwwroot/models/bedside/iv-cannula.glb`
+- Notes: Brand check: no logos or brand text (confirm on the model page).
+- Required attribution:
+  - "IV Supplies" by Ethan Cragun (EDIIIC) on Sketchfab - CC BY 4.0
+
+### Hospital Bed (bedside hospital-bed)
+
+- Author: CobbleGames
+- Source: [Sketchfab](https://sketchfab.com/3d-models/02ab679ff3f24018a8bcaf30b3b2cd47)
+- License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Retrieved: 2026-12-09
+- Changes: Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.
+- Files: `wwwroot/models/bedside/hospital-bed.glb`
+- Notes: Brand check: no logos or brand text (confirm on the model page).
+- Required attribution:
+  - "Hospital Bed" by CobbleGames on Sketchfab - CC BY 4.0
+
+### Over Bed-table (bedside overbed-table)
+
+- Author: Dwayne.Barnett
+- Source: [Sketchfab](https://sketchfab.com/3d-models/c93acd5558564d4ab2c2c8b5a3cbc73e)
+- License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Retrieved: 2026-12-09
+- Changes: Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.
+- Files: `wwwroot/models/bedside/overbed-table.glb`
+- Notes: Brand check: no logos or brand text (confirm on the model page).
+- Required attribution:
+  - "Over Bed-table" by Dwayne.Barnett on Sketchfab - CC BY 4.0
+
 ## Lighting (HDRI)
 
 ### Studio Small 09 (1K HDR)

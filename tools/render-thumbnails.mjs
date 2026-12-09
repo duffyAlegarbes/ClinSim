@@ -71,7 +71,17 @@ for (const [id, model] of jobs) {
     const radius = box.getSize(new THREE.Vector3()).length() / 2;
     const camera = new THREE.PerspectiveCamera(30, 1, radius / 100, radius * 100);
     const dist = radius / Math.sin(THREE.MathUtils.degToRad(15)) * 1.05;
-    camera.position.copy(new THREE.Vector3(0.8, 0.55, 1).normalize().multiplyScalar(dist));
+    // Three-quarter view, unless the model is flat (laid out on a table): then look down its
+    // thinnest axis with a slight tilt, so it is not seen edge-on.
+    const s = box.getSize(new THREE.Vector3());
+    const dims = [s.x, s.y, s.z];
+    const thin = dims.indexOf(Math.min(...dims));
+    const dir = new THREE.Vector3(0.8, 0.55, 1);
+    if (dims[thin] < 0.2 * Math.max(...dims)) {
+      dir.set(0.25, 0.25, 0.25).setComponent(thin, 1);
+    }
+    camera.position.copy(dir.normalize().multiplyScalar(dist));
+    if (thin === 1 && dims[thin] < 0.2 * Math.max(...dims)) camera.up.set(0, 0, -1);
     camera.lookAt(0, 0, 0);
     renderer.render(sceneObj, camera);
     const out = renderer.domElement.toDataURL('image/webp', 0.9);

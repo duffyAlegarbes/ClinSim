@@ -35,19 +35,20 @@ const SRC = path.join(ASSETS, 'sketchfab-bedside');
 const OUT = path.join(ROOT, 'wwwroot/models/bedside');
 const DRY = process.argv.includes('--dry-run');
 
-// match: tested against the zip file name. maxTris: simplify above this.
+// match: tested against the zip file name. maxTris: simplify above this. ship: false = recognised
+// but not used by the app yet (not written to wwwroot or credited).
 export const MODELS = [
-  { id: 'nrb-mask', match: /reserv|rebreath|nrb/i, file: 'nrb-mask.glb', title: 'RESERVER MASK', author: '7634hosi', uid: '5e5abaf999f04b47bbb493f1e2e383f1', maxTris: 12000 },
-  { id: 'nasal-cannula', match: /nasal/i, file: 'nasal-cannula.glb', title: 'Nasal Cannula', author: '7634hosi', uid: 'aff737bc2ee54a10b5352f5de30a1c68', maxTris: 8000 },
+  { id: 'nrb-mask', match: /reserv|rebreath|nrb/i, file: 'nrb-mask.glb', title: 'RESERVER MASK', author: '星医療酸器 / Hoshi Iryo-Sanki (7634hosi)', uid: '5e5abaf999f04b47bbb493f1e2e383f1', maxTris: 12000 },
+  { id: 'nasal-cannula', match: /nasal/i, file: 'nasal-cannula.glb', title: 'Nasal Cannula', author: '星医療酸器 / Hoshi Iryo-Sanki (7634hosi)', uid: 'aff737bc2ee54a10b5352f5de30a1c68', maxTris: 8000 },
   { id: 'pulse-oximeter', match: /oxim/i, file: 'pulse-oximeter.glb', title: 'Pulse Oximeter | Free Model', author: 'Nofil.Khan', uid: 'e3ad5ac95aed4546bb869fcd984a7a99', maxTris: 10000 },
   { id: 'bp-cuff', match: /sphyg|blood.?pressure/i, file: 'bp-cuff.glb', title: 'Sphygmomanometer Low Poly', author: 'TheGiwi', uid: '58f303b71fd047b0960785141485f8f0', maxTris: 8000 },
-  { id: 'thermometer', match: /thermo/i, file: 'thermometer.glb', title: 'Digital thermometer', author: '7634hosi', uid: '5b8642731d324582ab75251f01cddf10', maxTris: 6000 },
+  { id: 'thermometer', match: /thermo/i, file: 'thermometer.glb', title: 'Digital thermometer', author: '星医療酸器 / Hoshi Iryo-Sanki (7634hosi)', uid: '5b8642731d324582ab75251f01cddf10', maxTris: 6000 },
   { id: 'stethoscope', match: /stetho/i, file: 'stethoscope.glb', title: 'Stethoscope low poly', author: 'zack424', uid: '1971543980c8432686c80fd41b5e7f12', maxTris: 10000 },
   { id: 'iv-stand', match: /stand|iv.?bag/i, file: 'iv-stand.glb', title: 'IV Stand and Bag', author: 'Somar52', uid: 'a93a8e70ecd2459c99e7812c6e09b88c', maxTris: 8000 },
-  { id: 'iv-cannula', match: /suppl/i, file: 'iv-cannula.glb', title: 'IV Supplies', author: 'EDIIIC', uid: '577ee63d736a44cca98497ed60f8a3c1', maxTris: 12000 },
-  { id: 'hospital-bed', match: /hospital.?bed|^bed/i, file: 'hospital-bed.glb', title: 'Hospital Bed', author: 'cobblegames', uid: '02ab679ff3f24018a8bcaf30b3b2cd47', maxTris: 15000 },
-  { id: 'hands', match: /hand/i, file: 'hands.glb', title: 'Female Hands - First Person Games', author: 'Saturniccc', uid: '31acd8d40f7f4066b1c1c167b9df7446', maxTris: 15000 },
-  { id: 'flowmeter', match: /regulat|flow/i, file: 'flowmeter.glb', title: 'Oxygen Regulator Flow', author: '7634hosi', uid: '8e82a82d3fd34b6a945ae69df6cd129b', maxTris: 10000 },
+  { id: 'iv-cannula', match: /suppl/i, file: 'iv-cannula.glb', title: 'IV Supplies', author: 'Ethan Cragun (EDIIIC)', uid: '577ee63d736a44cca98497ed60f8a3c1', maxTris: 12000 },
+  { id: 'hospital-bed', match: /hospital.?bed|^bed/i, file: 'hospital-bed.glb', title: 'Hospital Bed', author: 'CobbleGames', uid: '02ab679ff3f24018a8bcaf30b3b2cd47', maxTris: 15000 },
+  { id: 'hands', match: /hand/i, file: 'hands.glb', title: 'Female Hands - First Person Games', author: 'Saturniccc', uid: '31acd8d40f7f4066b1c1c167b9df7446', maxTris: 15000, ship: false },
+  { id: 'flowmeter', match: /regulat|flow/i, file: 'flowmeter.glb', title: 'Oxygen Regulator Flow', author: '星医療酸器 / Hoshi Iryo-Sanki (7634hosi)', uid: '8e82a82d3fd34b6a945ae69df6cd129b', maxTris: 10000, ship: false },
   { id: 'overbed-table', match: /over.?bed|table/i, file: 'overbed-table.glb', title: 'Over Bed-table', author: 'Dwayne.Barnett', uid: 'c93acd5558564d4ab2c2c8b5a3cbc73e', maxTris: 4000 },
 ];
 
@@ -141,6 +142,10 @@ async function main() {
       continue;
     }
     used.add(zip);
+    if (model.ship === false) {
+      console.log(`- ${model.id}: ${zip} recognised, not used by the app yet (skipped)`);
+      continue;
+    }
     const dir = path.join(WORK, 'sketchfab-bedside', model.id);
     fs.rmSync(dir, { recursive: true, force: true });
     fs.mkdirSync(dir, { recursive: true });

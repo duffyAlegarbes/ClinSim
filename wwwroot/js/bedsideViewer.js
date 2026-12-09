@@ -175,6 +175,72 @@ function addPatientAttributes(mesh, regionPatterns) {
     }
 }
 
+// ---------- device model filters (scene.json keepNodes / keepParts) ----------
+
+/** Remove meshes whose name doesn't match (e.g. one catheter out of a supplies kit). */
+function keepNodes(root, re) {
+    const drop = [];
+    root.traverse((o) => o.isMesh && !re.test(o.name) && drop.push(o));
+    for (const o of drop) {
+        o.removeFromParent();
+        o.geometry.dispose();
+    }
+}
+
+/**
+ * Keep only the connected pieces of each mesh whose bounding-box centre (model space) is within
+ * `tolerance` of one of the seed points; used when one mesh holds several separate items.
+ */
+function keepParts(root, seeds, tolerance) {
+    root.updateMatrixWorld(true);
+    const seedVecs = seeds.map((s) => new THREE.Vector3(...s));
+    const v = new THREE.Vector3();
+    root.traverse((o) => {
+        if (!o.isMesh || !o.geometry.index) return;
+        const g = o.geometry;
+        const pos = g.attributes.position;
+        const idx = g.index;
+        const n = pos.count;
+        // Weld by position, then union triangles into connected pieces.
+        const rep = new Int32Array(n);
+        const seen = new Map();
+        for (let i = 0; i < n; i++) {
+            const k = `${Math.round(pos.getX(i) * 1e4)},${Math.round(pos.getY(i) * 1e4)},${Math.round(pos.getZ(i) * 1e4)}`;
+            if (!seen.has(k)) seen.set(k, i);
+            rep[i] = seen.get(k);
+        }
+        const parent = new Int32Array(n).map((_, i) => i);
+        const find = (a) => {
+            while (parent[a] !== a) a = parent[a] = parent[parent[a]];
+            return a;
+        };
+        const tris = idx.count / 3;
+        for (let t = 0; t < tris; t++) {
+            const a = find(rep[idx.getX(3 * t)]);
+            parent[find(rep[idx.getX(3 * t + 1)])] = a;
+            parent[find(rep[idx.getX(3 * t + 2)])] = a;
+        }
+        const boxes = new Map();
+        for (let i = 0; i < n; i++) {
+            const r = find(rep[i]);
+            if (!boxes.has(r)) boxes.set(r, new THREE.Box3());
+            boxes.get(r).expandByPoint(v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld));
+        }
+        const keep = new Set();
+        for (const [r, b] of boxes) {
+            const c = b.getCenter(new THREE.Vector3());
+            if (seedVecs.some((s) => s.distanceTo(c) <= tolerance)) keep.add(r);
+        }
+        const out = [];
+        for (let t = 0; t < tris; t++) {
+            if (keep.has(find(rep[idx.getX(3 * t)]))) out.push(idx.getX(3 * t), idx.getX(3 * t + 1), idx.getX(3 * t + 2));
+        }
+        g.setIndex(out);
+        g.computeBoundingBox();
+        g.computeBoundingSphere();
+    });
+}
+
 // ---------- viewer ----------
 
 export class BedsideViewer {
@@ -528,6 +594,8 @@ export class BedsideViewer {
                 return this.rememberDevice(id, { status: anchor ? 'cancelled' : 'error', path: cfg.model, pivot: null });
             }
             const model = gltf.scene;
+            if (cfg.keepNodes) keepNodes(model, new RegExp(cfg.keepNodes));
+            if (cfg.keepParts) keepParts(model, cfg.keepParts, cfg.keepTolerance ?? 0.05);
             const box = new THREE.Box3().setFromObject(model);
             const dims = box.getSize(new THREE.Vector3());
             model.position.sub(box.getCenter(new THREE.Vector3()));
@@ -815,6 +883,18 @@ export class BedsideViewer {
             missing: [...this.missing],
             morph,
         };
+    }
+
+    /** Device bounding boxes in patient space (for placement checks). */
+    deviceBoxes() {
+        const inv = this.patientRoot.matrixWorld.clone().invert();
+        const out = {};
+        for (const [id, d] of this.devices) {
+            if (!d.pivot) continue;
+            const b = new THREE.Box3().setFromObject(d.pivot).applyMatrix4(inv);
+            out[id] = { min: b.min.toArray().map((n) => +n.toFixed(3)), max: b.max.toArray().map((n) => +n.toFixed(3)) };
+        }
+        return out;
     }
 
     /** Client point of a region's anchor (for tests that click on the canvas). */
