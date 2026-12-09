@@ -3,6 +3,7 @@ using Bunit;
 using ClinSim.Components;
 using ClinSim.Models;
 using ClinSim.Services;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace ClinSim.Tests;
 
@@ -144,5 +145,35 @@ public class BedsideSceneTests
             Assert.True(File.Exists(Path.Combine(TestPaths.Wwwroot, f)), $"missing {f}");
             Assert.Contains($"\"{f}\"", registry);
         }
+    }
+}
+
+public class EquipmentImageTests : BunitContext
+{
+    private sealed class Installed(string json) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+            Task.FromResult(request.RequestUri!.AbsolutePath.EndsWith("installed-models.json")
+                ? new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json") }
+                : new HttpResponseMessage(System.Net.HttpStatusCode.NotFound));
+    }
+
+    private void Use(string json) => Services.AddSingleton(new BedsideDataService(new HttpClient(new Installed(json)) { BaseAddress = new Uri("http://localhost/") }));
+
+    [Fact]
+    public void Uses_the_render_when_it_is_installed()
+    {
+        Use("""{"files":["images/bedside/stethoscope.webp"]}""");
+        var cut = Render<EquipmentImage>(p => p.Add(c => c.ItemId, "stethoscope"));
+        cut.WaitForAssertion(() => Assert.Equal("images/bedside/stethoscope.webp", cut.Find("img[data-render]").GetAttribute("src")));
+    }
+
+    [Fact]
+    public void Falls_back_to_the_drawing_without_a_render()
+    {
+        Use("""{"files":[]}""");
+        var cut = Render<EquipmentImage>(p => p.Add(c => c.ItemId, "bp-cuff"));
+        Assert.Equal("svg", cut.Find("[data-equipment-art=bp-cuff]").TagName.ToLowerInvariant());
+        Assert.Empty(cut.FindAll("img"));
     }
 }

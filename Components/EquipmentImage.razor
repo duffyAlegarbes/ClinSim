@@ -1,0 +1,29 @@
+@* Equipment picture for the tray and hands: the render of the item's 3D model
+   (images/bedside/<id>.webp, from tools/render-thumbnails.mjs) when it is installed,
+   otherwise the original SVG drawing (EquipmentArt). *@
+@inject BedsideDataService Data
+
+@if (hasRender)
+{
+    <img src="@BedsideDataService.ThumbnailPath(ItemId)" width="@Size" height="@Size" alt="@(Label ?? ItemId)"
+         class="object-contain @Class" draggable="false" data-equipment-art="@ItemId" data-render="true" />
+}
+else
+{
+    <EquipmentArt ItemId="@ItemId" Size="@Size" Label="@Label" Class="@Class" />
+}
+
+@code {
+    [Parameter, EditorRequired] public string ItemId { get; set; } = string.Empty;
+    [Parameter] public int Size { get; set; } = 48;
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private bool hasRender;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var installed = await Data.GetInstalledAsync();
+        hasRender = installed.Contains(BedsideDataService.ThumbnailPath(ItemId));
+    }
+}

@@ -1,5 +1,5 @@
 {
-  "_comment": "3D bedside scene for js/bedsideViewer.js. Paths are relative to wwwroot. Region bone patterns match three.js node names, which drop the dots of Blender bone names (upperarm01.L becomes upperarm01L). Anchors are measured from the posed mesh at load time (see bedsideViewer.js). Device offset is metres in patient space (+Y up, +Z the patient's front, -X the patient's right); rotation is degrees XYZ applied after the anchor's frame; size is the longest edge in metres. Placement values are first guesses until each Sketchfab model is installed and checked.",
+  "_comment": "3D bedside scene for js/bedsideViewer.js. tray: the model each tray item is rendered from by tools/render-thumbnails.mjs (venturi-mask has none: no free model). Paths are relative to wwwroot. Region bone patterns match three.js node names, which drop the dots of Blender bone names (upperarm01.L becomes upperarm01L). Anchors are measured from the posed mesh at load time (see bedsideViewer.js). Device offset is metres in patient space (+Y up, +Z the patient's front, -X the patient's right); rotation is degrees XYZ applied after the anchor's frame; size is the longest edge in metres. Placement values are first guesses until each Sketchfab model is installed and checked.",
   "patient": {
     "model": "models/bedside/patient.glb",
     "skins": {
@@ -26,6 +26,15 @@
     "upper-arm": "^(shoulder01L|upperarm0[12]L)$",
     "finger": "^finger2-[123]R$",
     "forearm": "^(lowerarm0[12]R|wristR)$"
+  },
+  "tray": {
+    "stethoscope": "models/bedside/stethoscope.glb",
+    "pulse-oximeter": "models/bedside/pulse-oximeter.glb",
+    "bp-cuff": "models/bedside/bp-cuff.glb",
+    "thermometer": "models/bedside/thermometer.glb",
+    "nasal-cannula": "models/bedside/nasal-cannula.glb",
+    "nrb-mask": "models/bedside/nrb-mask.glb",
+    "iv-set": "models/bedside/iv-cannula.glb"
   },
   "devices": {
     "nasal-cannula": { "model": "models/bedside/nasal-cannula.glb", "anchor": "nose", "size": 0.2, "offset": [0, -0.012, 0.0], "rotation": [0, 0, 0] },

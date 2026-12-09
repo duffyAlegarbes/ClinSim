@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Write wwwroot/data/bedside/installed-models.json: the bedside models that are actually present.
 // js/bedsideViewer.js only requests optional models (bed, props, devices) listed here, so a model
-// that isn't installed is reported as "Model not installed: <path>" without a 404.
+// that isn't installed is reported as "Model not installed: <path>" without a 404. The tray and
+// hands (EquipmentImage.razor) use images/bedside/<id>.webp only when it is listed.
 //   node tools/bedside-manifest.mjs     (also run by optimize-bedside.mjs and ingest-bedside-models.mjs)
 
 import fs from 'node:fs';
@@ -10,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const WWWROOT = path.resolve(here, '../wwwroot');
-const DIR = path.join(WWWROOT, 'models/bedside');
+const DIRS = [path.join(WWWROOT, 'models/bedside'), path.join(WWWROOT, 'images/bedside')];
 
 export function writeBedsideManifest() {
     const files = [];
@@ -21,7 +22,7 @@ export function writeBedsideManifest() {
             else if (/\.(glb|webp)$/i.test(e.name)) files.push(path.relative(WWWROOT, full).split(path.sep).join('/'));
         }
     };
-    if (fs.existsSync(DIR)) walk(DIR);
+    for (const dir of DIRS) if (fs.existsSync(dir)) walk(dir);
     files.sort();
     const out = path.join(WWWROOT, 'data/bedside/installed-models.json');
     fs.mkdirSync(path.dirname(out), { recursive: true });
