@@ -168,12 +168,12 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
 
 ## Artwork
 
-### Bedside illustrations: patient, gloved hands and equipment
+### Bedside illustrations: gloved hands, equipment and auscultation map
 
 - Author: ClinSim project
-- Source: ClinSim original (inline SVG in Components/PatientFigure.razor, HandsHud.razor, EquipmentArt.razor, AuscultationMap.razor)
+- Source: ClinSim original (inline SVG in HandsHud.razor, EquipmentArt.razor, AuscultationMap.razor)
 - License: [MIT](https://opensource.org/license/mit)
-- Notes: Unbranded equipment drawings and a state-driven patient figure with five skin tones. No auscultation recordings are shipped yet; add only sounds with a confirmed license.
+- Notes: Unbranded equipment drawings, used in the tray until a 3D render of the item is installed. The patient is now the 3D MakeHuman model (makehuman-bedside-patient). No auscultation recordings are shipped yet; add only sounds with a confirmed license.
 
 ## Reference content
 

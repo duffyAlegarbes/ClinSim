@@ -93,6 +93,21 @@ Fallbacks follow the hard rules: a missing GLB shows "Model not installed: <path
 
 ---
 
+## 4b. Status (2026-12-09)
+
+| # | State | Notes |
+|---|---|---|
+| B1 | Done | `patient.glb` 1.42 MB + five skins 0.98 MB. Deviations: the cyanosis mask is a vertex colour baked from MakeHuman's own `lips` and `fingernails` vertex groups (exact, no UV painting), so `make-cyanosis-mask.mjs` isn't needed. The bed is raised to 60° (High-Fowler's range 60-90°) instead of 45°, so the face is visible; this is a display pose (`BED_DEG` in `build-patient.py`). Hair is the CC0 `ponytail01` so masks and cannula sit clear. |
+| B2 | Tooling done, waiting for downloads | `tools/ingest-bedside-models.mjs` does everything in B2 once the zips are in `C:\DUFFY\ClinSim-assets\sketchfab-bedside\`. Sketchfab needs your signed-in account, so I can't download them. |
+| B3 | Done | `bedsideViewer.js` + `BedsideViewport.razor`; `PatientFigure.razor` deleted. Device placements in `scene.json` are first guesses until the models exist. |
+| B4 | Done | Bone-based picking for clicks and drops, region glow, accessible region buttons. |
+| B5 | Tooling done | `tools/render-thumbnails.mjs` renders the tray images once models are ingested; the tray and hands keep the SVG drawings until then. Gloved-hand renders need the hands model and a placement pass. |
+| B6 | Done | bUnit tests, `smoke-bedside.mjs` drives the 3D view (20 checks), docs and credits. |
+
+After the downloads: ingest, `dotnet build`, restart, render thumbnails, `dotnet build`, then a short tuning pass on `scene.json` (device offset/rotation/size, `bed.mattressTop`) with screenshots.
+
+---
+
 ## 5. Risks and decisions
 
 - **Two WebGL canvases on /simulation** (organ stage + bedside). Each pauses when off-screen, and the bedside starts only when scrolled into view. Phase 15 (layout) may merge them into one stage with a mode switch.
