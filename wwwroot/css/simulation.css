@@ -1,0 +1,7 @@
+/* Simulation page (Phase 15). On phones the page shows a bar at the bottom that opens the
+   patient and event-log sheets; lift the floating AI preceptor button above it. */
+@media (max-width: 1023.98px) {
+    body:has([data-sheet-bar]) [data-ai-fab] {
+        bottom: 5rem;
+    }
+}

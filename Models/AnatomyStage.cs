@@ -5,6 +5,8 @@ public class AnatomyStage
 {
     public string Id { get; set; } = string.Empty;
     public string Label { get; set; } = string.Empty;
+    /// <summary>Short organ name for the Simulation page title ("General indicators of the Lungs"). Falls back to Label.</summary>
+    public string Organ { get; set; } = string.Empty;
     /// <summary>"overview" (hero look) or "dissect" (selectable structures).</summary>
     public string Mode { get; set; } = "overview";
     public List<StageModel> Models { get; set; } = new();

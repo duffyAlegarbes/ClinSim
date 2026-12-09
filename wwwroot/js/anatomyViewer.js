@@ -94,6 +94,7 @@ export class ViewerInstance {
      */
     init(container, options = {}, dotNetRef = null) {
         this.container = container;
+        container.anatomyViewer = this; // for smoke tests
         this.dotNet = dotNetRef;
         const requested = options.quality ?? 'auto';
         this.quality = QUALITY[requested] ? requested : detectQuality();
@@ -332,6 +333,15 @@ export class ViewerInstance {
     resetCamera() {
         if (!this.home) return;
         this.tween.to(this.home.position, this.home.target, this.reducedMotion ? 0 : 0.5);
+    }
+
+    /** Move toward (factor < 1) or away from (factor > 1) the orbit target, within the orbit limits. */
+    zoom(factor) {
+        const pending = this.tween.active;
+        const target = (pending?.toT ?? this.controls.target).clone();
+        const offset = (pending?.toP ?? this.camera.position).clone().sub(target);
+        const dist = THREE.MathUtils.clamp(offset.length() * factor, this.controls.minDistance, this.controls.maxDistance);
+        this.tween.to(target.clone().add(offset.setLength(dist)), target, this.reducedMotion ? 0 : 0.25);
     }
 
     // ---------- selection and highlight ----------
@@ -701,6 +711,7 @@ export class ViewerInstance {
     dispose() {
         if (this.disposed) return;
         this.disposed = true;
+        if (this.container?.anatomyViewer === this) delete this.container.anatomyViewer;
         this.loadToken++;
         this.abort?.abort();
         this.renderer.setAnimationLoop(null);

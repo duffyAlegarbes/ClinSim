@@ -72,6 +72,16 @@ Blazor WebAssembly clinical simulator for Philippine BSN students. Educational u
 - Adding the Sketchfab equipment: save the glTF zips to `C:/DUFFY/ClinSim-assets/sketchfab-bedside/`, run `node tools/ingest-bedside-models.mjs`, `dotnet build`, restart the app, `node tools/render-thumbnails.mjs <baseUrl>`, `dotnet build` again, then tune `devices` placements in `scene.json` (offset, rotation, size) and the `bed.mattressTop` height. Use `keepNodes`/`keepParts` for models that hold several items; `viewer.deviceBoxes()` returns each device's box in patient space, for checking a placement without screenshots.
 - Smoke test: `node tools/smoke-bedside.mjs http://localhost:5086 [shots]` (3D patient loads, signs reach the viewer, clicking the face in 3D applies the NRB, dropping on the finger applies the probe, SpO2 response eases the signs, skin tones swap, every action logged, no console errors).
 
+### Simulation page layout (Phase 15)
+- `Pages/Simulation.razor`. Desktop (lg and up): header, the monitor row, then the stage column (7 of 12 columns: 3D stage, `OrganStatusPanel`, `ConditionCards`, `BedsidePanel`) beside the right rail (`PatientSummaryCard`, `PatientContextPanel`, `EventLogTimeline`).
+- Phones: the stage comes first, the monitor row scrolls sideways, and the rail becomes two bottom sheets ("Patient and work-up", "Event log") opened from a bar at the bottom of the screen. The stage column uses `display: contents` on phones so its parts can be ordered around the monitor row; `wwwroot/css/simulation.css` lifts the AI preceptor button above the bar.
+- Title: "General indicators of the <organ>", where organ is the `organ` field of the scenario's stage in `wwwroot/data/anatomy/stages.json`. There is no height ruler (only a future whole-body mode would need one).
+- The header line and the summary card come from the scenario file (`patient`: bed, name, age, sex, chief complaint, history, work of breathing on arrival). Live flags, organ status values and status words come from the engine's vitals; the thresholds are shared with the monitor in `Services/VitalStatus.cs`. Only SpO₂ is drawn as a bar, because it is the only true percentage.
+- `Models/CaseWorkup.cs` holds the interview, exam, orders and differentials (moved unchanged from `PatientContextPanel`). The page owns one instance and passes it to the tabs and the condition cards, so an order placed in either place shows its result in both and is logged once.
+- Condition cards: ABG shows the result values once ordered; the chest X-ray card says "Radiograph image not installed" (no licensed image yet); the ECG card draws a live lead II strip with `js/waveforms.js`.
+- The 3D stage has zoom buttons (`ViewerInstance.zoom(factor)`, clamped to the orbit limits).
+- Smoke test: `node tools/smoke-simulation-layout.mjs http://localhost:5086 [shots]`.
+
 ### Testing notes
 - `PhysiologyEngine.Tick()` is `internal` (visible to the test assembly). Tests call it directly instead of waiting on the 1 Hz timer.
 - Scenario tests read the real files in `wwwroot/data/scenarios/`, which are copied to the test output. A new scenario file must also be added to `ScenarioProvider.ScenarioFiles`, or a test fails.

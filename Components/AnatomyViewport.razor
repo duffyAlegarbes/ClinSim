@@ -16,7 +16,7 @@
             <span class="text-xs font-mono text-slate-500">@(stage?.Label ?? StageId)</span>
         </div>
 
-        <p class="absolute bottom-4 left-6 z-10 text-[11px] font-mono text-slate-500 pointer-events-none">
+        <p class="absolute bottom-4 left-6 right-20 z-10 text-[11px] font-mono text-slate-500 pointer-events-none">
             Drag to rotate · Scroll to zoom · Right-drag to pan
         </p>
 
@@ -24,6 +24,17 @@
             <button @onclick="Reset3DView" disabled="@(state != "ready")"
                     class="px-3 py-1.5 bg-white/90 backdrop-blur border border-studio-border hover:bg-slate-50 disabled:opacity-50 text-xs font-mono rounded-xl shadow-sm transition">
                 Reset camera
+            </button>
+        </div>
+
+        <div class="absolute right-6 bottom-4 z-10 flex flex-col overflow-hidden rounded-xl border border-studio-border bg-white/90 backdrop-blur shadow-sm" role="group" aria-label="Zoom">
+            <button type="button" @onclick="() => Zoom(ZoomStep)" disabled="@(state != "ready")" aria-label="Zoom in" data-zoom="in"
+                    class="w-9 h-9 flex items-center justify-center text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition">
+                <LucideIcon Name="plus" Size="16" />
+            </button>
+            <button type="button" @onclick="() => Zoom(1 / ZoomStep)" disabled="@(state != "ready")" aria-label="Zoom out" data-zoom="out"
+                    class="w-9 h-9 flex items-center justify-center text-slate-700 hover:bg-slate-50 disabled:opacity-50 border-t border-studio-border transition">
+                <LucideIcon Name="minus" Size="16" />
             </button>
         </div>
     }
@@ -204,6 +215,11 @@
         }
     }
     public Task Reset3DView() => CallAsync("resetView");
+
+    /// <summary>Camera distance factor per zoom button press (in = closer).</summary>
+    private const double ZoomStep = 0.8;
+    /// <summary>factor &lt; 1 moves closer, &gt; 1 moves away; clamped to the orbit limits.</summary>
+    public Task Zoom(double factor) => CallAsync("zoom", factor);
 
     private async Task CallAsync(string method, params object?[] args)
     {
