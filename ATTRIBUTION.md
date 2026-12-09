@@ -30,7 +30,7 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
 - License: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 - Retrieved: 2026-12-08
 - Changes: Selected named structures extracted with tools/extract-zanatomy.mjs (node names kept), simplified to about 35-50% of triangles, re-compressed with meshopt instead of Draco.
-- Files: `wwwroot/models/zanatomy/heart.glb`, `wwwroot/models/zanatomy/lungs.glb`, `wwwroot/models/zanatomy/kidneys.glb`, `wwwroot/models/zanatomy/digestive.glb`
+- Files: `wwwroot/models/zanatomy/heart.glb`, `wwwroot/models/zanatomy/lungs.glb`, `wwwroot/models/zanatomy/kidneys.glb`, `wwwroot/models/zanatomy/digestive.glb`, `wwwroot/images/organs/cardiovascular.webp`, `wwwroot/images/organs/thorax.webp`, `wwwroot/images/organs/renal.webp`, `wwwroot/images/organs/gastrointestinal.webp`
 - Notes: Shared alike under the same license as the source. kidneys.glb contains the CC BY-NC kidney mesh.
 - Required attribution:
   - BodyParts3D - The Database Center for Life Science - CC-BY-SA 2.1 Japan
@@ -64,7 +64,7 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
 - License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Retrieved: 2026-12-08
 - Changes: Optimized with gltf-transform: dedupe, prune, weld, simplify to about 25-30% of triangles (error 0.01), meshopt compression.
-- Files: `wwwroot/models/nih/brain-male.glb`
+- Files: `wwwroot/models/nih/brain-male.glb`, `wwwroot/images/organs/neurological.webp`
 - Notes: verify: entry ID and author string were taken from the asset plan, not read from the download page. Confirm on the NIH 3D entry page.
 
 ### Realistic Human Lungs
@@ -74,7 +74,7 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
 - License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Retrieved: 2026-12-08
 - Changes: Converted glTF to GLB; dedupe, prune; textures converted to WebP (base color and normal 2048 px, metallic-roughness and specular 1024 px); meshopt compression.
-- Files: `wwwroot/models/sketchfab/lungs-hero.glb`
+- Files: `wwwroot/models/sketchfab/lungs-hero.glb`, `wwwroot/images/organs/respiratory.webp`
 - Notes: Hero model for the Simulation stage (overview mode).
 - Required attribution:
   - This work is based on "Realistic Human Lungs" (https://sketchfab.com/3d-models/realistic-human-lungs-ce09f4099a68467880f46e61eb9a3531) by neshallads (https://sketchfab.com/neshallads) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
@@ -86,7 +86,7 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
 - License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Retrieved: 2026-12-08
 - Changes: Converted glTF to GLB; dedupe, prune (removed empty camera and area nodes); texture converted to WebP 1024 px; meshopt compression.
-- Files: `wwwroot/models/sketchfab/heart.glb`
+- Files: `wwwroot/models/sketchfab/heart.glb`, `wwwroot/images/organs/respiratory.webp`
 - Notes: Textured overview heart.
 - Required attribution:
   - This work is based on "Human Heart 3D Model | Anatomy | Medical Project" (https://sketchfab.com/3d-models/human-heart-3d-model-anatomy-medical-project-5da08bb137014f0392c69f9997f777cd) by Mesh-Magnet (https://sketchfab.com/Mesh-Magnet) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
@@ -113,7 +113,7 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
 - License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Retrieved: 2026-12-09
 - Changes: Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.
-- Files: `wwwroot/models/bedside/nrb-mask.glb`
+- Files: `wwwroot/models/bedside/nrb-mask.glb`, `wwwroot/images/bedside/nrb-mask.webp`
 - Notes: Brand check: no logos or brand text (confirm on the model page).
 - Required attribution:
   - "RESERVER MASK" by 星医療酸器 / Hoshi Iryo-Sanki (7634hosi) on Sketchfab - CC BY 4.0
@@ -125,7 +125,7 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
 - License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Retrieved: 2026-12-09
 - Changes: Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.
-- Files: `wwwroot/models/bedside/nasal-cannula.glb`
+- Files: `wwwroot/models/bedside/nasal-cannula.glb`, `wwwroot/images/bedside/nasal-cannula.webp`
 - Notes: Brand check: no logos or brand text (confirm on the model page).
 - Required attribution:
   - "Nasal Cannula" by 星医療酸器 / Hoshi Iryo-Sanki (7634hosi) on Sketchfab - CC BY 4.0
@@ -137,7 +137,7 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
 - License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Retrieved: 2026-12-09
 - Changes: Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.
-- Files: `wwwroot/models/bedside/pulse-oximeter.glb`
+- Files: `wwwroot/models/bedside/pulse-oximeter.glb`, `wwwroot/images/bedside/pulse-oximeter.webp`
 - Notes: Brand check: no logos or brand text (confirm on the model page).
 - Required attribution:
   - "Pulse Oximeter | Free Model" by Nofil.Khan on Sketchfab - CC BY 4.0
@@ -149,7 +149,7 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
 - License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Retrieved: 2026-12-09
 - Changes: Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.
-- Files: `wwwroot/models/bedside/bp-cuff.glb`
+- Files: `wwwroot/models/bedside/bp-cuff.glb`, `wwwroot/images/bedside/bp-cuff.webp`
 - Notes: Brand check: no logos or brand text (confirm on the model page).
 - Required attribution:
   - "Sphygmomanometer Low Poly" by TheGiwi on Sketchfab - CC BY 4.0
@@ -161,7 +161,7 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
 - License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Retrieved: 2026-12-09
 - Changes: Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.
-- Files: `wwwroot/models/bedside/thermometer.glb`
+- Files: `wwwroot/models/bedside/thermometer.glb`, `wwwroot/images/bedside/thermometer.webp`
 - Notes: Brand check: no logos or brand text (confirm on the model page).
 - Required attribution:
   - "Digital thermometer" by 星医療酸器 / Hoshi Iryo-Sanki (7634hosi) on Sketchfab - CC BY 4.0
@@ -173,7 +173,7 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
 - License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Retrieved: 2026-12-09
 - Changes: Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.
-- Files: `wwwroot/models/bedside/stethoscope.glb`
+- Files: `wwwroot/models/bedside/stethoscope.glb`, `wwwroot/images/bedside/stethoscope.webp`
 - Notes: Brand check: no logos or brand text (confirm on the model page).
 - Required attribution:
   - "Stethoscope low poly" by zack424 on Sketchfab - CC BY 4.0
@@ -197,7 +197,7 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
 - License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Retrieved: 2026-12-09
 - Changes: Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.
-- Files: `wwwroot/models/bedside/iv-cannula.glb`
+- Files: `wwwroot/models/bedside/iv-cannula.glb`, `wwwroot/images/bedside/iv-set.webp`
 - Notes: Brand check: no logos or brand text (confirm on the model page).
 - Required attribution:
   - "IV Supplies" by Ethan Cragun (EDIIIC) on Sketchfab - CC BY 4.0
@@ -277,7 +277,17 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
 - License: [ISC](https://github.com/lucide-icons/lucide/blob/main/LICENSE)
 - Retrieved: 2026-12-09
 - Changes: Not modified.
-- Notes: UI icons for the dissection tools and structure tree.
+- Notes: UI icons across the app (Phase 16 replaced all emoji icons with Lucide).
+
+### Tailwind CSS v3.4.19 (built stylesheet)
+
+- Author: Tailwind Labs
+- Source: [Tailwind CSS CLI; built from Styles/tailwind.css with tailwind.config.js](https://tailwindcss.com/)
+- License: [MIT](https://github.com/tailwindlabs/tailwindcss/blob/v3.4.19/LICENSE)
+- Retrieved: 2026-12-10
+- Changes: Generated: only the utility classes the app uses, minified.
+- Files: `wwwroot/css/tailwind.css`
+- Notes: Replaces the Tailwind CDN script (Phase 18). The file keeps Tailwind's MIT licence header.
 
 ### Procedural waveform synthesis
 
@@ -285,6 +295,17 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
 - Source: ClinSim original
 - License: [MIT](https://opensource.org/license/mit)
 - Notes: Real-time ECG, respiration, SpO2 pleth and arterial pressure traces synthesized in code (wwwroot/js/waveforms.js) from the physiology engine's vitals.
+
+## Font
+
+### Plus Jakarta Sans and JetBrains Mono
+
+- Author: Tokotype (Plus Jakarta Sans); JetBrains (JetBrains Mono)
+- Source: [Google Fonts (loaded from fonts.googleapis.com; cached by the service worker)](https://fonts.google.com/specimen/Plus+Jakarta+Sans)
+- License: [SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/)
+- Retrieved: 2026-12-10
+- Changes: Not modified.
+- Notes: UI font and the monospace font for data and labels.
 
 ## Artwork
 
