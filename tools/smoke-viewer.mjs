@@ -31,7 +31,8 @@ for (const route of pages) {
   await page.waitForTimeout(1500);
 
   const canvas = await page.$('[data-anatomy-viewer] canvas');
-  const text = await page.evaluate(() => document.body.innerText);
+  // Only the anatomy viewer's own overlay (the bedside lists its optional models separately).
+  const text = await page.evaluate(() => document.querySelector('[data-anatomy-viewer]')?.parentElement?.innerText ?? '');
   const status = /Model not installed|failed to load|3D view unavailable/.exec(text)?.[0] ?? 'ready';
   const size = canvas ? await canvas.evaluate((c) => `${c.width}x${c.height}`) : 'none';
 
