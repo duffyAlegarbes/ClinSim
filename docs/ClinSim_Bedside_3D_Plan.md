@@ -98,13 +98,13 @@ Fallbacks follow the hard rules: a missing GLB shows "Model not installed: <path
 | # | State | Notes |
 |---|---|---|
 | B1 | Done | `patient.glb` 1.42 MB + five skins 0.98 MB. Deviations: the cyanosis mask is a vertex colour baked from MakeHuman's own `lips` and `fingernails` vertex groups (exact, no UV painting), so `make-cyanosis-mask.mjs` isn't needed. The bed is raised to 60° (High-Fowler's range 60-90°) instead of 45°, so the face is visible; this is a display pose (`BED_DEG` in `build-patient.py`). Hair is the CC0 `ponytail01` so masks and cannula sit clear. |
-| B2 | Tooling done, waiting for downloads | `tools/ingest-bedside-models.mjs` does everything in B2 once the zips are in `C:\DUFFY\ClinSim-assets\sketchfab-bedside\`. Sketchfab needs your signed-in account, so I can't download them. |
-| B3 | Done | `bedsideViewer.js` + `BedsideViewport.razor`; `PatientFigure.razor` deleted. Device placements in `scene.json` are first guesses until the models exist. |
+| B2 | Done (Phase 14c) | All 12 zips ingested, CC BY 4.0 confirmed. Ten ship: bed, IV stand, overbed table, NRB mask, nasal cannula, pulse oximeter, BP cuff, IV supplies, stethoscope, thermometer. Not shipped: the gloved hands (no hand placement pass yet) and the optional flowmeter (`ship: false` in the ingest tool). |
+| B3 | Done | `bedsideViewer.js` + `BedsideViewport.razor`; `PatientFigure.razor` deleted. Placements tuned in Phase 14c from measured geometry: each device's box in patient space was checked against its anchor and the limb radius (`deviceBoxes()`). `keepNodes` and `keepParts` cut one item out of a multi-item model (the cannula from the IV supplies kit, the wrapped cuff from the BP set). |
 | B4 | Done | Bone-based picking for clicks and drops, region glow, accessible region buttons. |
-| B5 | Tooling done | `tools/render-thumbnails.mjs` renders the tray images once models are ingested; the tray and hands keep the SVG drawings until then. Gloved-hand renders need the hands model and a placement pass. |
+| B5 | Done, without hands | Seven tray renders in `wwwroot/images/bedside/` (3-16 KB each); flat models are viewed down their thinnest axis. The hands HUD shows the item render without gloved hands. |
 | B6 | Done | bUnit tests, `smoke-bedside.mjs` drives the 3D view (20 checks), docs and credits. |
 
-After the downloads: ingest, `dotnet build`, restart, render thumbnails, `dotnet build`, then a short tuning pass on `scene.json` (device offset/rotation/size, `bed.mattressTop`) with screenshots.
+Open items for review: the bed model is flat (no raised backrest), so the 60° patient sits on a flat mattress; the thermometer is textured by its maker (7634hosi, Hoshi Iryo-Sanki) and needs a brand check on its Sketchfab page.
 
 ---
 
