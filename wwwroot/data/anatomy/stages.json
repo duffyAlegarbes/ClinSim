@@ -1,9 +1,10 @@
 {
-  "_comment": "3D viewer stages. Node names come from docs/model-inventory.md. A stage id matches a scenario's primaryOrganSystem. placement (optional): rotationDeg is applied first, then the model is scaled uniformly so its bounding-box height equals 'height' and moved so its bounding-box center sits at 'center' (glTF units, metres, Y up, +Z anterior). Without placement a model keeps its own coordinates, so Z-Anatomy files line up with each other. hotspots: [{structure, label}] place a clickable marker on the surface of a mapped structure.",
+  "_comment": "3D viewer stages. Node names come from docs/model-inventory.md. A stage id matches a scenario's primaryOrganSystem. organ: the word in the Simulation page title, as in General indicators of the <organ>. placement (optional): rotationDeg is applied first, then the model is scaled uniformly so its bounding-box height equals 'height' and moved so its bounding-box center sits at 'center' (glTF units, metres, Y up, +Z anterior). Without placement a model keeps its own coordinates, so Z-Anatomy files line up with each other. hotspots: [{structure, label}] place a clickable marker on the surface of a mapped structure.",
   "stages": [
     {
       "id": "respiratory",
       "label": "Lungs and heart",
+      "organ": "Lungs",
       "mode": "overview",
       "models": [
         {
@@ -37,6 +38,7 @@
     {
       "id": "cardiovascular",
       "label": "Heart",
+      "organ": "Heart",
       "mode": "dissect",
       "models": [
         {
@@ -101,6 +103,7 @@
     {
       "id": "thorax",
       "label": "Thorax (lungs, airways and heart)",
+      "organ": "Thorax",
       "mode": "dissect",
       "models": [
         {
@@ -170,6 +173,7 @@
     {
       "id": "neurological",
       "label": "Brain",
+      "organ": "Brain",
       "mode": "overview",
       "models": [
         {
@@ -184,6 +188,7 @@
     {
       "id": "renal",
       "label": "Kidneys and urinary tract",
+      "organ": "Kidneys",
       "mode": "overview",
       "models": [
         {
@@ -198,6 +203,7 @@
     {
       "id": "gastrointestinal",
       "label": "Digestive tract",
+      "organ": "Digestive tract",
       "mode": "overview",
       "models": [
         {
