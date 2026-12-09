@@ -20,14 +20,11 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { getLoader, fetchGlb, ModelMissingError, disposeObject } from './viewer/loading.js';
 import { createEnvironment, createLights, createStage, loadMaterialConfig, applyTissueMaterials } from './viewer/look.js';
 import { PhysiologyAnimator } from './viewer/physiology.js';
 import { annotateOriginalNames, buildPartIndex, partOf, explodeTargets, HoverOutline, HotspotLayer, clipPlane, CameraTween } from './viewer/interaction.js';
 
-const DRACO_PATH = new URL('./lib/three/addons/libs/draco/gltf/', import.meta.url).href;
 const HIGHLIGHT = new THREE.Color(0x38bdf8);
 const CLICK_SLOP_PX = 4;
 
@@ -45,39 +42,6 @@ export function detectQuality() {
     if (mem <= 4 || cores <= 4) return 'low';
     if (coarse || mem < 8) return 'medium';
     return 'high';
-}
-
-// One shared loader set: decoders are heavy and safe to reuse across viewers.
-let sharedLoader = null;
-function getLoader() {
-    if (sharedLoader) return sharedLoader;
-    const draco = new DRACOLoader();
-    draco.setDecoderPath(DRACO_PATH);
-    sharedLoader = new GLTFLoader();
-    sharedLoader.setDRACOLoader(draco);
-    sharedLoader.setMeshoptDecoder(MeshoptDecoder);
-    return sharedLoader;
-}
-
-class ModelMissingError extends Error {
-    constructor(path) {
-        super(`Model not installed: ${path}`);
-        this.path = path;
-    }
-}
-
-/** Fetch a GLB and fail clearly if it is absent (including hosts that answer 404s with index.html). */
-async function fetchGlb(url, signal) {
-    let res;
-    try {
-        res = await fetch(url, { signal });
-    } catch (err) {
-        if (err.name === 'AbortError') throw err;
-        throw new ModelMissingError(url);
-    }
-    const type = res.headers.get('content-type') ?? '';
-    if (!res.ok || type.includes('text/html')) throw new ModelMissingError(url);
-    return res.arrayBuffer();
 }
 
 export class ViewerInstance {
@@ -106,7 +70,7 @@ export class ViewerInstance {
 
         this.pointerDown = null;
         this.pointerMove = null;
-        this.clock = new THREE.Clock(false);
+        this.timer = new THREE.Timer();
         this.stage = null;
         this.environment = null;
         this.reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -682,13 +646,13 @@ export class ViewerInstance {
         const shouldRun = !this.disposed && !this.contextLost && this.visible && !document.hidden;
         if (shouldRun === this.running) return;
         this.running = shouldRun;
-        if (shouldRun) this.clock.start();
-        else this.clock.stop();
+        if (shouldRun) this.timer.reset(); // no jump after a pause
         this.renderer.setAnimationLoop(shouldRun ? this.onFrame : null);
     }
 
     onFrame() {
-        const dt = Math.min(this.clock.getDelta(), 0.1); // clamp after pauses
+        this.timer.update();
+        const dt = Math.min(this.timer.getDelta(), 0.1); // clamp after pauses
         if (this.pointerMove && this.parts.size) {
             const node = this.pick(this.pointerMove.x, this.pointerMove.y);
             this.hover.set(node);
@@ -798,20 +762,6 @@ function applyPlacement(object, placement) {
         object.position.add(new THREE.Vector3(...placement.center).sub(c));
         object.updateMatrixWorld(true);
     }
-}
-
-function disposeObject(object) {
-    object.traverse((o) => {
-        if (o.userData.isOutline) return; // shared outline material, owned by HoverOutline
-        if (o.geometry) o.geometry.dispose();
-        const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
-        for (const m of mats) {
-            for (const value of Object.values(m)) {
-                if (value && value.isTexture) value.dispose();
-            }
-            m.dispose();
-        }
-    });
 }
 
 /** Entry point for Blazor: returns a viewer whose methods are called through IJSObjectReference. */
