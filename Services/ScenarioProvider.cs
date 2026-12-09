@@ -7,6 +7,9 @@ namespace ClinSim.Services;
 
 public class ScenarioProvider
 {
+    /// <summary>The case the Simulation page runs (and the dashboard hero shows).</summary>
+    public const string ActiveScenarioId = "respiratory-distress";
+
     private readonly HttpClient _http;
     private List<Scenario>? _cachedScenarios;
 
