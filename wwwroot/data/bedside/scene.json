@@ -1,5 +1,5 @@
 {
-  "_comment": "3D bedside scene for js/bedsideViewer.js. tray: the model each tray item is rendered from by tools/render-thumbnails.mjs (venturi-mask has none: no free model). Paths are relative to wwwroot. Region bone patterns match three.js node names, which drop the dots of Blender bone names (upperarm01.L becomes upperarm01L). Anchors are measured from the posed mesh at load time (see bedsideViewer.js). Device offset is metres in patient space (+Y up, +Z the patient's front, -X the patient's right); rotation is degrees XYZ applied after the anchor's frame; size is the longest edge in metres. Placement values are first guesses until each Sketchfab model is installed and checked.",
+  "_comment": "3D bedside scene for js/bedsideViewer.js. tray: the model each tray item is rendered from by tools/render-thumbnails.mjs (venturi-mask has none: no free model). Paths are relative to wwwroot. Region bone patterns match three.js node names, which drop the dots of Blender bone names (upperarm01.L becomes upperarm01L). Anchors are measured from the posed mesh at load time (see bedsideViewer.js). Device offset is metres in patient space (+Y up, +Z the patient's front, -X the patient's right); rotation is degrees XYZ applied after the anchor's frame; size is the longest edge in metres. keepNodes keeps meshes whose name matches; keepParts keeps the connected pieces whose centre (model units) is near a seed point, for models that hold several items in one mesh. Placements were measured from each model (tools/README.md, bedside section) and should be checked by eye.",
   "patient": {
     "model": "models/bedside/patient.glb",
     "skins": {
@@ -13,12 +13,13 @@
   "bed": {
     "model": "models/bedside/hospital-bed.glb",
     "length": 2.1,
-    "mattressTop": 0.62,
-    "position": [0, 0, 0.35],
-    "rotationY": 0
+    "mattressTop": 0.76,
+    "position": [0, 0, 0.42],
+    "rotationY": 90
   },
   "props": [
-    { "id": "iv-stand", "model": "models/bedside/iv-stand.glb", "size": 1.9, "position": [-0.75, 0, -0.15], "rotationY": 0 }
+    { "id": "iv-stand", "model": "models/bedside/iv-stand.glb", "size": 1.9, "position": [-0.62, 0, -0.25], "rotationY": 0 },
+    { "id": "overbed-table", "model": "models/bedside/overbed-table.glb", "size": 1.0, "position": [0.72, 0, 0.55], "rotationY": 0 }
   ],
   "regions": {
     "face": "^(head|jaw|neck0[1-3]|eye[LR]|levator.*|oculi.*|orbicularis.*|oris.*|risorius.*|temporalis.*|special.*|tongue.*)$",
@@ -37,11 +38,11 @@
     "iv-set": "models/bedside/iv-cannula.glb"
   },
   "devices": {
-    "nasal-cannula": { "model": "models/bedside/nasal-cannula.glb", "anchor": "nose", "size": 0.2, "offset": [0, -0.012, 0.0], "rotation": [0, 0, 0] },
-    "nrb-mask": { "model": "models/bedside/nrb-mask.glb", "anchor": "mouth", "size": 0.3, "offset": [0, 0.0, 0.03], "rotation": [0, 0, 0] },
-    "venturi-mask": { "model": "models/bedside/nrb-mask.glb", "anchor": "mouth", "size": 0.3, "offset": [0, 0.0, 0.03], "rotation": [0, 0, 0] },
-    "pulse-oximeter": { "model": "models/bedside/pulse-oximeter.glb", "anchor": "rightIndexTip", "size": 0.06, "offset": [0, 0.005, 0], "rotation": [0, 0, 0] },
-    "bp-cuff": { "model": "models/bedside/bp-cuff.glb", "anchor": "leftUpperArm", "size": 0.18, "offset": [0, 0, 0], "rotation": [0, 0, 0] },
-    "iv-set": { "model": "models/bedside/iv-cannula.glb", "anchor": "rightForearm", "size": 0.09, "offset": [0, 0.02, 0], "rotation": [0, 0, 0] }
+    "nasal-cannula": { "model": "models/bedside/nasal-cannula.glb", "anchor": "nose", "size": 0.16, "offset": [0, 0.007, -0.047], "rotation": [0, 0, 0] },
+    "nrb-mask": { "model": "models/bedside/nrb-mask.glb", "anchor": "mouth", "size": 0.28, "offset": [0, -0.054, 0.012], "rotation": [0, 0, 0] },
+    "venturi-mask": { "model": "models/bedside/nrb-mask.glb", "anchor": "mouth", "size": 0.28, "offset": [0, -0.054, 0.012], "rotation": [0, 0, 0] },
+    "pulse-oximeter": { "model": "models/bedside/pulse-oximeter.glb", "anchor": "rightIndexTip", "size": 0.055, "offset": [0, 0, 0], "rotation": [-90, 0, 0] },
+    "bp-cuff": { "model": "models/bedside/bp-cuff.glb", "anchor": "leftUpperArm", "keepParts": [[-0.015, 0.255, -0.705]], "size": 0.15, "offset": [0, 0, 0], "rotation": [0, 0, 90] },
+    "iv-set": { "model": "models/bedside/iv-cannula.glb", "anchor": "rightForearm", "keepNodes": "^(Catheter1|blue_thingy|Split|clamp|tube)_", "size": 0.06, "offset": [0, 0.03, 0], "rotation": [-90, 0, 0] }
   }
 }
