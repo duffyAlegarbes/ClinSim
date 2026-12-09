@@ -1,0 +1,46 @@
+@* Pre-rendered organ image for a case (tools/render-organ-thumbnails.mjs renders them once from the
+   real anatomy models; nothing is drawn at runtime). Shows a skeleton while loading and a
+   "not installed" note if the file is missing. *@
+<div class="relative overflow-hidden bg-gradient-to-b from-slate-50 to-slate-100 @Class" data-organ-image="@Stage">
+    @if (failed)
+    {
+        <div class="absolute inset-0 flex flex-col items-center justify-center gap-1 p-3 text-center text-slate-500">
+            <LucideIcon Name="image-off" Size="20" />
+            <span class="text-xs font-mono break-all">Image not installed: @Src</span>
+        </div>
+    }
+    else
+    {
+        @if (!loaded)
+        {
+            <div class="absolute inset-0 animate-pulse bg-slate-100" aria-hidden="true"></div>
+        }
+        <img src="@Src" alt="@Alt" loading="@(Eager ? "eager" : "lazy")" decoding="async" width="640" height="480"
+             class="relative w-full h-full object-contain transition-opacity duration-300 @(loaded ? "opacity-100" : "opacity-0")"
+             @onload="() => loaded = true" @onerror="() => failed = true" />
+    }
+</div>
+
+@code {
+    /// <summary>Anatomy stage id, which matches a scenario's primaryOrganSystem (e.g. "respiratory").</summary>
+    [Parameter, EditorRequired] public string Stage { get; set; } = string.Empty;
+    [Parameter] public string Alt { get; set; } = string.Empty;
+    [Parameter] public string Class { get; set; } = string.Empty;
+    [Parameter] public bool Eager { get; set; }
+
+    private bool loaded;
+    private bool failed;
+    private string? lastStage;
+
+    public static string PathFor(string stage) => $"images/organs/{(string.IsNullOrWhiteSpace(stage) ? "thorax" : stage.Trim().ToLowerInvariant())}.webp";
+
+    private string Src => PathFor(Stage);
+
+    protected override void OnParametersSet()
+    {
+        if (lastStage == Stage) return;
+        lastStage = Stage;
+        loaded = false;
+        failed = false;
+    }
+}
