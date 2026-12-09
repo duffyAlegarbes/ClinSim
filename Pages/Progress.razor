@@ -2,6 +2,7 @@
 @using ClinSim.Services
 @using ClinSim.Models
 @inject OfflineStorageService Storage
+@inject LowDataModeService LowData
 @inject NavigationManager Nav
 
 <div class="max-w-5xl mx-auto space-y-6 pb-20">
@@ -63,11 +64,12 @@
 
         <div class="bg-slate-50 p-4 rounded-2xl border border-slate-100 flex items-center justify-between">
             <div>
-                <span class="text-caption text-slate-500 block uppercase font-bold">Low-Bandwidth Mode</span>
-                <span class="text-xs font-bold text-slate-800">@(lowBandwidth ? "Enabled (Saves 4G)" : "Standard (Full PBR)")</span>
+                <span class="text-caption text-slate-500 block uppercase font-bold" id="low-data-label">Low-data mode</span>
+                <span class="text-xs font-bold text-slate-800" data-low-data-state>@(lowBandwidth ? "On: still images, 3D on request" : "Off: 3D models load")</span>
             </div>
-            <button @onclick="ToggleLowBandwidth" class="px-3 py-1.5 rounded-xl border font-bold text-caption transition @(lowBandwidth ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-white text-slate-600 border-slate-200")">
-                Toggle
+            <button type="button" role="switch" aria-checked="@(lowBandwidth ? "true" : "false")" aria-labelledby="low-data-label" @onclick="ToggleLowBandwidth" data-low-data-toggle
+                    class="px-3 py-1.5 rounded-xl border font-bold text-caption transition @(lowBandwidth ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-white text-slate-600 border-slate-200")">
+                @(lowBandwidth ? "Turn off" : "Turn on")
             </button>
         </div>
     </div>
@@ -171,7 +173,7 @@
     protected override async Task OnInitializedAsync()
     {
         isOnline = await Storage.IsOnlineAsync();
-        lowBandwidth = await Storage.GetLowBandwidthModeAsync();
+        lowBandwidth = await LowData.IsEnabledAsync();
         savedSessions = await Storage.GetSessionsAsync();
 
         // Seed initial sample session if IndexedDB is brand new
@@ -194,10 +196,10 @@
     private async Task ToggleLowBandwidth()
     {
         lowBandwidth = !lowBandwidth;
-        await Storage.SetLowBandwidthModeAsync(lowBandwidth);
-        statusMessage = lowBandwidth 
-            ? "Low-Bandwidth Mode enabled: 3D textures compressed for cellular mobile data." 
-            : "Standard Mode enabled: Full resolution PBR shading restored.";
+        await LowData.SetAsync(lowBandwidth);
+        statusMessage = lowBandwidth
+            ? "Low-data mode on: the 3D viewer shows a still image of the organ and loads models only when you ask."
+            : "Low-data mode off: 3D models load automatically.";
     }
 
     private async Task ExportRecords()

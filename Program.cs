@@ -20,6 +20,7 @@ builder.Services.AddScoped<BedsideDataService>();
 builder.Services.AddScoped<PhysiologyEngine>();
 
 builder.Services.AddScoped<OfflineStorageService>();
+builder.Services.AddScoped<LowDataModeService>();
 
 builder.Services.AddScoped<IAiCompanion, CurriculumGroundedAiCompanion>();
 
