@@ -16,10 +16,10 @@
                     data-equipment="@item.Id"
                     class="w-full h-full flex flex-col items-center gap-1 p-2.5 rounded-2xl border text-center transition
                            @(held ? "bg-blue-50 border-blue-300 ring-2 ring-blue-200" : onPatient ? "bg-emerald-50/60 border-emerald-200" : "bg-white border-slate-200 hover:border-studio-blue hover:bg-slate-50")
-                           @(reason != null ? "opacity-60" : "")">
+                           @(reason != null ? "bg-slate-50 border-dashed [&_img]:opacity-50 [&_svg]:opacity-50" : "")">
                 <EquipmentImage ItemId="@item.Id" Size="44" Label="@item.Name" />
                 <span class="text-xs font-bold text-slate-800 leading-tight">@item.Name</span>
-                <span id="@($"eq-{item.Id}-state")" class="text-[11px] font-mono @(reason != null ? "text-amber-700" : onPatient ? "text-emerald-700" : held ? "text-studio-blue" : "text-slate-500")">
+                <span id="@($"eq-{item.Id}-state")" class="text-caption font-mono @(reason != null ? "text-amber-700" : onPatient ? "text-emerald-700" : held ? "text-studio-blue" : "text-slate-500")">
                     @(reason != null ? "Not in this case" : onPatient ? "On patient" : held ? "In hand" : item.Hand == "right" ? "Right hand" : "Left hand")
                 </span>
             </button>

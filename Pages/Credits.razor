@@ -9,7 +9,7 @@
         <div>
             <div class="flex items-center gap-2">
                 <span class="text-xs font-mono font-bold text-studio-blue uppercase">Open-Source Asset Registry</span>
-                <span class="px-2 py-0.5 rounded-full bg-blue-50 text-studio-blue text-[11px] font-mono font-bold">assets.json</span>
+                <span class="px-2 py-0.5 rounded-full bg-blue-50 text-studio-blue text-caption font-mono font-bold">assets.json</span>
             </div>
             <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">Credits & Asset Licensing</h1>
             <p class="text-xs text-slate-500 font-mono">
@@ -27,7 +27,7 @@
     </div>
 
     <!-- License Inventory -->
-    <div class="bg-white border border-studio-border rounded-[32px] p-7 shadow-soft space-y-4">
+    <div class="bg-white border border-studio-border rounded-panel p-7 shadow-soft space-y-4">
         <span class="text-xs font-bold text-slate-900 font-mono uppercase block">
             <span class="text-studio-blue mr-1">•</span> Third-Party Data & Visual Asset Licenses
         </span>
@@ -56,7 +56,7 @@
             @foreach (var group in _registry.Assets.GroupBy(a => a.Category))
             {
                 <div class="space-y-3">
-                    <h2 class="text-[11px] font-mono font-bold uppercase text-slate-500 pt-2">@group.Key</h2>
+                    <h2 class="text-caption font-mono font-bold uppercase text-slate-500 pt-2">@group.Key</h2>
 
                     @foreach (var asset in group)
                     {
@@ -83,24 +83,24 @@
                             </div>
 
                             <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-slate-600">
-                                <dt class="font-mono text-slate-400">Author</dt>
+                                <dt class="font-mono text-slate-500">Author</dt>
                                 <dd>@asset.Author</dd>
-                                <dt class="font-mono text-slate-400">Source</dt>
+                                <dt class="font-mono text-slate-500">Source</dt>
                                 <dd>@asset.Source</dd>
                                 @if (!string.IsNullOrEmpty(asset.RetrievedOn))
                                 {
-                                    <dt class="font-mono text-slate-400">Retrieved</dt>
+                                    <dt class="font-mono text-slate-500">Retrieved</dt>
                                     <dd>@asset.RetrievedOn</dd>
                                 }
                                 @if (!string.IsNullOrEmpty(asset.Modified))
                                 {
-                                    <dt class="font-mono text-slate-400">Changes</dt>
+                                    <dt class="font-mono text-slate-500">Changes</dt>
                                     <dd>@asset.Modified</dd>
                                 }
                                 @if (asset.Files.Count > 0)
                                 {
-                                    <dt class="font-mono text-slate-400">Files</dt>
-                                    <dd class="font-mono text-[11px] break-all">@string.Join(", ", asset.Files)</dd>
+                                    <dt class="font-mono text-slate-500">Files</dt>
+                                    <dd class="font-mono text-caption break-all">@string.Join(", ", asset.Files)</dd>
                                 }
                             </dl>
 
@@ -116,7 +116,7 @@
 
                             @if (!string.IsNullOrEmpty(asset.Notes))
                             {
-                                <p class="text-[11px] text-slate-500">@asset.Notes</p>
+                                <p class="text-caption text-slate-500">@asset.Notes</p>
                             }
                         </div>
                     }
@@ -126,7 +126,7 @@
     </div>
 
     <!-- Educational Non-Replacement Disclaimer -->
-    <div class="p-6 bg-blue-50/70 border border-blue-200 rounded-[28px] text-xs text-slate-700 leading-relaxed space-y-1">
+    <div class="p-6 bg-blue-50/70 border border-blue-200 rounded-card text-xs text-slate-700 leading-relaxed space-y-1">
         <strong class="text-studio-blue block font-bold font-mono uppercase text-sm">Persistent Educational Disclaimer:</strong>
         <p>ClinSim is an educational clinical simulator designed to support student training and retention. It is NOT certified medical device software and must never replace actual clinical preceptorship, hospital clinical duties, official institutional protocols, or professional medical guidance.</p>
     </div>

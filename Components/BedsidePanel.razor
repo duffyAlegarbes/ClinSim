@@ -3,7 +3,7 @@
 @inject PhysiologyEngine Sim
 @inject BedsideDataService Data
 
-<section class="bg-white border border-studio-border rounded-[28px] p-5 shadow-soft space-y-5" aria-label="Bedside" data-bedside>
+<section class="bg-white border border-studio-border rounded-card p-5 shadow-soft space-y-5" aria-label="Bedside" data-bedside>
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
         <div>
             <h2 class="text-sm font-bold text-slate-900">Bedside</h2>
@@ -12,7 +12,7 @@
         <div class="flex items-center gap-3">
             @if (caseData?.ReviewStatus == "draft" || rules?.ReviewStatus == "draft")
             {
-                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold font-mono bg-amber-50 text-amber-700 border border-amber-200"
+                <span class="px-2.5 py-1 rounded-full text-caption font-bold font-mono bg-amber-50 text-amber-700 border border-amber-200"
                       title="@(caseData?.ReviewNotes ?? rules?.ReviewNotes)">Draft: faculty review pending</span>
             }
             @if (rules?.SkinTones.Count > 0)
@@ -78,7 +78,7 @@
         @if (controller.Attached.Count > 0)
         {
             <div class="flex flex-wrap items-center gap-2" aria-label="Devices on the patient">
-                <span class="text-[11px] font-bold text-slate-500 font-mono uppercase">On patient</span>
+                <span class="text-caption font-bold text-slate-500 font-mono uppercase">On patient</span>
                 @foreach (var (id, region) in controller.Attached)
                 {
                     var item = controller.Find(id);

@@ -42,7 +42,7 @@ public class CurriculumGroundedAiCompanion : IAiCompanion
             {
                 GuardrailTriggered = true,
                 IsGrounded = false,
-                AnswerText = "⚠️ SAFETY NOTICE: ClinSim is an educational simulation tool for medical and nursing students. I am prohibited from providing diagnoses, treatment recommendations, or medical advice for real patients. If you or someone you know is experiencing medical symptoms, please contact emergency medical services or a licensed physician immediately.",
+                AnswerText = "SAFETY NOTICE: ClinSim is an educational simulation tool for medical and nursing students. I am prohibited from providing diagnoses, treatment recommendations, or medical advice for real patients. If you or someone you know is experiencing medical symptoms, please contact emergency medical services or a licensed physician immediately.",
                 Citations = new List<string> { "ClinSim Educational Safety Protocol (§9 Guardrails)" }
             };
         }

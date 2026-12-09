@@ -9,7 +9,7 @@
         <div>
             <div class="flex items-center gap-2">
                 <span class="text-xs font-mono font-bold text-studio-blue uppercase">Evidence-Informed Serious Games</span>
-                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-mono font-bold">Nursing Simulation</span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-caption font-mono font-bold">Nursing Simulation</span>
             </div>
             <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">Clinical Challenge Arena</h1>
             <p class="text-xs text-slate-500">Practice escape room cases, branching decisions, and multi-patient ward triage</p>
@@ -23,35 +23,36 @@
     <!-- Mode Selector Pills -->
     <div class="flex flex-wrap gap-2 text-xs font-mono font-bold">
         <button @onclick='() => selectedMode = "escape"' class="px-4 py-2 rounded-full border transition @(selectedMode == "escape" ? "bg-studio-blue text-white shadow-floating border-studio-blue" : "bg-white text-slate-600 border-studio-border hover:bg-slate-50")">
-            🔐 1. Escape Room: Locked Ward
+            <span class="inline-flex items-center gap-1.5"><LucideIcon Name="lock" Size="14" /> 1. Escape Room: Locked Ward</span>
         </button>
         <button @onclick='() => selectedMode = "branching"' class="px-4 py-2 rounded-full border transition @(selectedMode == "branching" ? "bg-studio-blue text-white shadow-floating border-studio-blue" : "bg-white text-slate-600 border-studio-border hover:bg-slate-50")">
-            🌿 2. Rapid Branching Decision
+            <span class="inline-flex items-center gap-1.5"><LucideIcon Name="git-branch" Size="14" /> 2. Rapid Branching Decision</span>
         </button>
         <button @onclick='() => selectedMode = "triage"' class="px-4 py-2 rounded-full border transition @(selectedMode == "triage" ? "bg-studio-blue text-white shadow-floating border-studio-blue" : "bg-white text-slate-600 border-studio-border hover:bg-slate-50")">
-            🏥 3. Ward Rounds Triage
+            <span class="inline-flex items-center gap-1.5"><LucideIcon Name="hospital" Size="14" /> 3. Ward Rounds Triage</span>
         </button>
     </div>
 
     <!-- ================= MODE 1: ESCAPE ROOM ================= -->
     @if (selectedMode == "escape")
     {
-        <div class="bg-white border border-studio-border rounded-[32px] p-6 shadow-soft space-y-5">
+        <div class="bg-white border border-studio-border rounded-panel p-6 shadow-soft space-y-5">
             <div class="flex justify-between items-center border-b border-slate-100 pb-3">
                 <div>
-                    <span class="text-[11px] font-mono uppercase text-studio-blue font-bold">Clinical Puzzle Lock @(escapeStep + 1) of 3</span>
-                    <h3 class="text-lg font-bold text-slate-900">@currentPuzzle.DoorName</h3>
+                    <span class="text-caption font-mono uppercase text-studio-blue font-bold">Clinical Puzzle Lock @(escapeStep + 1) of 3</span>
+                    <h2 class="text-lg font-bold text-slate-900">@currentPuzzle.DoorName</h2>
                 </div>
-                <span class="px-3 py-1 bg-slate-100 text-slate-600 rounded-full font-mono text-xs font-bold">
-                    @(allPuzzlesSolved ? "🎉 WARD UNLOCKED" : "🔒 LOCKED")
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-100 text-slate-600 rounded-full font-mono text-xs font-bold">
+                    <LucideIcon Name="@(allPuzzlesSolved ? "lock-open" : "lock")" Size="14" />
+                    @(allPuzzlesSolved ? "WARD UNLOCKED" : "LOCKED")
                 </span>
             </div>
 
             @if (allPuzzlesSolved)
             {
                 <div class="p-8 text-center bg-emerald-50 rounded-2xl border border-emerald-200 space-y-2">
-                    <span class="text-4xl block">🔓</span>
-                    <h4 class="text-base font-bold text-emerald-900">Ward Successfully Unlocked!</h4>
+                    <LucideIcon Name="party-popper" Size="40" Class="mx-auto text-emerald-700" />
+                    <h3 class="text-base font-bold text-emerald-900">Ward Successfully Unlocked!</h3>
                     <p class="text-xs text-emerald-700 max-w-md mx-auto">You accurately interpreted the ABG, neutralized the lethal arrhythmia, and titrated targeted oxygen therapy under time pressure.</p>
                     <button @onclick="ResetEscapeRoom" class="mt-3 px-5 py-2 bg-emerald-700 text-white rounded-full text-xs font-bold">Play Again</button>
                 </div>
@@ -65,26 +66,27 @@
                     </div>
 
                     <div class="p-3 bg-blue-50/70 border border-blue-100 rounded-2xl font-mono text-xs">
-                        <span class="font-bold text-studio-blue block text-[11px] uppercase">Telemetry / Clue Artifact:</span>
+                        <span class="font-bold text-studio-blue block text-caption uppercase">Telemetry / Clue Artifact:</span>
                         <strong class="text-slate-900 text-sm">@currentPuzzle.ClueArtifact</strong>
                     </div>
 
                     <div class="space-y-2 pt-2">
-                        <span class="font-mono text-[11px] font-bold text-slate-500 block">Choose the correct clinical key to unlock:</span>
+                        <span class="font-mono text-caption font-bold text-slate-500 block">Choose the correct clinical key to unlock:</span>
                         @for (int i = 0; i < currentPuzzle.Options.Count; i++)
                         {
                             int optIndex = i;
                             <button @onclick="() => SolvePuzzleOption(optIndex)" class="w-full text-left p-3.5 rounded-2xl border border-studio-border hover:border-studio-blue bg-white hover:bg-slate-50 transition flex items-center justify-between">
                                 <span class="font-medium text-slate-800">@currentPuzzle.Options[optIndex]</span>
-                                <span class="text-slate-400 font-mono text-xs">Unlock &rarr;</span>
+                                <span class="text-slate-500 font-mono text-xs">Unlock &rarr;</span>
                             </button>
                         }
                     </div>
 
                     @if (!string.IsNullOrEmpty(feedbackMessage))
                     {
-                        <div class="p-3 rounded-xl border text-xs @(isCorrectFeedback ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-rose-50 text-rose-800 border-rose-200")">
-                            @feedbackMessage
+                        <div class="p-3 rounded-xl border text-xs flex items-start gap-2 @(isCorrectFeedback ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-rose-50 text-rose-800 border-rose-200")" role="status">
+                            <LucideIcon Name="@(isCorrectFeedback ? "circle-check" : "circle-x")" Size="14" Class="mt-0.5 shrink-0" />
+                            <span>@feedbackMessage</span>
                         </div>
                     }
                 </div>
@@ -95,7 +97,7 @@
     <!-- ================= MODE 2: BRANCHING DECISION ================= -->
     @if (selectedMode == "branching")
     {
-        <div class="bg-white border border-studio-border rounded-[32px] p-6 shadow-soft space-y-4">
+        <div class="bg-white border border-studio-border rounded-panel p-6 shadow-soft space-y-4">
             <div class="flex justify-between items-center border-b border-slate-100 pb-3">
                 <span class="text-xs font-mono font-bold text-studio-blue uppercase">Rapid Decision Tree</span>
                 <span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-xs font-mono font-bold">
@@ -109,11 +111,11 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                 <button @onclick="() => ChooseBranch(true)" class="p-4 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-studio-blue rounded-2xl text-left transition">
-                    <span class="text-[11px] font-mono text-studio-blue uppercase font-bold block mb-1">Option A:</span>
+                    <span class="text-caption font-mono text-studio-blue uppercase font-bold block mb-1">Option A:</span>
                     <strong class="text-xs text-slate-900 block">@branchingCase.OptionA</strong>
                 </button>
                 <button @onclick="() => ChooseBranch(false)" class="p-4 bg-slate-50 hover:bg-rose-50 border border-slate-200 hover:border-rose-300 rounded-2xl text-left transition">
-                    <span class="text-[11px] font-mono text-rose-600 uppercase font-bold block mb-1">Option B:</span>
+                    <span class="text-caption font-mono text-rose-700 uppercase font-bold block mb-1">Option B:</span>
                     <strong class="text-xs text-slate-900 block">@branchingCase.OptionB</strong>
                 </button>
             </div>
@@ -121,7 +123,7 @@
             @if (!string.IsNullOrEmpty(branchingOutcome))
             {
                 <div class="p-4 rounded-2xl border text-xs leading-relaxed @(isBranchAOptimal ? "bg-emerald-50 border-emerald-200 text-emerald-900" : "bg-rose-50 border-rose-200 text-rose-900")">
-                    <strong class="block font-bold mb-1">@(isBranchAOptimal ? "✓ Optimal Nursing Judgment:" : "⚠️ Complication Incurred:")</strong>
+                    <strong class="flex items-center gap-1.5 font-bold mb-1"><LucideIcon Name="@(isBranchAOptimal ? "circle-check" : "triangle-alert")" Size="14" /> @(isBranchAOptimal ? "Optimal Nursing Judgment:" : "Complication Incurred:")</strong>
                     @branchingOutcome
                 </div>
             }
@@ -131,10 +133,10 @@
     <!-- ================= MODE 3: WARD ROUNDS TRIAGE ================= -->
     @if (selectedMode == "triage")
     {
-        <div class="bg-white border border-studio-border rounded-[32px] p-6 shadow-soft space-y-4">
+        <div class="bg-white border border-studio-border rounded-panel p-6 shadow-soft space-y-4">
             <div class="flex justify-between items-center border-b border-slate-100 pb-3">
                 <span class="text-xs font-mono font-bold text-studio-blue uppercase">Emergency Triage Prioritization</span>
-                <span class="text-xs text-slate-400 font-mono">Rank patients by ABC urgency</span>
+                <span class="text-xs text-slate-500 font-mono">Rank patients by ABC urgency</span>
             </div>
 
             <p class="text-xs text-slate-600">
@@ -148,11 +150,11 @@
                         <div class="text-xs">
                             <span class="font-bold text-slate-900 block">@pt.PatientName, @pt.Age Yrs</span>
                             <span class="text-slate-600 block">@pt.ChiefComplaint</span>
-                            <span class="text-[11px] font-mono text-amber-700 font-bold mt-1 block">@pt.VitalsPreview</span>
+                            <span class="text-caption font-mono text-amber-700 font-bold mt-1 block">@pt.VitalsPreview</span>
                         </div>
 
                         <div class="flex items-center gap-2 font-mono text-xs">
-                            <span class="text-slate-400 text-[11px]">Rank:</span>
+                            <span class="text-slate-500 text-caption">Rank:</span>
                             @for (int r = 1; r <= 4; r++)
                             {
                                 int rankNum = r;
@@ -236,7 +238,7 @@
         if (selectedIndex == currentPuzzle.CorrectOptionIndex)
         {
             isCorrectFeedback = true;
-            feedbackMessage = $"✓ Correct! Door {escapeStep + 1} unlocked. {currentPuzzle.Rationale}";
+            feedbackMessage = $"Correct! Door {escapeStep + 1} unlocked. {currentPuzzle.Rationale}";
             if (escapeStep < escapePuzzles.Count - 1)
             {
                 escapeStep++;
@@ -249,7 +251,7 @@
         else
         {
             isCorrectFeedback = false;
-            feedbackMessage = "✗ Incorrect clinical choice. Review the telemetry artifact clue.";
+            feedbackMessage = "Incorrect clinical choice. Review the telemetry artifact clue.";
         }
     }
 

@@ -12,12 +12,12 @@
         <div>
             <span class="text-xs font-mono font-bold text-studio-blue uppercase">Post-Simulation Structured Debrief</span>
             <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Clinical Performance Evaluation</h1>
-            <p class="text-xs text-slate-400 mt-0.5 font-mono">Case: Acute Respiratory Distress • NCSBN Clinical Judgment Model</p>
+            <p class="text-xs text-slate-500 mt-0.5 font-mono">Case: Acute Respiratory Distress • NCSBN Clinical Judgment Model</p>
         </div>
 
         <div class="flex gap-2">
-            <button @onclick="@(() => Nav.NavigateTo("simulation"))" class="px-4 py-2 bg-white border border-studio-border text-slate-700 font-bold text-xs rounded-full hover:bg-slate-50 transition shadow-sm">
-                ↺ Retry Scenario
+            <button @onclick="@(() => Nav.NavigateTo("simulation"))" class="px-4 py-2 bg-white border border-studio-border text-slate-700 font-bold text-xs rounded-full hover:bg-slate-50 transition shadow-sm inline-flex items-center gap-1.5">
+                <LucideIcon Name="rotate-ccw" Size="14" /> Retry Scenario
             </button>
             <button @onclick="@(() => Nav.NavigateTo("scenarios"))" class="px-5 py-2 bg-studio-blue text-white font-bold text-xs rounded-full shadow-floating hover:opacity-90 transition">
                 Return to Library &rarr;
@@ -26,60 +26,63 @@
     </div>
 
     <!-- Overall Performance Score Dial -->
-    <div class="bg-white border border-studio-border rounded-[32px] p-6 shadow-soft flex flex-col md:flex-row items-center justify-between gap-6">
+    <div class="bg-white border border-studio-border rounded-panel p-6 shadow-soft flex flex-col md:flex-row items-center justify-between gap-6">
         <div class="flex items-center gap-6">
             <div class="w-24 h-24 rounded-full bg-blue-50 border-4 border-studio-blue flex flex-col items-center justify-center font-mono">
                 <span class="text-3xl font-extrabold text-studio-blue leading-none">@Sim.ScoreBreakdown.TotalScore</span>
-                <span class="text-[11px] text-slate-400 font-bold">/ 100</span>
+                <span class="text-caption text-slate-600 font-bold">/ 100</span>
             </div>
             <div>
                 <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold @(Sim.ScoreBreakdown.HasPassed ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-rose-50 text-rose-700 border border-rose-200")">
                     @(Sim.ScoreBreakdown.HasPassed ? "PASSED • Meets Clinical Standard" : "REMEDIATION REQUIRED")
                 </span>
-                <h3 class="text-lg font-bold text-slate-900 mt-1">NCSBN Competency Benchmark: 80%</h3>
+                <h2 class="text-lg font-bold text-slate-900 mt-1">NCSBN Competency Benchmark: 80%</h2>
                 <p class="text-xs text-slate-500">Duration: @(Sim.ElapsedSeconds / 60)m @(Sim.ElapsedSeconds % 60)s • Zero contraindicated safety violations</p>
             </div>
         </div>
 
         <!-- Add Misses to Review Deck Button -->
         <button @onclick="AddMissesToDeck" class="px-4 py-2.5 rounded-2xl bg-slate-50 border border-studio-border text-xs font-mono text-studio-blue font-bold hover:bg-blue-50 transition flex items-center gap-2">
-            <span>🗂️</span> @(deckAdded ? "Added to Spaced Review Deck ✓" : "Add Misses to Spaced Review Deck")
+            <LucideIcon Name="@(deckAdded ? "circle-check" : "library")" Size="14" /> @(deckAdded ? "Added to Spaced Review Deck" : "Add Misses to Spaced Review Deck")
         </button>
     </div>
 
     <!-- NCSBN Clinical Judgment 5-Domain Rubric Grid -->
+    @* TODO(faculty): the cue lines below (SpO2 89%, PaCO2 52, 15L Non-Rebreather, SpO2 97%) are fixed text,
+       not engine values, and the 15 L NRB / 97% target conflicts with the COPD 88-92% target. Clinical values were
+       left unchanged (CLAUDE.md); see docs/CLINICAL_REVIEW.md. *@
     <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center font-mono text-xs">
         <div class="bg-white p-4 rounded-2xl border border-studio-border shadow-soft">
-            <span class="text-[11px] text-slate-400 block uppercase font-bold">1. Recognize Cues</span>
+            <span class="text-caption text-slate-500 block uppercase font-bold">1. Recognize Cues</span>
             <span class="text-xl font-extrabold text-slate-800 block mt-1">@Sim.ScoreBreakdown.RecognizeCuesScore / 20</span>
-            <span class="text-[11px] text-emerald-600 font-bold block mt-0.5">Wheezes & SpO₂ 89%</span>
+            <span class="text-caption text-emerald-700 font-bold block mt-0.5">Wheezes & SpO₂ 89%</span>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-studio-border shadow-soft">
-            <span class="text-[11px] text-slate-400 block uppercase font-bold">2. Analyze Cues</span>
+            <span class="text-caption text-slate-500 block uppercase font-bold">2. Analyze Cues</span>
             <span class="text-xl font-extrabold text-slate-800 block mt-1">@Sim.ScoreBreakdown.AnalyzeCuesScore / 20</span>
-            <span class="text-[11px] text-emerald-600 font-bold block mt-0.5">PaCO₂ 52 Acidosis</span>
+            <span class="text-caption text-emerald-700 font-bold block mt-0.5">PaCO₂ 52 Acidosis</span>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-studio-border shadow-soft">
-            <span class="text-[11px] text-slate-400 block uppercase font-bold">3. Prioritize</span>
-            <span class="text-xl font-extrabold @(Sim.ScoreBreakdown.PrioritizeHypothesesScore == 20 ? "text-slate-800" : "text-amber-600") block mt-1">
+            <span class="text-caption text-slate-500 block uppercase font-bold">3. Prioritize</span>
+            <span class="text-xl font-extrabold @(Sim.ScoreBreakdown.PrioritizeHypothesesScore == 20 ? "text-slate-800" : "text-amber-700") block mt-1">
                 @Sim.ScoreBreakdown.PrioritizeHypothesesScore / 20
             </span>
-            <span class="text-[11px] text-slate-400 font-bold block mt-0.5">COPD Exacerbation</span>
+            <span class="text-caption text-slate-500 font-bold block mt-0.5">COPD Exacerbation</span>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-studio-border shadow-soft">
-            <span class="text-[11px] text-slate-400 block uppercase font-bold">4. Take Action</span>
+            <span class="text-caption text-slate-500 block uppercase font-bold">4. Take Action</span>
             <span class="text-xl font-extrabold text-slate-800 block mt-1">@Sim.ScoreBreakdown.TakeActionScore / 20</span>
-            <span class="text-[11px] text-emerald-600 font-bold block mt-0.5">15L Non-Rebreather</span>
+            <span class="text-caption text-emerald-700 font-bold block mt-0.5">15L Non-Rebreather</span>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-studio-border shadow-soft">
-            <span class="text-[11px] text-slate-400 block uppercase font-bold">5. Evaluate</span>
+            <span class="text-caption text-slate-500 block uppercase font-bold">5. Evaluate</span>
             <span class="text-xl font-extrabold text-slate-800 block mt-1">@Sim.ScoreBreakdown.EvaluateOutcomesScore / 20</span>
-            <span class="text-[11px] text-emerald-600 font-bold block mt-0.5">SpO₂ 97% Achieved</span>
+            <span class="text-caption text-emerald-700 font-bold block mt-0.5">SpO₂ 97% Achieved</span>
         </div>
     </div>
 
     <!-- Side-by-Side Timeline: Trainee Run vs. Golden Standard Protocol -->
-    <div class="bg-white border border-studio-border rounded-[32px] p-6 shadow-soft space-y-4">
+    <div class="bg-white border border-studio-border rounded-panel p-6 shadow-soft space-y-4">
         <span class="text-xs font-bold text-slate-800 font-mono uppercase block">
             <span class="text-studio-blue mr-1">•</span> Chronological Action Timeline & Clinical Path
         </span>
@@ -87,10 +90,10 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <!-- Left: Trainee's Recorded Actions -->
             <div class="space-y-2.5 font-mono text-xs">
-                <span class="text-[11px] font-bold text-slate-500 uppercase block">What You Did (Recorded Events):</span>
+                <span class="text-caption font-bold text-slate-500 uppercase block">What You Did (Recorded Events):</span>
                 @if (!Sim.EventLog.Any())
                 {
-                    <div class="p-4 bg-slate-50 rounded-2xl text-slate-400 text-center">No actions recorded.</div>
+                    <div class="p-4 bg-slate-50 rounded-2xl text-slate-500 text-center">No actions recorded.</div>
                 }
                 else
                 {
@@ -106,7 +109,7 @@
 
             <!-- Right: Golden Standard Protocol Path -->
             <div class="space-y-2.5 font-mono text-xs">
-                <span class="text-[11px] font-bold text-emerald-700 uppercase block">Expected Clinical Protocol (BTS / GOLD 2023):</span>
+                <span class="text-caption font-bold text-emerald-700 uppercase block">Expected Clinical Protocol (BTS / GOLD 2023):</span>
                 <div class="p-3 bg-emerald-50/60 rounded-2xl border border-emerald-200 flex items-start gap-2.5 text-emerald-900">
                     <span class="font-bold shrink-0">[00:00]</span>
                     <span>Recognize acute hypoxemia (SpO₂ 89%) and initiate High-Fowler's positioning.</span>
@@ -128,7 +131,7 @@
     </div>
 
     <!-- Clinical Rationales & Feedback Box -->
-    <div class="bg-white border border-studio-border rounded-[32px] p-6 shadow-soft space-y-4 text-xs leading-relaxed">
+    <div class="bg-white border border-studio-border rounded-panel p-6 shadow-soft space-y-4 text-xs leading-relaxed">
         <span class="text-xs font-bold text-slate-800 font-mono uppercase block">
             <span class="text-studio-blue mr-1">•</span> Clinical Decision Rationale & Debrief Points
         </span>

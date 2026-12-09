@@ -11,7 +11,7 @@
         <div>
             <div class="flex items-center gap-2">
                 <span class="text-xs font-mono font-bold text-studio-blue uppercase">Local Clinical Portfolio</span>
-                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-mono font-bold">
+                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-caption font-mono font-bold">
                     RA 10173 Data Privacy Local-First
                 </span>
             </div>
@@ -22,10 +22,10 @@
         <!-- Export & Import Buttons -->
         <div class="flex items-center gap-2">
             <button @onclick="ExportRecords" class="px-4 py-2 bg-studio-blue text-white rounded-full text-xs font-bold shadow-floating hover:opacity-90 transition flex items-center gap-1.5 font-mono">
-                <span>📥</span> Export Backup (JSON)
+                <LucideIcon Name="download" Size="14" /> Export Backup (JSON)
             </button>
             <label class="px-4 py-2 bg-white border border-studio-border text-slate-700 hover:bg-slate-50 rounded-full text-xs font-bold transition shadow-sm cursor-pointer flex items-center gap-1.5 font-mono">
-                <span>📤</span> Import Backup
+                <LucideIcon Name="upload" Size="14" /> Import Backup
                 <InputFile OnChange="HandleFileImport" class="hidden" accept=".json" />
             </label>
         </div>
@@ -36,16 +36,16 @@
     {
         <div class="p-3.5 rounded-2xl border text-xs font-mono font-bold flex justify-between items-center bg-blue-50 border-blue-200 text-studio-blue">
             <span>@statusMessage</span>
-            <button @onclick="() => statusMessage = null" class="text-slate-400 hover:text-slate-800 text-sm">&times;</button>
+            <button @onclick="() => statusMessage = null" class="text-slate-500 hover:text-slate-800 text-sm">&times;</button>
         </div>
     }
 
     <!-- PWA Offline & Storage Diagnostics Card -->
-    <div class="bg-white border border-studio-border rounded-[32px] p-6 shadow-soft grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono text-xs">
+    <div class="bg-white border border-studio-border rounded-panel p-6 shadow-soft grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono text-xs">
         <div class="bg-slate-50 p-4 rounded-2xl border border-slate-100 flex items-center gap-3">
-            <span class="text-2xl">📡</span>
+            <LucideIcon Name="@(isOnline ? "wifi" : "wifi-off")" Size="24" Class="text-slate-500 shrink-0" />
             <div>
-                <span class="text-[11px] text-slate-400 block uppercase font-bold">Network Connection</span>
+                <span class="text-caption text-slate-500 block uppercase font-bold">Network Connection</span>
                 <span class="text-sm font-bold @(isOnline ? "text-emerald-700" : "text-amber-700")">
                     @(isOnline ? "Online (Connected)" : "Offline (PWA Cache)")
                 </span>
@@ -53,27 +53,27 @@
         </div>
 
         <div class="bg-slate-50 p-4 rounded-2xl border border-slate-100 flex items-center gap-3">
-            <span class="text-2xl">💾</span>
+            <LucideIcon Name="hard-drive" Size="24" Class="text-slate-500 shrink-0" />
             <div>
-                <span class="text-[11px] text-slate-400 block uppercase font-bold">Database Storage</span>
+                <span class="text-caption text-slate-500 block uppercase font-bold">Database Storage</span>
                 <span class="text-sm font-bold text-slate-800">IndexedDB: Healthy</span>
-                <span class="text-[11px] text-slate-400 block">ClinSimDB (Local-Only)</span>
+                <span class="text-caption text-slate-500 block">ClinSimDB (Local-Only)</span>
             </div>
         </div>
 
         <div class="bg-slate-50 p-4 rounded-2xl border border-slate-100 flex items-center justify-between">
             <div>
-                <span class="text-[11px] text-slate-400 block uppercase font-bold">Low-Bandwidth Mode</span>
+                <span class="text-caption text-slate-500 block uppercase font-bold">Low-Bandwidth Mode</span>
                 <span class="text-xs font-bold text-slate-800">@(lowBandwidth ? "Enabled (Saves 4G)" : "Standard (Full PBR)")</span>
             </div>
-            <button @onclick="ToggleLowBandwidth" class="px-3 py-1.5 rounded-xl border font-bold text-[11px] transition @(lowBandwidth ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-white text-slate-600 border-slate-200")">
+            <button @onclick="ToggleLowBandwidth" class="px-3 py-1.5 rounded-xl border font-bold text-caption transition @(lowBandwidth ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-white text-slate-600 border-slate-200")">
                 Toggle
             </button>
         </div>
     </div>
 
     <!-- Competency Mastery Bars (CHED CMO 15 s. 2017) -->
-    <div class="bg-white border border-studio-border rounded-[32px] p-6 shadow-soft space-y-4">
+    <div class="bg-white border border-studio-border rounded-panel p-6 shadow-soft space-y-4">
         <div class="flex items-center gap-2">
             <span class="text-xs font-bold text-slate-800 font-mono uppercase">
                 <span class="text-studio-blue mr-1">•</span> Philippine BSN Competency Domains
@@ -115,18 +115,18 @@
     </div>
 
     <!-- Attempt History Log (Loaded dynamically from IndexedDB) -->
-    <div class="bg-white border border-studio-border rounded-[32px] p-6 shadow-soft space-y-4">
+    <div class="bg-white border border-studio-border rounded-panel p-6 shadow-soft space-y-4">
         <div class="flex justify-between items-center border-b border-slate-100 pb-3">
             <span class="text-xs font-bold text-slate-800 font-mono uppercase">
                 <span class="text-studio-blue mr-1">•</span> IndexedDB Simulation Attempt Records
             </span>
-            <span class="text-xs text-slate-400 font-mono">@savedSessions.Count recorded sessions</span>
+            <span class="text-xs text-slate-500 font-mono">@savedSessions.Count recorded sessions</span>
         </div>
 
         <div class="space-y-2.5 font-mono text-xs">
             @if (savedSessions.Count == 0)
             {
-                <div class="py-8 text-center text-slate-400 font-sans text-xs">
+                <div class="py-8 text-center text-slate-500 font-sans text-xs">
                     No simulation records stored yet. Completed clinical debriefs will persist here locally.
                 </div>
             }
@@ -140,17 +140,17 @@
                                 <strong class="text-slate-900 text-sm">@s.ScenarioId</strong>
                                 @if (s.IsSample) { <SampleDataBadge /> }
                             </div>
-                            <span class="text-[11px] text-slate-400">Date: @s.CompletedAt.ToLocalTime().ToString("MMM dd, yyyy • hh:mm tt")</span>
+                            <span class="text-caption text-slate-500">Date: @s.CompletedAt.ToLocalTime().ToString("MMM dd, yyyy • hh:mm tt")</span>
                         </div>
 
                         <div class="flex items-center gap-4">
                             <div class="text-right">
-                                <span class="text-[11px] text-slate-400 block uppercase font-bold">Performance</span>
+                                <span class="text-caption text-slate-500 block uppercase font-bold">Performance</span>
                                 <strong class="text-sm @(s.HasPassed() ? "text-emerald-700" : "text-amber-700")">
                                     @s.Score / 100
                                 </strong>
                             </div>
-                            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold @(s.HasPassed() ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-amber-50 text-amber-700 border border-amber-200")">
+                            <span class="px-2.5 py-1 rounded-full text-caption font-bold @(s.HasPassed() ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-amber-50 text-amber-700 border border-amber-200")">
                                 @(s.HasPassed() ? "PASSED" : "REMEDIATION")
                             </span>
                         </div>

@@ -7,9 +7,9 @@
 <div class="space-y-3">
     <label class="relative block">
         <span class="sr-only">Search structures</span>
-        <LucideIcon Name="search" Size="14" Class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+        <LucideIcon Name="search" Size="14" Class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
         <input type="search" placeholder="Search structures" value="@search" @oninput="OnSearch"
-               class="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-studio-border bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-200" />
+               class="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-studio-border bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-200" />
     </label>
 
     @if (Nodes.Count == 0)
@@ -46,7 +46,7 @@
                     @if (hasKids)
                     {
                         <button type="button" tabindex="-1" aria-hidden="true" @onclick="() => Toggle(n.Id)" @onclick:stopPropagation="true"
-                                class="w-5 h-5 flex items-center justify-center rounded text-slate-400 hover:text-slate-700">
+                                class="w-5 h-5 flex items-center justify-center rounded text-slate-500 hover:text-slate-700">
                             <LucideIcon Name="chevron-right" Size="14" Class="@(isOpen ? "rotate-90 transition-transform" : "transition-transform")" />
                         </button>
                     }
@@ -57,13 +57,13 @@
                     <span class="flex-1 truncate @(n.IsModel ? "font-bold text-slate-900" : "")" title="@n.Label">@Highlight(n.Label)</span>
                     @if (n.Structure != null)
                     {
-                        <span class="text-[11px] font-mono text-emerald-700 shrink-0" title="Study notes available">notes</span>
+                        <span class="text-caption font-mono text-emerald-700 shrink-0" title="Study notes available">notes</span>
                     }
                     @if (!n.IsModel && OnToggleVisibility.HasDelegate)
                     {
                         <button type="button" tabindex="-1" @onclick="() => OnToggleVisibility.InvokeAsync(n)" @onclick:stopPropagation="true"
                                 aria-label="@(isHidden ? $"Show {n.Label}" : $"Hide {n.Label}")" title="@(isHidden ? "Show" : "Hide")"
-                                class="w-6 h-6 flex items-center justify-center rounded text-slate-400 hover:text-slate-800 @(isHidden ? "" : "opacity-0 group-hover:opacity-100 group-focus:opacity-100")">
+                                class="w-6 h-6 flex items-center justify-center rounded text-slate-500 hover:text-slate-800 @(isHidden ? "" : "opacity-0 group-hover:opacity-100 group-focus:opacity-100")">
                             <LucideIcon Name="@(isHidden ? "eye-off" : "eye")" Size="14" />
                         </button>
                     }

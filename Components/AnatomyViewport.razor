@@ -2,7 +2,7 @@
 @inject AnatomyStageService Stages
 @implements IAsyncDisposable
 
-<div class="relative w-full @HeightClass bg-[radial-gradient(ellipse_at_50%_40%,#FFFFFF_0%,#F1F5F9_70%,#E8EDF3_100%)] border border-studio-border rounded-[32px] overflow-hidden shadow-soft select-none">
+<div class="relative w-full @HeightClass bg-[radial-gradient(ellipse_at_50%_40%,#FFFFFF_0%,#F1F5F9_70%,#E8EDF3_100%)] border border-studio-border rounded-panel overflow-hidden shadow-soft select-none">
 
     <!-- Viewer canvas (managed by js/anatomyViewer.js; Blazor renders no children here) -->
     <div @ref="canvasContainer" data-anatomy-viewer class="absolute inset-0 cursor-grab active:cursor-grabbing" aria-label="@AriaLabel" role="img"></div>
@@ -16,7 +16,7 @@
             <span class="text-xs font-mono text-slate-500">@(stage?.Label ?? StageId)</span>
         </div>
 
-        <p class="absolute bottom-4 left-6 right-20 z-10 text-[11px] font-mono text-slate-500 pointer-events-none">
+        <p class="absolute bottom-4 left-6 right-20 z-10 text-caption font-mono text-slate-500 pointer-events-none">
             Drag to rotate · Scroll to zoom · Right-drag to pan
         </p>
 

@@ -12,7 +12,7 @@
         <div>
             <div class="flex items-center gap-2">
                 <span class="text-xs font-mono font-bold text-studio-blue uppercase">Philippine Nursing Licensure Examination</span>
-                <span class="px-2 py-0.5 rounded-full bg-blue-50 text-studio-blue text-[11px] font-mono font-bold">5-Option Situational Set</span>
+                <span class="px-2 py-0.5 rounded-full bg-blue-50 text-studio-blue text-caption font-mono font-bold">5-Option Situational Set</span>
             </div>
             <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">PNLE Board Practice Simulator</h1>
             <p class="text-xs text-slate-500 font-mono">CHED CMO No. 15 s. 2017 Competency Framework • Timed Mock Session</p>
@@ -20,11 +20,11 @@
 
         <div class="flex items-center gap-3">
             <div class="bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl font-mono text-xs flex items-center gap-2">
-                <span class="text-slate-400">Time:</span>
+                <span class="text-slate-500">Time:</span>
                 <strong class="text-studio-blue text-sm">@FormatTimer(secondsElapsed)</strong>
             </div>
-            <button @onclick="ResetTest" class="px-4 py-2 border border-studio-border text-slate-600 rounded-full text-xs font-bold hover:bg-slate-50 transition shadow-sm">
-                ↺ Restart
+            <button @onclick="ResetTest" class="px-4 py-2 border border-studio-border text-slate-600 rounded-full text-xs font-bold hover:bg-slate-50 transition shadow-sm inline-flex items-center gap-1.5">
+                <LucideIcon Name="rotate-ccw" Size="14" /> Restart
             </button>
         </div>
     </div>
@@ -38,9 +38,9 @@
         </div>
 
         <!-- Situational Card -->
-        <div class="bg-white border border-studio-border rounded-[32px] p-8 shadow-soft space-y-6">
+        <div class="bg-white border border-studio-border rounded-panel p-8 shadow-soft space-y-6">
             <div class="space-y-3">
-                <span class="text-[11px] font-mono uppercase font-bold text-slate-400 block tracking-wider">
+                <span class="text-caption font-mono uppercase font-bold text-slate-500 block tracking-wider">
                     Competency: @CurrentQ.CompetencyStandard
                 </span>
                 <p class="text-base sm:text-lg font-bold text-slate-900 leading-relaxed font-sans">
@@ -58,8 +58,8 @@
                     <div @onclick="() => SelectOption(CurrentQ.Id, optIdx)" 
                          class="p-4 rounded-2xl border transition cursor-pointer flex items-center justify-between @(isSelected ? "bg-blue-50 border-studio-blue ring-2 ring-blue-200 text-studio-blue font-bold shadow-sm" : "bg-slate-50/70 border-slate-200/80 hover:bg-slate-100/70 text-slate-800")">
                         <span class="text-xs sm:text-sm font-sans">@CurrentQ.Options[optIdx]</span>
-                        <span class="w-5 h-5 rounded-full border flex items-center justify-center text-[11px] font-mono @(isSelected ? "bg-studio-blue text-white border-studio-blue" : "border-slate-300 text-transparent")">
-                            ✓
+                        <span class="w-5 h-5 rounded-full border flex items-center justify-center text-caption font-mono @(isSelected ? "bg-studio-blue text-white border-studio-blue" : "border-slate-300 text-transparent")">
+                            <LucideIcon Name="check" Size="12" StrokeWidth="3" />
                         </span>
                     </div>
                 }
@@ -91,11 +91,11 @@
     {
         <!-- Performance Analytics & Board Rationale Report -->
         <div class="space-y-6">
-            <div class="bg-white border border-studio-border rounded-[32px] p-8 shadow-soft flex flex-col md:flex-row items-center justify-between gap-6">
+            <div class="bg-white border border-studio-border rounded-panel p-8 shadow-soft flex flex-col md:flex-row items-center justify-between gap-6">
                 <div class="flex items-center gap-6">
                     <div class="w-24 h-24 rounded-full bg-blue-50 border-4 border-studio-blue flex flex-col items-center justify-center font-mono">
                         <span class="text-3xl font-extrabold text-studio-blue leading-none">@GetScorePercentage()%</span>
-                        <span class="text-[11px] text-slate-400 font-bold">@correctCount / @questions.Count</span>
+                        <span class="text-caption text-slate-500 font-bold">@correctCount / @questions.Count</span>
                     </div>
                     <div>
                         <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold @(GetScorePercentage() >= 75 ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-rose-50 text-rose-700 border border-rose-200")">
@@ -112,7 +112,7 @@
             </div>
 
             <!-- Item-by-Item Rationales -->
-            <div class="bg-white border border-studio-border rounded-[32px] p-8 shadow-soft space-y-5">
+            <div class="bg-white border border-studio-border rounded-panel p-8 shadow-soft space-y-5">
                 <span class="text-xs font-bold text-slate-800 font-mono uppercase block">
                     <span class="text-studio-blue mr-1">•</span> Detailed Item Analysis & Evidence-Based Rationales
                 </span>
@@ -126,8 +126,9 @@
                         <div class="p-5 rounded-2xl border @(isCorrect ? "bg-emerald-50/40 border-emerald-200" : "bg-rose-50/40 border-rose-200") space-y-2.5">
                             <div class="flex justify-between items-center text-xs font-mono font-bold">
                                 <span>Question @(i + 1): @q.TopicCategory</span>
-                                <span class="@(isCorrect ? "text-emerald-700" : "text-rose-700")">
-                                    @(isCorrect ? "✓ Correct (+1.0)" : "✗ Incorrect (0.0)")
+                                <span class="inline-flex items-center gap-1 @(isCorrect ? "text-emerald-700" : "text-rose-700")">
+                                    <LucideIcon Name="@(isCorrect ? "circle-check" : "circle-x")" Size="14" />
+                                    @(isCorrect ? "Correct (+1.0)" : "Incorrect (0.0)")
                                 </span>
                             </div>
 
@@ -142,7 +143,7 @@
                             </div>
 
                             <div class="pt-2 text-xs text-slate-700 border-t border-slate-200/70 font-sans leading-relaxed">
-                                <strong class="text-slate-900 block font-bold font-mono text-[11px]">Board Review Rationale:</strong>
+                                <strong class="text-slate-900 block font-bold font-mono text-caption">Board Review Rationale:</strong>
                                 @q.Rationale
                             </div>
                         </div>
