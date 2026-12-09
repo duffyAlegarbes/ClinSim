@@ -22,7 +22,9 @@ public sealed record PatientPresentation(
     double SkinCyanosisOpacity)
 {
     // Grey-blue that lips, nail beds and mucosa shift toward as saturation falls.
-    private const string CyanoticLip = "#5F6690";
+    public const string CyanoticLip = "#5F6690";
+    // How far the lips and nail beds move toward the cyanotic colour at full cyanosis.
+    private const double LipShift = 0.85;
     private const string CyanoticMucosa = "#7C83B4";
     private const string CyanoticNail = "#8A90B8";
     private const string HealthyMucosa = "#D9797F";
@@ -44,11 +46,14 @@ public sealed record PatientPresentation(
             BreathSeconds: v.RespiratoryRate > 0 ? Math.Round(60.0 / v.RespiratoryRate, 3) : 0,
             SkinColor: tone.Skin,
             SkinShadow: tone.Shadow,
-            LipColor: Mix(tone.Lip, CyanoticLip, cyanosis * 0.85),
-            NailColor: Mix(tone.Nail, CyanoticNail, cyanosis * 0.85),
+            LipColor: Mix(tone.Lip, CyanoticLip, cyanosis * LipShift),
+            NailColor: Mix(tone.Nail, CyanoticNail, cyanosis * LipShift),
             MucosaColor: Mix(HealthyMucosa, CyanoticMucosa, cyanosis * 0.9),
             SkinCyanosisOpacity: Math.Round(cyanosis * skinVisibility, 3));
     }
+
+    /// <summary>Blend toward <see cref="CyanoticLip"/> for the lips and nail beds of the 3D patient (0-1).</summary>
+    public double LipCyanosisMix => Math.Round(Cyanosis * LipShift, 3);
 
     /// <summary>Linear blend of two #RRGGBB colours.</summary>
     public static string Mix(string a, string b, double t)

@@ -1,0 +1,329 @@
+@* 3D bedside (js/bedsideViewer.js): the MakeHuman patient in bed with devices on the patient.
+   Signs come from PatientPresentation (engine vitals). Clicking or dropping on the patient picks a
+   body region from the bone under the pointer; the region buttons below do the same for keyboard
+   and screen-reader users. Missing models show "Model not installed: <path>". *@
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<div class="space-y-3" data-bedside-viewport data-cyanosis="@P.Cyanosis.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)" data-viewer-state="@state">
+    <div class="relative w-full h-[460px] rounded-[24px] overflow-hidden border border-studio-border bg-[radial-gradient(ellipse_at_50%_35%,#FFFFFF_0%,#F1F5F9_70%,#E8EDF3_100%)] select-none">
+        <div @ref="container" class="absolute inset-0 cursor-grab active:cursor-grabbing" role="img" aria-label="@AriaSummary"
+             @ondragover:preventDefault="true" @ondrop:preventDefault="true"></div>
+
+        <div class="absolute top-4 left-5 z-10 flex items-center gap-2 pointer-events-none">
+            <span class="px-3 py-1 text-xs font-mono bg-blue-50 text-studio-blue border border-blue-200 rounded-full font-bold shadow-sm">3D</span>
+            <span class="text-xs font-mono text-slate-500">High-Fowler's</span>
+        </div>
+        <div class="absolute top-4 right-5 z-10">
+            <button type="button" @onclick="ResetViewAsync" disabled="@(state != "ready")"
+                    class="px-3 py-1.5 bg-white/90 backdrop-blur border border-studio-border hover:bg-slate-50 disabled:opacity-50 text-xs font-mono rounded-xl shadow-sm">
+                Reset camera
+            </button>
+        </div>
+        <p class="absolute bottom-3 left-5 z-10 text-[11px] font-mono text-slate-500 pointer-events-none">
+            Drag to rotate · Scroll to zoom · Click or drop equipment on the patient
+        </p>
+
+        @if (missingOptional.Count > 0 || MissingDevices.Any())
+        {
+            <ul class="absolute bottom-3 right-4 z-10 max-w-[55%] space-y-1 text-right" aria-label="Models not installed">
+                @foreach (var path in missingOptional.Where(p => !deviceStatus.Values.Any(d => d.Path == p)))
+                {
+                    <li class="inline-block px-2 py-1 rounded-lg bg-white/90 border border-amber-200 text-[10px] font-mono text-amber-800 break-all" data-model-missing="@path">Model not installed: @path</li>
+                }
+            </ul>
+        }
+
+        @if (state == "loading")
+        {
+            <div class="absolute inset-0 z-20 flex items-center justify-center pointer-events-none" aria-live="polite">
+                <div class="flex flex-col items-center gap-3">
+                    <div class="w-32 h-32 rounded-full bg-slate-100 animate-pulse"></div>
+                    <span class="text-xs font-mono text-slate-500">Loading patient…</span>
+                </div>
+            </div>
+        }
+        else if (state is "missing" or "error" or "unavailable")
+        {
+            <div class="absolute inset-0 z-20 flex items-center justify-center p-8" role="alert">
+                <div class="max-w-md text-center space-y-1">
+                    <p class="text-sm font-bold text-slate-800">@(state == "error" ? "3D model failed to load" : state == "unavailable" ? "3D view unavailable" : "Model not installed")</p>
+                    <p class="text-xs font-mono text-slate-500 break-all">@message</p>
+                </div>
+            </div>
+        }
+        else if (state == "contextlost")
+        {
+            <div class="absolute inset-0 z-20 flex items-center justify-center bg-white/70" aria-live="polite">
+                <span class="text-xs font-mono text-slate-500">Restoring 3D view…</span>
+            </div>
+        }
+    </div>
+
+    @* Devices on the patient as the viewer reports them. A device whose model isn't installed says so. *@
+    @if (Attached.Count > 0)
+    {
+        <ul class="flex flex-wrap gap-2" aria-label="Device models">
+            @foreach (var id in Attached.Keys)
+            {
+                var d = deviceStatus.GetValueOrDefault(id);
+                var modelState = d?.Status ?? "loading";
+                <li data-device="@id" data-model-state="@modelState"
+                    class="@(modelState == "missing" ? "px-2 py-1 rounded-lg bg-amber-50 border border-amber-200 text-[10px] font-mono text-amber-800 break-all" : "sr-only")">
+                    @(modelState == "missing" ? $"Model not installed: {d!.Path}" : $"{id} on the {BodyRegion.Label(Attached[id])}")
+                </li>
+            }
+        </ul>
+    }
+
+    @* Keyboard and screen-reader route to the same actions; also drop targets. *@
+    <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Apply held equipment to">
+        <span class="text-[11px] font-bold text-slate-500 font-mono uppercase">Apply to</span>
+        @foreach (var r in BodyRegion.All)
+        {
+            var active = ActiveTargets.Contains(r);
+            <button type="button" data-region="@r"
+                    class="bs-region @(active ? "is-target" : "") px-2.5 py-1 rounded-full border text-xs font-bold"
+                    aria-label="@($"Apply to {BodyRegion.Label(r)}")"
+                    @onclick="() => OnRegion.InvokeAsync(r)"
+                    @ondragover:preventDefault="true" @ondragover="() => { }"
+                    @ondrop="() => OnDropRegion.InvokeAsync(r)">
+                @Capitalise(BodyRegion.Label(r))
+            </button>
+        }
+    </div>
+
+    @* What the patient shows right now (same values that drive the 3D view). *@
+    <ul class="flex flex-wrap gap-2" aria-label="Visible signs">
+        @if (P.Cyanosis > 0)
+        {
+            <li data-sign="cyanosis" class="bs-sign">@(P.Cyanosis >= 0.5 ? "Marked cyanosis" : "Mild cyanosis")</li>
+        }
+        @if (P.AccessoryMuscles)
+        {
+            <li data-sign="accessory-muscles" class="bs-sign">Accessory muscle use</li>
+        }
+        @if (P.Distress)
+        {
+            <li data-sign="distress" class="bs-sign">Pursed-lip breathing, distressed face</li>
+        }
+        @if (P.Diaphoresis)
+        {
+            <li data-sign="diaphoresis" class="bs-sign">Diaphoretic</li>
+        }
+        @if (P.Cyanosis <= 0 && !P.AccessoryMuscles && !P.Distress && !P.Diaphoresis)
+        {
+            <li class="bs-sign">No visible distress</li>
+        }
+    </ul>
+
+    @* Where to look for cyanosis on this skin tone *@
+    <div class="grid grid-cols-3 gap-2" aria-label="Close-up colours">
+        @foreach (var (label, inner) in new[] { ("Lips", P.LipColor), ("Gums / mucosa", P.MucosaColor), ("Nail bed", P.NailColor) })
+        {
+            <div class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-100">
+                <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
+                    <circle cx="14" cy="14" r="13" fill="@P.SkinColor" />
+                    <ellipse cx="14" cy="14" rx="8" ry="5.5" fill="@inner" />
+                </svg>
+                <span class="text-[11px] font-bold text-slate-600 leading-tight">@label</span>
+            </div>
+        }
+    </div>
+    @if (P.Cyanosis > 0 && !string.IsNullOrWhiteSpace(CyanosisNote))
+    {
+        <p class="text-xs text-slate-600 leading-relaxed" data-cyanosis-note>@CyanosisNote</p>
+    }
+</div>
+
+@code {
+    public const string ScenePath = "data/bedside/scene.json";
+
+    [Parameter, EditorRequired] public PatientPresentation P { get; set; } = default!;
+    /// <summary>Skin tone id from presentation.json (selects the skin texture).</summary>
+    [Parameter] public string ToneId { get; set; } = "medium";
+    /// <summary>Item id → region for devices on the patient.</summary>
+    [Parameter] public IReadOnlyDictionary<string, string> Attached { get; set; } = new Dictionary<string, string>();
+    /// <summary>Regions the held equipment can be applied to (highlighted).</summary>
+    [Parameter] public IReadOnlySet<string> ActiveTargets { get; set; } = new HashSet<string>();
+    [Parameter] public EventCallback<string> OnRegion { get; set; }
+    [Parameter] public EventCallback<string> OnDropRegion { get; set; }
+    [Parameter] public string CyanosisNote { get; set; } = string.Empty;
+    [Parameter] public string Quality { get; set; } = "auto";
+
+    public sealed record DeviceModel(string Id, string Status, string Path);
+
+    private ElementReference container;
+    private DotNetObjectReference<BedsideViewport>? dotNetRef;
+    private IJSObjectReference? module;
+    private IJSObjectReference? viewer;
+    private string state = "loading";
+    private string message = string.Empty;
+    private bool disposed;
+    private bool loaded;
+    private List<string> missingOptional = new();
+    private readonly Dictionary<string, DeviceModel> deviceStatus = new();
+    private object? sentPresentation;
+    private string? sentTone;
+    private string sentDevices = "\u0000";
+    private string sentTargets = "\u0000";
+
+    private IEnumerable<DeviceModel> MissingDevices => deviceStatus.Values.Where(d => d.Status == "missing" && Attached.ContainsKey(d.Id));
+
+    private object PresentationPayload => new
+    {
+        cyanosis = P.LipCyanosisMix,
+        skinCyanosis = P.SkinCyanosisOpacity,
+        cyanoticColor = PatientPresentation.CyanoticLip,
+        accessoryMuscles = P.AccessoryMuscles,
+        distress = P.Distress,
+        diaphoresis = P.Diaphoresis,
+        breathSeconds = P.BreathSeconds,
+    };
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            dotNetRef = DotNetObjectReference.Create(this);
+            try
+            {
+                module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/bedsideViewer.js");
+                viewer = await module.InvokeAsync<IJSObjectReference>("createBedsideViewer", container, new { quality = Quality }, dotNetRef);
+                sentTone = ToneId;
+                await viewer.InvokeVoidAsync("setSkinTone", ToneId);
+                await viewer.InvokeAsync<object>("load", ScenePath);
+                loaded = true;
+            }
+            catch (JSException ex)
+            {
+                SetState("unavailable", $"WebGL could not start: {ex.Message}");
+                return;
+            }
+            catch (JSDisconnectedException) { return; }
+        }
+        if (viewer == null || disposed || !loaded) return;
+
+        var payload = PresentationPayload;
+        if (!Equals(payload, sentPresentation))
+        {
+            sentPresentation = payload;
+            await CallAsync("setPresentation", payload);
+        }
+        if (ToneId != sentTone)
+        {
+            sentTone = ToneId;
+            await CallAsync("setSkinTone", ToneId);
+        }
+        var targets = string.Join(",", ActiveTargets.OrderBy(t => t));
+        if (targets != sentTargets)
+        {
+            sentTargets = targets;
+            await CallAsync("setActiveRegions", new object[] { ActiveTargets.ToArray() }); // one array argument, not params
+        }
+        var devices = string.Join(",", Attached.Keys.OrderBy(k => k));
+        if (devices != sentDevices)
+        {
+            sentDevices = devices;
+            await UpdateDevicesAsync();
+        }
+    }
+
+    private async Task UpdateDevicesAsync()
+    {
+        try
+        {
+            var result = await viewer!.InvokeAsync<DeviceModel[]>("setDevices", new object[] { Attached.Keys.ToArray() });
+            var changed = false;
+            foreach (var d in result ?? Array.Empty<DeviceModel>())
+            {
+                if (deviceStatus.TryGetValue(d.Id, out var old) && old == d) continue;
+                deviceStatus[d.Id] = d;
+                changed = true;
+            }
+            if (changed) StateHasChanged();
+        }
+        catch (JSDisconnectedException) { }
+        catch (TaskCanceledException) { }
+    }
+
+    private void SetState(string s, string msg)
+    {
+        state = s;
+        message = msg;
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public Task OnViewerStatus(string newState, string msg)
+    {
+        if (!disposed) SetState(newState, msg);
+        return Task.CompletedTask;
+    }
+
+    [JSInvokable]
+    public Task OnModelsMissing(string[] paths)
+    {
+        if (disposed) return Task.CompletedTask;
+        missingOptional = paths.Distinct().ToList();
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    [JSInvokable]
+    public async Task OnRegionPicked(string region, bool isDrop)
+    {
+        if (disposed) return;
+        if (isDrop)
+        {
+            // A drop that misses the patient still ends the drag.
+            if (BodyRegion.All.Contains(region)) await OnDropRegion.InvokeAsync(region);
+            return;
+        }
+        if (BodyRegion.All.Contains(region)) await OnRegion.InvokeAsync(region);
+    }
+
+    private Task ResetViewAsync() => CallAsync("resetView");
+
+    private async Task CallAsync(string method, params object?[] args)
+    {
+        if (viewer == null || disposed) return;
+        try
+        {
+            await viewer.InvokeVoidAsync(method, args);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    private string AriaSummary
+    {
+        get
+        {
+            var signs = new List<string>();
+            if (P.Cyanosis > 0) signs.Add(P.Cyanosis >= 0.5 ? "marked cyanosis" : "mild cyanosis");
+            if (P.AccessoryMuscles) signs.Add("accessory muscle use");
+            if (P.Distress) signs.Add("pursed-lip breathing, distressed face");
+            if (P.Diaphoresis) signs.Add("sweating");
+            return $"3D patient sitting up in bed. {(signs.Count > 0 ? string.Join(", ", signs) : "No visible distress")}." +
+                   (Attached.Count > 0 ? $" Devices: {string.Join(", ", Attached.Keys)}." : string.Empty);
+        }
+    }
+
+    private static string Capitalise(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
+
+    public async ValueTask DisposeAsync()
+    {
+        disposed = true;
+        try
+        {
+            if (viewer != null)
+            {
+                await viewer.InvokeVoidAsync("dispose");
+                await viewer.DisposeAsync();
+            }
+            if (module != null) await module.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
+        dotNetRef?.Dispose();
+    }
+}

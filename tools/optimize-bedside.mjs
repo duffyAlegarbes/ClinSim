@@ -20,6 +20,7 @@ import sharp from 'sharp';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { writeBedsideManifest } from './bedside-manifest.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const WORK = process.env.CLINSIM_WORK ?? 'C:/DUFFY/clinsim-work';
@@ -80,3 +81,4 @@ for (const [tone, [folder, file]] of Object.entries(SKINS)) {
   console.log(`skins/${tone}.webp: ${mb(fs.statSync(to).size)} (${folder})`);
 }
 console.log(`bedside patient total: ${mb(total)}`);
+writeBedsideManifest();
