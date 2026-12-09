@@ -1,4 +1,3 @@
-using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Bunit;
@@ -16,7 +15,7 @@ public class PolishTests : BunitContext
     public PolishTests()
     {
         // ScenarioProvider reads data/scenarios/*.json over HTTP; serve them from wwwroot.
-        Services.AddSingleton(new HttpClient(new WwwrootHandler()) { BaseAddress = new Uri("http://localhost/") });
+        Services.AddSingleton(TestHttp.Wwwroot());
         Services.AddSingleton<ScenarioProvider>();
         Services.AddSingleton<ILearnerModel, LearnerModelService>();
     }
@@ -128,17 +127,5 @@ public class PolishTests : BunitContext
         foreach (var type in new[] { typeof(ScenarioCategory), typeof(DifficultyLevel), typeof(EquipmentType) })
             foreach (var name in Enum.GetNames(type).Where(n => n.Count(char.IsUpper) > 1))
                 Assert.DoesNotContain(name, text);
-    }
-
-    private sealed class WwwrootHandler : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
-        {
-            var path = Path.Combine(TestPaths.Wwwroot, request.RequestUri!.AbsolutePath.TrimStart('/'));
-            var res = File.Exists(path)
-                ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(File.ReadAllText(path), System.Text.Encoding.UTF8, "application/json") }
-                : new HttpResponseMessage(HttpStatusCode.NotFound);
-            return Task.FromResult(res);
-        }
     }
 }
