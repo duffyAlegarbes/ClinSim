@@ -16,11 +16,11 @@
         </div>
 
         <div class="flex gap-2">
-            <button @onclick="@(() => Nav.NavigateTo("simulation"))" class="px-4 py-2 bg-white border border-studio-border text-slate-700 font-bold text-xs rounded-full hover:bg-slate-50 transition shadow-sm inline-flex items-center gap-1.5">
+            <button @onclick="@(() => Nav.NavigateTo($"simulation/{ScenarioProvider.ActiveScenarioId}"))" class="px-4 py-2 bg-white border border-studio-border text-slate-700 font-bold text-xs rounded-full hover:bg-slate-50 transition shadow-sm inline-flex items-center gap-1.5">
                 <LucideIcon Name="rotate-ccw" Size="14" /> Retry Scenario
             </button>
             <button @onclick="@(() => Nav.NavigateTo("scenarios"))" class="px-5 py-2 bg-studio-blue text-white font-bold text-xs rounded-full shadow-floating hover:opacity-90 transition">
-                Return to Library &rarr;
+                Back to Practice &rarr;
             </button>
         </div>
     </div>
