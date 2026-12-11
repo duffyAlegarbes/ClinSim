@@ -3,6 +3,7 @@
    flashcards use the selected part. Organ and Structure open the body at a case's organ or a part. *@
 @inject BodyService Body
 @inject AnatomyCatalogService Catalog
+@inject IServiceProvider ServiceProvider
 @implements IDisposable
 
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start" data-body-workspace>
@@ -58,9 +59,13 @@
                                 <LucideIcon Name="@(st.On ? "eye" : "eye-off")" Size="14" />
                                 @sys.Label
                             </button>
-                            <span class="text-caption text-slate-500 font-mono shrink-0 w-16 text-right">
-                                @(st.Loading ? "Loading" : st.Loaded ? "" : $"{sys.SizeMb:0.0} MB")
-                            </span>
+                            @if (st.Loading)
+                            {
+                                <span class="text-studio-blue shrink-0" role="status" data-system-loading>
+                                    <LucideIcon Name="loader-circle" Size="16" Class="animate-spin" />
+                                    <span class="sr-only">Loading @sys.Label</span>
+                                </span>
+                            }
                         </div>
                         @if (st.On && st.Loaded)
                         {
@@ -218,6 +223,21 @@
             if (entry != null) await OpenStructureAsync(entry);
         }
         StateHasChanged();
+        await PrefetchSystemsAsync();
+    }
+
+    /// <summary>
+    /// Downloads the systems that are still off in the background, one at a time, so the first "show" only has to
+    /// unpack the model. The browser keeps the files (service worker or HTTP cache), so a refresh does not download
+    /// them again. Skipped in low-data mode; the browser side also skips it under Data Saver or on 2G.
+    /// </summary>
+    private async Task PrefetchSystemsAsync()
+    {
+        if (viewport == null || disposed) return;
+        var lowData = ServiceProvider.GetService<LowDataModeService>();
+        if (lowData != null && await lowData.IsEnabledAsync()) return;
+        var urls = config.Systems.Where(s => !State(s.Id).Loaded).Select(s => s.Url).ToArray();
+        if (urls.Length > 0) await viewport.PrefetchModelsAsync(urls);
     }
 
     // ---------- systems ----------
@@ -252,7 +272,7 @@
 
         st.Loading = true;
         st.Error = null;
-        Announce($"Loading {sys.Label}, {sys.SizeMb:0.0} MB.");
+        Announce($"Loading {sys.Label}.");
         StateHasChanged();
         var result = await viewport.AddModelsAsync(new[] { sys.ToStageModel() });
         st.Loading = false;

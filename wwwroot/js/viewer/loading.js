@@ -40,6 +40,24 @@ export async function fetchGlb(url, signal) {
     return res.arrayBuffer();
 }
 
+/**
+ * Download model files in the background, one at a time, without parsing them. The service worker (or the browser
+ * HTTP cache in development) keeps the bytes, so loading the model later, or after a refresh, needs no download.
+ * Skipped when the browser asks to save data or the connection is 2G. Errors are ignored: this is only a head start.
+ */
+export function prefetchGlbs(urls) {
+    const c = navigator.connection;
+    if (c?.saveData || /2g/.test(c?.effectiveType ?? '')) return;
+    (async () => {
+        for (const url of urls ?? []) {
+            try {
+                const res = await fetch(url, { priority: 'low' });
+                if (res.ok) await res.arrayBuffer();
+            } catch { /* offline or missing: the real load reports it */ }
+        }
+    })();
+}
+
 /** Dispose geometries, materials and textures under an object (skips shared outline materials). */
 export function disposeObject(object) {
     object.traverse((o) => {

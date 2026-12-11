@@ -20,7 +20,7 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { getLoader, fetchGlb, ModelMissingError, disposeObject } from './viewer/loading.js';
+import { getLoader, fetchGlb, ModelMissingError, disposeObject, prefetchGlbs } from './viewer/loading.js';
 import { createEnvironment, createLights, createStage, loadMaterialConfig, applyTissueMaterials } from './viewer/look.js';
 import { PhysiologyAnimator } from './viewer/physiology.js';
 import { annotateOriginalNames, buildPartIndex, partOf, explodeTargets, HoverOutline, HotspotLayer, clipPlane, CameraTween } from './viewer/interaction.js';
@@ -960,6 +960,11 @@ function applyPlacement(object, placement) {
 }
 
 /** Entry point for Blazor: returns a viewer whose methods are called through IJSObjectReference. */
+/** Background download of system models (whole body); see prefetchGlbs. */
+export function prefetchModels(urls) {
+    prefetchGlbs(urls);
+}
+
 export function createViewer(container, options, dotNetRef) {
     return new ViewerInstance().init(container, options ?? {}, dotNetRef ?? null);
 }

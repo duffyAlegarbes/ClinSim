@@ -303,6 +303,18 @@
         }
     }
 
+    /// <summary>Starts downloading model files in the background (not added to the scene); returns at once.</summary>
+    public async Task PrefetchModelsAsync(IEnumerable<string> urls)
+    {
+        if (module == null || disposed) return;
+        try
+        {
+            await module.InvokeVoidAsync("prefetchModels", new object[] { urls.ToArray() });
+        }
+        catch (JSDisconnectedException) { }
+        catch (JSException) { } // a prefetch is only a head start
+    }
+
     public Task RemoveModel(string role) => CallAsync("removeModel", role);
     public Task SetModelVisible(string role, bool visible) => CallAsync("setModelVisible", role, visible);
     /// <summary>0.1 to 1; below 0.5 clicks pass through the model.</summary>
