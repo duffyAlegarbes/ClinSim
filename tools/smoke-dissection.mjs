@@ -53,7 +53,7 @@ async function clickModel(page) {
 
 // ---- /anatomy ----
 {
-  const page = await open('anatomy');
+  const page = await open('anatomy?view=organs');
   await waitReady(page);
   const rows = await page.$$eval('[role=treeitem]', (els) => els.length);
   check('anatomy: tree lists parts', rows > 1, `${rows} rows`);

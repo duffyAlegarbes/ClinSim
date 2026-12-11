@@ -14,6 +14,14 @@ public class AnatomyStage
     public Dictionary<string, List<string>> Structures { get; set; } = new();
     /// <summary>Clickable markers placed on mapped structures.</summary>
     public List<StageHotspot> Hotspots { get; set; } = new();
+    /// <summary>Optional fixed camera frame in model coordinates (the whole body), so adding systems never moves the camera.</summary>
+    public StageBounds? Bounds { get; set; }
+}
+
+public class StageBounds
+{
+    public double[] Min { get; set; } = new double[3];
+    public double[] Max { get; set; } = new double[3];
 }
 
 public class StageHotspot
@@ -56,3 +64,6 @@ public class PartNode
 
 /// <summary>A part picked in the 3D view, the structure tree or a hotspot.</summary>
 public record PartSelection(string PartId, string Label, string? StructureId);
+
+/// <summary>Result of a viewer load: status "ready", "missing", "error" or "cancelled", and missing model paths.</summary>
+public record ViewerResult(string Status, string[] Missing);

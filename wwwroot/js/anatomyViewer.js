@@ -187,6 +187,9 @@ export class ViewerInstance {
         const signal = this.abort.signal;
 
         this.clearModels();
+        this.stageStructures = stage?.structures ?? {};
+        // Whole body: a fixed frame (all systems), so adding a system never moves the camera.
+        this.bounds = stage?.bounds ?? null;
         this.status('loading', stage?.label ?? '');
 
         const models = stage?.models ?? [];
@@ -195,26 +198,8 @@ export class ViewerInstance {
             return { status: 'missing', missing: [] };
         }
 
-        const loader = getLoader();
         const materialConfig = loadMaterialConfig();
-        const missing = [];
-        let failure = null;
-        const loaded = await Promise.all(
-            models.map(async (m) => {
-                try {
-                    const buffer = await fetchGlb(m.url, signal);
-                    const base = new URL(m.url, document.baseURI).href;
-                    const gltf = await loader.parseAsync(buffer, base.substring(0, base.lastIndexOf('/') + 1));
-                    annotateOriginalNames(gltf);
-                    return { ...m, object: gltf.scene };
-                } catch (err) {
-                    if (err.name === 'AbortError') return null;
-                    if (err instanceof ModelMissingError) missing.push(err.path);
-                    else failure = err;
-                    return null;
-                }
-            })
-        );
+        const { loaded, missing, failure } = await fetchModels(models, signal);
 
         if (token !== this.loadToken || this.disposed) {
             loaded.forEach((m) => m && disposeObject(m.object));
@@ -238,22 +223,178 @@ export class ViewerInstance {
             return { status: 'cancelled', missing: [] };
         }
 
-        for (const m of loaded) {
-            applyTissueMaterials(m.object, config, { bump: this.quality !== 'low' });
-            applyPlacement(m.object, m.placement);
-            m.object.userData.role = m.role;
-            this.root.add(m.object);
-            this.models.push(m);
-        }
+        this.attachModels(loaded, config);
         this.indexStructures(stage.structures ?? {});
         const index = buildPartIndex(this.models, this.nodeToStructure);
         this.parts = index.parts;
         this.partTree = index.tree;
-        this.fitCamera();
+        this.fitCamera(this.bounds);
         this.hotspots.build(stage.hotspots, this.structures, new THREE.Vector3(), this.radius);
         this.animator.bind(this.models);
         this.status('ready', '');
         return { status: 'ready', missing: [] };
+    }
+
+    attachModels(loaded, config) {
+        for (const m of loaded) {
+            applyTissueMaterials(m.object, config, { bump: this.quality !== 'low' });
+            applyPlacement(m.object, m.placement);
+            m.object.userData.role = m.role;
+            m.object.userData.opacity = 1;
+            this.root.add(m.object);
+            this.models.push(m);
+        }
+    }
+
+    /** Rebuild structures, parts and explode targets after models were added or removed. */
+    reindexModels() {
+        this.structures.clear();
+        this.nodeToStructure.clear();
+        this.basePositions.clear();
+        this.indexStructures(this.stageStructures ?? {});
+        const index = buildPartIndex(this.models, this.nodeToStructure);
+        this.parts = index.parts;
+        this.partTree = index.tree;
+        if (!this.bounds) this.contentBox.setFromObject(this.root);
+        this.animator.bind(this.models);
+    }
+
+    // ---------- whole body: systems added and removed on demand ----------
+
+    /**
+     * Add models to the current scene without clearing it (whole-body systems). Models whose role
+     * is already loaded are skipped. Returns { status: 'ready' | 'missing' | 'error' | 'cancelled', missing }.
+     */
+    async addModels(models) {
+        if (this.disposed) return { status: 'cancelled', missing: [] };
+        const token = this.loadToken; // a new loadStage() cancels this add
+        const wanted = (models ?? []).filter((m) => !this.models.some((x) => x.role === m.role));
+        if (wanted.length === 0) return { status: 'ready', missing: [] };
+        const materialConfig = loadMaterialConfig();
+        const { loaded, missing, failure } = await fetchModels(wanted, this.abort?.signal);
+        const config = await materialConfig;
+        if (token !== this.loadToken || this.disposed) {
+            loaded.forEach((m) => m && disposeObject(m.object));
+            return { status: 'cancelled', missing: [] };
+        }
+        if (missing.length || failure) {
+            loaded.forEach((m) => m && disposeObject(m.object));
+            if (failure) console.error('[anatomyViewer] add failed', failure);
+            return missing.length ? { status: 'missing', missing } : { status: 'error', missing: [] };
+        }
+        const explode = this.explodeFactor ?? 0;
+        this.setExplode(0);
+        this.attachModels(loaded, config);
+        this.root.updateMatrixWorld(true);
+        this.reindexModels();
+        if (this.clip.enabled) this.setClip(true, this.clip.axis, this.clip.position);
+        if (explode) this.setExplode(explode);
+        return { status: 'ready', missing: [] };
+    }
+
+    modelByRole(role) {
+        return this.models.find((m) => m.role === role) ?? null;
+    }
+
+    removeModel(role) {
+        const m = this.modelByRole(role);
+        if (!m) return false;
+        this.hover.clear();
+        const selected = this.selectedPart ? this.parts.get(this.selectedPart) : null;
+        let inside = false;
+        selected?.traverseAncestors((a) => (inside ||= a === m.object));
+        if (inside) this.clearSelection();
+        this.root.remove(m.object);
+        disposeObject(m.object);
+        this.models.splice(this.models.indexOf(m), 1);
+        this.reindexModels();
+        return true;
+    }
+
+    /** Show or hide a whole loaded model (a body system). */
+    setModelVisible(role, visible) {
+        const m = this.modelByRole(role);
+        if (!m) return false;
+        m.object.visible = !!visible;
+        this.hover.clear();
+        if (!visible && this.selectedPart) {
+            let inside = false;
+            this.parts.get(this.selectedPart)?.traverseAncestors((a) => (inside ||= a === m.object));
+            if (inside) this.clearSelection();
+        }
+        return true;
+    }
+
+    /** 0.1-1. Below 1 the system is drawn see-through; below 0.5 clicks pass through it. */
+    setModelOpacity(role, opacity) {
+        const m = this.modelByRole(role);
+        if (!m) return false;
+        const o = THREE.MathUtils.clamp(Number(opacity) || 1, 0.1, 1);
+        m.object.userData.opacity = o;
+        const seen = new Set();
+        m.object.traverse((n) => {
+            if (!n.isMesh || n.userData.isOutline) return;
+            const mats = [n.userData.originalMaterial ?? n.material, n.material].flat();
+            for (const mat of mats) {
+                if (!mat || seen.has(mat)) continue;
+                seen.add(mat);
+                mat.transparent = o < 1;
+                mat.opacity = o;
+                mat.depthWrite = o >= 1;
+                mat.needsUpdate = true;
+            }
+        });
+        return true;
+    }
+
+    /** Part id of the node with this original name, optionally inside one model (role). */
+    findPart(name, role = null) {
+        const scope = role ? this.modelByRole(role)?.object : null;
+        for (const [id, node] of this.parts) {
+            if (node.userData.gltfName !== name && node.name !== name) continue;
+            if (!scope) return id;
+            let inside = false;
+            node.traverseAncestors((a) => (inside ||= a === scope));
+            if (inside) return id;
+        }
+        return null;
+    }
+
+    /** Select a part by original name, bring it into view and tell the page. Returns the part id or null. */
+    selectByName(name, role = null) {
+        const id = this.findPart(name, role);
+        if (!id) return null;
+        const node = this.parts.get(id);
+        let hidden = false;
+        node.traverseAncestors((a) => (hidden ||= a.visible === false));
+        if (hidden) return null;
+        this.setMeshesVisible(node, true);
+        this.selectPart(id);
+        this.focusPart(id);
+        this.notifySelection(node, structureOf(node, this.nodeToStructure));
+        return id;
+    }
+
+    /** Highlight several parts by original name (an organ made of several structures). Returns how many were found. */
+    highlightNames(names, role = null) {
+        const nodes = (names ?? []).map((n) => this.parts.get(this.findPart(n, role))).filter(Boolean);
+        if (nodes.length) this.highlightNodes(nodes);
+        return nodes.length;
+    }
+
+    /** Frame a box given in model coordinates ({ min, max }), e.g. a body region. */
+    focusBox(min, max) {
+        const box = new THREE.Box3(new THREE.Vector3().fromArray(min), new THREE.Vector3().fromArray(max)).translate(this.root.position);
+        if (box.isEmpty()) return false;
+        const sphere = box.getBoundingSphere(new THREE.Sphere());
+        const fov = THREE.MathUtils.degToRad(this.camera.fov);
+        const aspect = Math.max(this.camera.aspect, 0.3);
+        const fit = sphere.radius / Math.sin(fov / 2) / Math.min(1, aspect);
+        const dist = THREE.MathUtils.clamp(fit * 1.05, this.controls.minDistance * 1.05, this.controls.maxDistance);
+        const dir = this.camera.position.clone().sub(this.controls.target).normalize();
+        this.tween.to(sphere.center.clone().addScaledVector(dir, dist), sphere.center, this.reducedMotion ? 0 : 0.5);
+        this.controls.autoRotate = false;
+        return true;
     }
 
     clearModels() {
@@ -299,15 +440,24 @@ export class ViewerInstance {
         }
     }
 
-    fitCamera() {
-        const box = new THREE.Box3().setFromObject(this.root);
+    /** bounds (optional): { min: [x,y,z], max: [x,y,z] } in model coordinates, instead of the loaded content. */
+    fitCamera(bounds = null) {
+        let box;
+        if (bounds?.min && bounds?.max) {
+            this.root.position.set(0, 0, 0);
+            this.root.updateMatrixWorld(true);
+            box = new THREE.Box3(new THREE.Vector3().fromArray(bounds.min), new THREE.Vector3().fromArray(bounds.max));
+        } else {
+            box = new THREE.Box3().setFromObject(this.root);
+        }
         if (box.isEmpty()) return;
         const center = box.getCenter(new THREE.Vector3());
         const sphere = box.getBoundingSphere(new THREE.Sphere());
         // Recentre the content on the origin so orbiting feels natural.
         this.root.position.sub(center);
         this.root.updateMatrixWorld(true);
-        this.contentBox.setFromObject(this.root);
+        if (bounds?.min && bounds?.max) this.contentBox.copy(box).translate(this.root.position);
+        else this.contentBox.setFromObject(this.root);
 
         const r = sphere.radius;
         const size = box.getSize(new THREE.Vector3());
@@ -526,6 +676,7 @@ export class ViewerInstance {
     /** Move each part away from its parent's centre, along the line between the two bounding-box centres. */
     setExplode(factor) {
         const f = Math.max(0, Math.min(1, Number(factor) || 0));
+        this.explodeFactor = f;
         for (const [part, base] of this.basePositions) part.position.copy(base);
         this.root.updateMatrixWorld(true);
         if (f === 0) return;
@@ -619,7 +770,7 @@ export class ViewerInstance {
         const planes = this.renderer.clippingPlanes;
         const hit = this.raycaster
             .intersectObject(this.root, true)
-            .find((h) => h.object.visible && !h.object.userData.isOutline && planes.every((p) => p.distanceToPoint(h.point) >= 0));
+            .find((h) => !h.object.userData.isOutline && pickable(h.object) && planes.every((p) => p.distanceToPoint(h.point) >= 0));
         return hit ? partOf(hit.object) : null;
     }
 
@@ -740,6 +891,39 @@ export class ViewerInstance {
 }
 
 // ---------- helpers ----------
+
+/** Load and parse glTF models in parallel. Returns { loaded: [{...m, object}], missing: [paths], failure }. */
+async function fetchModels(models, signal) {
+    const loader = getLoader();
+    const missing = [];
+    let failure = null;
+    const loaded = await Promise.all(
+        models.map(async (m) => {
+            try {
+                const buffer = await fetchGlb(m.url, signal);
+                const base = new URL(m.url, document.baseURI).href;
+                const gltf = await loader.parseAsync(buffer, base.substring(0, base.lastIndexOf('/') + 1));
+                annotateOriginalNames(gltf);
+                return { ...m, object: gltf.scene };
+            } catch (err) {
+                if (err.name === 'AbortError') return null;
+                if (err instanceof ModelMissingError) missing.push(err.path);
+                else failure = err;
+                return null;
+            }
+        })
+    );
+    return { loaded: loaded.filter(Boolean), missing, failure };
+}
+
+/** A hit counts if the mesh and all its ancestors are visible and its system is not see-through (below 0.5). */
+function pickable(object) {
+    for (let o = object; o; o = o.parent) {
+        if (!o.visible) return false;
+        if ((o.userData.opacity ?? 1) < 0.5) return false;
+    }
+    return true;
+}
 
 function structureOf(node, nodeToStructure) {
     for (let o = node; o; o = o.parent) if (nodeToStructure.has(o)) return nodeToStructure.get(o);

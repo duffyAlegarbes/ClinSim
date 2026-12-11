@@ -103,7 +103,10 @@
         </div>
 
         <!-- Actions -->
-        <div class="flex items-center justify-end gap-3 pt-2">
+        <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
+            <a href="@($"anatomy?organ={Uri.EscapeDataString(scenario.PrimaryOrganSystem)}")" class="mr-auto text-sm font-semibold text-studio-blue hover:underline inline-flex items-center gap-1.5" data-see-in-body>
+                <LucideIcon Name="person-standing" Size="16" /> See it in the body
+            </a>
             <button @onclick="@(() => Nav.NavigateTo("scenarios"))" class="px-5 py-2.5 border border-studio-border rounded-full text-xs font-bold text-slate-600 hover:bg-slate-50 transition">
                 Back to Practice
             </button>

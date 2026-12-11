@@ -313,7 +313,7 @@ Every source below needs its licence re-checked at download, and every asset get
 
 | Need | Source | Licence | Notes |
 |---|---|---|---|
-| Body systems | `github.com/nqwrc/3d-anatomy` (Z-Anatomy + BodyParts3D) | CC BY-NC-SA 4.0 | Already installed and credited, not yet used. Phase 20. |
+| Body systems | `github.com/nqwrc/3d-anatomy` (Z-Anatomy + BodyParts3D) | CC BY-NC-SA 4.0 | Installed and credited; used by the whole-body viewer since Phase 20. |
 | Body with no NC restriction | `github.com/Z-Anatomy/Models-of-human-anatomy` (`.blend`, about 630 MB) | CC BY-SA 4.0 | Exported by our Blender script without the NC parts. |
 | Extra organs (kidneys, large intestine, eye and others) | NIH 3D / HuBMAP CCF 3D Reference Object Library | CC BY 4.0 | GLB downloads, no account. |
 | Heart sounds (normal, murmurs) | PhysioNet CirCor DigiScope | ODC-BY 1.0 | Pick short, clean clips. Cite the dataset and the paper. |
@@ -336,6 +336,7 @@ Every source below needs its licence re-checked at download, and every asset get
 | Phase | State | Notes |
 |---|---|---|
 | 19 | Done (2026-12-11) | Four destinations, profile menu, footer; Home with one next step and a first-visit guide; Review tabs; cases open by id, with "Simulation ready" or "Briefing only"; Simulation stage switches between Bedside (default) and Body. Deviation: no separate "Monitor" stage mode, because the monitor row stays visible in both modes (a nurse watches it while acting). The rail keeps its current tabs; Assess/Act/Chart come with case engine v2 (Phase 21) and charting (Phase 26). |
+| 20 | Done (2026-12-11) | Learn opens the whole body: 7 Z-Anatomy systems simplified to 8.7 MB (Draco), bones with the page and the rest on demand; system toggles and opacity; region focus; search over 2,827 structures; case organ links and "Used in" on the structure card; organ close-ups kept under "Organ close-up". Deviations: no skin layer, because the bedside patient is seated and does not align with the standing body (Blender skin moved to Phase 27). Three keystrokes reach every case structure and about 60% of all structures; the rest share prefixes with many others ("Left ..."), so they need a second word. Load times in headless software WebGL are 7 to 14 s per system; a real GPU is much faster. |
 
 ## Part F. Decisions (2026-12-11)
 

@@ -1,5 +1,5 @@
 {
-  "_comment": "3D viewer stages. Node names come from docs/model-inventory.md. A stage id matches a scenario's primaryOrganSystem. organ: the word in the Simulation page title, as in General indicators of the <organ>. placement (optional): rotationDeg is applied first, then the model is scaled uniformly so its bounding-box height equals 'height' and moved so its bounding-box center sits at 'center' (glTF units, metres, Y up, +Z anterior). Without placement a model keeps its own coordinates, so Z-Anatomy files line up with each other. hotspots: [{structure, label}] place a clickable marker on the surface of a mapped structure.",
+  "_comment": "3D viewer stages. Node names come from docs/model-inventory.md. A stage id matches a scenario's primaryOrganSystem. organ: the word in the Simulation page title, as in General indicators of the <organ>. placement (optional): rotationDeg is applied first, then the model is scaled uniformly so its bounding-box height equals 'height' and moved so its bounding-box center sits at 'center' (glTF units, metres, Y up, +Z anterior). Without placement a model keeps its own coordinates, so Z-Anatomy files line up with each other. hotspots: [{structure, label}] place a clickable marker on the surface of a mapped structure. mode \"body\" (the whole body) is used only by the Learn page: its model roles are body.json system ids and bounds fix the camera frame.",
   "stages": [
     {
       "id": "respiratory",
@@ -212,6 +212,34 @@
           "label": "Digestive tract"
         }
       ],
+      "structures": {},
+      "hotspots": []
+    },
+    {
+      "id": "body",
+      "label": "Whole body",
+      "organ": "Body",
+      "mode": "body",
+      "_note": "Whole-body viewer (Learn page). Loads the bones; the other systems in data/anatomy/body.json are added on demand.",
+      "models": [
+        {
+          "url": "models/zanatomy/body/skeletal.glb",
+          "role": "skeletal",
+          "label": "Bones"
+        }
+      ],
+      "bounds": {
+        "min": [
+          -0.335,
+          0,
+          -0.131
+        ],
+        "max": [
+          0.335,
+          1.708,
+          0.137
+        ]
+      },
       "structures": {},
       "hotspots": []
     }

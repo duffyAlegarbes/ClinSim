@@ -133,7 +133,7 @@
                     return; // no three.js, no models until the learner asks
                 }
             }
-            if (!await CreateViewerAsync()) return;
+            if (disposed || !await CreateViewerAsync()) return;
         }
 
         if (viewer != null && !disposed && loadedStageId != StageId)
@@ -160,9 +160,22 @@
         try
         {
             module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/anatomyViewer.js");
+            if (disposed) return false; // the page moved on while the module loaded
             viewer = await module.InvokeAsync<IJSObjectReference>("createViewer", canvasContainer, new { quality = Quality, hotspots = ShowHotspots }, dotNetRef);
+            if (disposed)
+            {
+                // Disposed while the viewer was being created, so DisposeAsync did not see it.
+                await viewer.InvokeVoidAsync("dispose");
+                await viewer.DisposeAsync();
+                viewer = null;
+                return false;
+            }
             sentHotspots = ShowHotspots;
             return true;
+        }
+        catch (ObjectDisposedException)
+        {
+            return false;
         }
         catch (JSException ex)
         {
@@ -270,6 +283,46 @@
         }
     }
     public Task Reset3DView() => CallAsync("resetView");
+
+    // ---------- whole body (Batch 2, Phase 20): systems added and removed on demand ----------
+
+    /// <summary>True once the current stage has loaded.</summary>
+    public bool IsReady => state == "ready";
+
+    /// <summary>Adds models to the scene without clearing it. Returns "ready", "missing", "error" or "cancelled".</summary>
+    public async Task<ViewerResult> AddModelsAsync(IEnumerable<StageModel> models)
+    {
+        if (viewer == null || disposed) return new ViewerResult("cancelled", Array.Empty<string>());
+        try
+        {
+            return await viewer.InvokeAsync<ViewerResult>("addModels", new object[] { models.ToArray() });
+        }
+        catch (JSDisconnectedException)
+        {
+            return new ViewerResult("cancelled", Array.Empty<string>());
+        }
+    }
+
+    public Task RemoveModel(string role) => CallAsync("removeModel", role);
+    public Task SetModelVisible(string role, bool visible) => CallAsync("setModelVisible", role, visible);
+    /// <summary>0.1 to 1; below 0.5 clicks pass through the model.</summary>
+    public Task SetModelOpacity(string role, double opacity) => CallAsync("setModelOpacity", role, opacity);
+    public Task HighlightNames(IEnumerable<string> names, string? role = null) => CallAsync("highlightNames", names.ToArray(), role);
+    public Task FocusBox(double[] min, double[] max) => CallAsync("focusBox", min, max);
+
+    /// <summary>Selects and frames a part by its node name; the selection also arrives through OnPartSelected. Returns the part id or null.</summary>
+    public async Task<string?> SelectByNameAsync(string name, string? role = null)
+    {
+        if (viewer == null || disposed) return null;
+        try
+        {
+            return await viewer.InvokeAsync<string?>("selectByName", name, role);
+        }
+        catch (JSDisconnectedException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>Camera distance factor per zoom button press (in = closer).</summary>
     private const double ZoomStep = 0.8;

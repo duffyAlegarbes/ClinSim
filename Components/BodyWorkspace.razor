@@ -1,0 +1,354 @@
+@* Whole-body viewer (Batch 2, Phase 20): search every structure, turn body systems on and off
+   (each loads on first use) with their own opacity, jump to a region, and see which cases and
+   flashcards use the selected part. Organ and Structure open the body at a case's organ or a part. *@
+@inject BodyService Body
+@inject AnatomyCatalogService Catalog
+@implements IDisposable
+
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start" data-body-workspace>
+
+    <!-- Left: search, systems, regions -->
+    <div class="lg:col-span-3 space-y-4 order-1">
+        <section class="bg-white border border-studio-border rounded-card p-4 shadow-soft space-y-3" aria-labelledby="body-search-label">
+            <label id="body-search-label" for="body-search" class="text-xs font-bold text-slate-800 uppercase font-mono block">Find a structure</label>
+            <div class="relative">
+                <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-500"><LucideIcon Name="search" Size="14" /></span>
+                <input id="body-search" type="search" value="@query" @oninput="OnQueryAsync" @onkeydown="OnSearchKeyAsync"
+                       placeholder="e.g. femur, left lung, vagus" autocomplete="off" aria-controls="body-results" aria-describedby="body-search-hint"
+                       class="w-full bg-white border border-studio-border rounded-full pl-9 pr-4 py-2 text-sm text-slate-900 focus:border-studio-blue" data-body-search />
+            </div>
+            <p id="body-search-hint" class="text-caption text-slate-500">Type the start of any word. Press Enter to open the first result.</p>
+            <div id="body-results" class="space-y-1" aria-live="polite">
+            @if (results.Items.Count > 0)
+            {
+                <ul class="space-y-1" data-body-results>
+                    @foreach (var s in results.Items)
+                    {
+                        <li>
+                            <button type="button" @onclick="() => OpenStructureAsync(s)" data-result="@s.Name"
+                                    class="w-full text-left px-3 py-2 rounded-xl hover:bg-blue-50 transition text-sm">
+                                <span class="font-semibold text-slate-900 block">@s.Label</span>
+                                <span class="text-caption text-slate-500">@SystemLabel(s.System)</span>
+                            </button>
+                        </li>
+                    }
+                </ul>
+                @if (results.Total > results.Items.Count)
+                {
+                    <p class="text-caption text-slate-500">@(results.Total - results.Items.Count) more: keep typing to narrow the list.</p>
+                }
+            }
+            else if (!string.IsNullOrWhiteSpace(query))
+            {
+                <p class="text-xs text-slate-600">No structure matches "@query".</p>
+            }
+            </div>
+        </section>
+
+        <section class="bg-white border border-studio-border rounded-card p-4 shadow-soft space-y-3" aria-labelledby="systems-title" data-body-systems>
+            <h2 id="systems-title" class="text-xs font-bold text-slate-800 uppercase font-mono">Body systems</h2>
+            <ul class="space-y-3">
+                @foreach (var sys in config.Systems)
+                {
+                    var st = State(sys.Id);
+                    <li class="space-y-1.5" data-system="@sys.Id">
+                        <div class="flex items-center justify-between gap-2">
+                            <button type="button" @onclick="() => ToggleSystemAsync(sys)" aria-pressed="@(st.On ? "true" : "false")" disabled="@(!ready || st.Loading)"
+                                    class="flex-1 inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-sm font-semibold transition disabled:opacity-60 @(st.On ? "bg-blue-50 text-studio-blue border-blue-200" : "bg-white text-slate-700 border-studio-border hover:bg-slate-50")">
+                                <LucideIcon Name="@(st.On ? "eye" : "eye-off")" Size="14" />
+                                @sys.Label
+                            </button>
+                            <span class="text-caption text-slate-500 font-mono shrink-0 w-16 text-right">
+                                @(st.Loading ? "Loading" : st.Loaded ? "" : $"{sys.SizeMb:0.0} MB")
+                            </span>
+                        </div>
+                        @if (st.On && st.Loaded)
+                        {
+                            <label class="flex items-center gap-2 text-caption text-slate-600 pl-1">
+                                <span class="w-14 shrink-0">Opacity</span>
+                                <input type="range" min="10" max="100" step="10" value="@st.Opacity" @onchange="e => SetOpacityAsync(sys.Id, e)"
+                                       aria-label="@($"{sys.Label} opacity")" class="flex-1 accent-blue-600" data-opacity="@sys.Id" />
+                                <span class="w-9 text-right font-mono">@st.Opacity%</span>
+                            </label>
+                        }
+                        @if (st.Error != null)
+                        {
+                            <p class="text-caption text-rose-700" role="alert">@st.Error</p>
+                        }
+                    </li>
+                }
+            </ul>
+            <p class="text-caption text-slate-500">Systems below 50% opacity let clicks pass through to what is underneath.</p>
+        </section>
+
+        <section class="bg-white border border-studio-border rounded-card p-4 shadow-soft space-y-3" aria-labelledby="regions-title">
+            <h2 id="regions-title" class="text-xs font-bold text-slate-800 uppercase font-mono">Go to</h2>
+            <div class="flex flex-wrap gap-2" data-body-regions>
+                @foreach (var r in config.Regions)
+                {
+                    <button type="button" @onclick="() => FocusRegionAsync(r)" disabled="@(!ready)" data-region="@r.Id"
+                            class="px-3 py-1.5 rounded-full border border-studio-border bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 transition">
+                        @r.Label
+                    </button>
+                }
+            </div>
+        </section>
+    </div>
+
+    <!-- Centre: the body -->
+    <div class="lg:col-span-6 space-y-4 order-2">
+        @if (organ != null)
+        {
+            <p class="text-sm text-slate-700 flex items-center gap-1.5" data-body-organ="@organ.Id">
+                <LucideIcon Name="map-pin" Size="14" Class="text-studio-blue" /> Showing the @organ.Label.ToLowerInvariant().
+            </p>
+        }
+        <AnatomyViewport @ref="viewport" StageId="body" HeightClass="h-[480px] sm:h-[600px] xl:h-[680px]" ShowHotspots="false"
+                         OnPartSelected="OnPartPickedAsync" OnPartTreeLoaded="OnViewerReadyAsync" />
+        <DissectionTools Viewport="viewport" Selected="selection" StageKey="body" OnReset="OnResetAsync" />
+        <p class="sr-only" aria-live="polite">@announcement</p>
+    </div>
+
+    <!-- Right: the selected part and what uses it -->
+    <div class="lg:col-span-3 space-y-4 order-3">
+        @if (selection == null)
+        {
+            <div class="bg-white border border-dashed border-studio-border rounded-card p-6 text-center space-y-1">
+                <p class="text-sm font-bold text-slate-700">No part selected</p>
+                <p class="text-xs text-slate-500">Click a structure in the 3D view or search for one.</p>
+            </div>
+        }
+        else if (ManifestStructure != null)
+        {
+            <PartCard Selection="selection" Structures="manifest" />
+        }
+        else
+        {
+            <div class="bg-white border border-studio-border rounded-card p-5 shadow-soft space-y-2" data-part-card="body">
+                <span class="text-caption font-mono text-studio-blue font-bold uppercase block">@(selectedEntry != null ? SystemLabel(selectedEntry.System) : "Model part")</span>
+                <h2 class="text-lg font-extrabold text-slate-900 break-words">@(selectedEntry?.Label ?? selection.Label)</h2>
+                <p class="text-xs text-slate-500">Study notes for this structure are not written yet.</p>
+            </div>
+        }
+
+        @if (selection != null)
+        {
+            <section class="bg-white border border-studio-border rounded-card p-5 shadow-soft space-y-3" aria-labelledby="related-title" data-related>
+                <h2 id="related-title" class="text-xs font-bold text-slate-800 uppercase font-mono">Used in</h2>
+                @if (related.Cases.Count == 0)
+                {
+                    <p class="text-xs text-slate-600">No case uses this structure yet.</p>
+                }
+                else
+                {
+                    <p class="text-caption text-slate-500">@string.Join(", ", related.Organs.Select(o => o.Label))</p>
+                    <ul class="space-y-1.5" data-related-cases>
+                        @foreach (var c in related.Cases)
+                        {
+                            <li>
+                                <a href="@($"briefing/{c.Id}")" class="text-sm font-semibold text-studio-blue hover:underline">@c.Title</a>
+                            </li>
+                        }
+                    </ul>
+                    @if (related.Cards.Count > 0)
+                    {
+                        <a href="review" class="text-xs font-semibold text-slate-700 hover:text-studio-blue inline-flex items-center gap-1" data-related-cards>
+                            <LucideIcon Name="library" Size="14" /> @related.Cards.Count flashcard@(related.Cards.Count == 1 ? "" : "s") from these cases
+                        </a>
+                    }
+                }
+            </section>
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>A case organ system id (scenario primaryOrganSystem) to show on open, e.g. "renal".</summary>
+    [Parameter] public string? Organ { get; set; }
+    /// <summary>A structure node name to select on open, e.g. "Femur.l".</summary>
+    [Parameter] public string? Structure { get; set; }
+
+    private sealed class SystemState
+    {
+        public bool On;
+        public bool Loaded;
+        public bool Loading;
+        public int Opacity = 100;
+        public string? Error;
+    }
+
+    private AnatomyViewport? viewport;
+    private BodyConfig config = new();
+    private readonly Dictionary<string, SystemState> systems = new();
+    private IReadOnlyList<AnatomyStructure> manifest = Array.Empty<AnatomyStructure>();
+    private bool ready;
+    private string query = "";
+    private SearchResult results = new(Array.Empty<BodyStructure>(), 0);
+    private PartSelection? selection;
+    private BodyStructure? selectedEntry;
+    private RelatedContent related = RelatedContent.Empty;
+    private BodyOrgan? organ;
+    private string announcement = "";
+    private bool disposed;
+
+    private AnatomyStructure? ManifestStructure =>
+        selection?.StructureId is { } id ? manifest.FirstOrDefault(s => s.Id == id) : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        config = await Body.GetConfigAsync();
+        manifest = await Catalog.GetStructuresAsync();
+        foreach (var s in config.Systems)
+            systems[s.Id] = new SystemState { On = s.DefaultOn, Loaded = s.DefaultOn };
+        organ = await Body.GetOrganAsync(Organ);
+    }
+
+    private SystemState State(string id) => systems.TryGetValue(id, out var s) ? s : systems[id] = new SystemState();
+
+    private string SystemLabel(string id) => config.Systems.FirstOrDefault(s => s.Id == id)?.Label ?? id;
+
+    private async Task OnViewerReadyAsync(IReadOnlyList<PartNode> _)
+    {
+        if (ready) return;
+        ready = true;
+        if (organ != null) await ShowOrganAsync(organ);
+        if (!string.IsNullOrWhiteSpace(Structure))
+        {
+            var entry = await Body.FindAsync(Structure);
+            if (entry != null) await OpenStructureAsync(entry);
+        }
+        StateHasChanged();
+    }
+
+    // ---------- systems ----------
+
+    private async Task ToggleSystemAsync(BodySystem sys)
+    {
+        var st = State(sys.Id);
+        if (st.On)
+        {
+            st.On = false;
+            if (viewport != null) await viewport.SetModelVisible(sys.Id, false);
+            Announce($"{sys.Label} hidden.");
+            return;
+        }
+        await EnsureSystemAsync(sys.Id);
+    }
+
+    /// <summary>Turns a system on, downloading it the first time. Returns false if it could not load.</summary>
+    private async Task<bool> EnsureSystemAsync(string id)
+    {
+        var sys = config.Systems.FirstOrDefault(s => s.Id == id);
+        if (sys == null || viewport == null) return false;
+        var st = State(id);
+        if (st.On && st.Loaded) return true;
+        if (st.Loaded)
+        {
+            st.On = true;
+            await viewport.SetModelVisible(id, true);
+            Announce($"{sys.Label} shown.");
+            return true;
+        }
+
+        st.Loading = true;
+        st.Error = null;
+        Announce($"Loading {sys.Label}, {sys.SizeMb:0.0} MB.");
+        StateHasChanged();
+        var result = await viewport.AddModelsAsync(new[] { sys.ToStageModel() });
+        st.Loading = false;
+        if (disposed) return false;
+        if (result.Status == "ready")
+        {
+            st.Loaded = st.On = true;
+            if (st.Opacity < 100) await viewport.SetModelOpacity(id, st.Opacity / 100.0);
+            Announce($"{sys.Label} shown.");
+        }
+        else
+        {
+            st.Error = result.Status == "missing" ? $"Model not installed: {string.Join(", ", result.Missing)}" : $"{sys.Label} could not load ({result.Status}).";
+        }
+        StateHasChanged();
+        return st.Loaded;
+    }
+
+    private async Task SetOpacityAsync(string id, ChangeEventArgs e)
+    {
+        if (!int.TryParse(e.Value?.ToString(), out var value)) return;
+        await SetOpacityAsync(id, value);
+    }
+
+    private async Task SetOpacityAsync(string id, int value)
+    {
+        var st = State(id);
+        st.Opacity = Math.Clamp(value, 10, 100);
+        if (st.Loaded && viewport != null) await viewport.SetModelOpacity(id, st.Opacity / 100.0);
+    }
+
+    // ---------- search and selection ----------
+
+    private async Task OnQueryAsync(ChangeEventArgs e)
+    {
+        query = e.Value?.ToString() ?? "";
+        results = await Body.SearchAsync(query);
+    }
+
+    private async Task OnSearchKeyAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && results.Items.Count > 0) await OpenStructureAsync(results.Items[0]);
+    }
+
+    private async Task OpenStructureAsync(BodyStructure s)
+    {
+        if (viewport == null || !ready) return;
+        if (!await EnsureSystemAsync(s.System)) return;
+        var st = State(s.System);
+        if (st.Opacity < 50) await SetOpacityAsync(s.System, 100); // a ghosted system cannot be picked
+        var id = await viewport.SelectByNameAsync(s.Name, s.System);
+        if (id == null) Announce($"{s.Label} could not be shown.");
+        // The selection itself arrives through OnPartPickedAsync.
+    }
+
+    private async Task OnPartPickedAsync(PartSelection picked)
+    {
+        selection = picked;
+        var label = BodyLabels.Pretty(picked.Label);
+        var catalog = await Body.GetCatalogAsync();
+        selectedEntry = catalog.Where(c => c.Label == label).OrderBy(c => State(c.System).On ? 0 : 1).FirstOrDefault();
+        related = selectedEntry != null ? await Body.RelatedAsync(selectedEntry) : RelatedContent.Empty;
+        Announce($"Selected {selectedEntry?.Label ?? picked.Label}.");
+    }
+
+    private Task OnResetAsync()
+    {
+        selection = null;
+        selectedEntry = null;
+        related = RelatedContent.Empty;
+        return Task.CompletedTask;
+    }
+
+    // ---------- regions and organs ----------
+
+    private async Task FocusRegionAsync(BodyView r)
+    {
+        if (viewport == null) return;
+        await viewport.FocusBox(r.Min, r.Max);
+        Announce($"Showing the {r.Label.ToLowerInvariant()}.");
+    }
+
+    /// <summary>A case's organ: its systems on, the bones ghosted so the organ shows, the organ highlighted and framed.</summary>
+    private async Task ShowOrganAsync(BodyOrgan o)
+    {
+        if (viewport == null) return;
+        foreach (var id in o.Systems) await EnsureSystemAsync(id);
+        foreach (var sys in config.Systems.Where(s => !o.Systems.Contains(s.Id) && State(s.Id).On))
+            await SetOpacityAsync(sys.Id, 30);
+        if (o.Structures.Count > 0) await viewport.HighlightNames(o.Structures, o.Systems.FirstOrDefault());
+        var box = o.Focus ?? (config.Regions.FirstOrDefault(r => r.Id == o.Region) is { } r ? new StageBounds { Min = r.Min, Max = r.Max } : null);
+        if (box != null) await viewport.FocusBox(box.Min, box.Max);
+        Announce($"Showing the {o.Label.ToLowerInvariant()}.");
+    }
+
+    private void Announce(string text) => announcement = text;
+
+    public void Dispose() => disposed = true;
+}

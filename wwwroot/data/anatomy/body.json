@@ -1,0 +1,47 @@
+{
+  "_comment": "Whole-body viewer (Batch 2, Phase 20). systems: the Z-Anatomy system files simplified by tools/build-body.mjs; role is the system id used in body-catalog.json; sizeMb is the download size (checked by a test); defaultOn systems load with the page. regions: camera framing boxes in model coordinates (metres, Y up, +Z anterior; the body stands from y 0 to 1.71). organs: link a case's primaryOrganSystem to the body. 'structures' are highlighted and define which parts relate to the organ's cases; with 'matchRegion', every part of the organ's systems inside its region also relates (the brain is many gyri). 'focus' overrides the region box for framing. These are display settings, not clinical values.",
+  "bounds": { "min": [-0.335, 0.0, -0.131], "max": [0.335, 1.708, 0.137] },
+  "systems": [
+    { "id": "skeletal", "label": "Bones", "url": "models/zanatomy/body/skeletal.glb", "sizeMb": 1.23, "defaultOn": true },
+    { "id": "muscular", "label": "Muscles", "url": "models/zanatomy/body/muscular.glb", "sizeMb": 2.13 },
+    { "id": "nervous", "label": "Nervous system", "url": "models/zanatomy/body/nervous.glb", "sizeMb": 1.64 },
+    { "id": "cardiovascular", "label": "Heart and vessels", "url": "models/zanatomy/body/cardiovascular.glb", "sizeMb": 1.65 },
+    { "id": "visceral", "label": "Organs", "url": "models/zanatomy/body/visceral.glb", "sizeMb": 1.02 },
+    { "id": "lymphatic", "label": "Lymphatic system", "url": "models/zanatomy/body/lymphatic.glb", "sizeMb": 0.37 },
+    { "id": "joints", "label": "Joints and ligaments", "url": "models/zanatomy/body/joints.glb", "sizeMb": 0.67 }
+  ],
+  "regions": [
+    { "id": "whole", "label": "Whole body", "min": [-0.335, 0.0, -0.131], "max": [0.335, 1.708, 0.137] },
+    { "id": "head-neck", "label": "Head and neck", "min": [-0.13, 1.44, -0.13], "max": [0.13, 1.71, 0.14] },
+    { "id": "thorax", "label": "Chest", "min": [-0.2, 1.12, -0.13], "max": [0.2, 1.46, 0.14] },
+    { "id": "abdomen", "label": "Abdomen", "min": [-0.18, 0.92, -0.12], "max": [0.18, 1.16, 0.14] },
+    { "id": "pelvis", "label": "Pelvis", "min": [-0.2, 0.76, -0.12], "max": [0.2, 0.98, 0.13] },
+    { "id": "upper-limbs", "label": "Arms", "min": [-0.335, 0.72, -0.12], "max": [0.335, 1.48, 0.14] },
+    { "id": "lower-limbs", "label": "Legs", "min": [-0.2, 0.0, -0.13], "max": [0.2, 0.86, 0.14] }
+  ],
+  "organs": [
+    {
+      "id": "respiratory", "label": "Lungs and airways", "systems": ["visceral"], "region": "thorax",
+      "structures": ["Superior lobe of left lung", "Inferior lobe of left lung", "Superior lobe of right lung", "Middle lobe of right lung", "Inferior lobe of right lung", "Trachea", "Left main bronchus", "Right main bronchus"]
+    },
+    {
+      "id": "cardiovascular", "label": "Heart", "systems": ["cardiovascular"], "region": "thorax",
+      "structures": ["Left atrium", "Left ventricle", "Right atrium", "Right ventricle"]
+    },
+    {
+      "id": "renal", "label": "Kidneys and urinary tract", "systems": ["visceral"], "region": "abdomen",
+      "focus": { "min": [-0.12, 0.78, -0.1], "max": [0.12, 1.18, 0.1] },
+      "structures": ["Kidney.l", "Kidney.r", "Ureter.l", "Ureter.r", "Urinary bladder"]
+    },
+    {
+      "id": "gastrointestinal", "label": "Digestive tract", "systems": ["visceral"], "region": "abdomen",
+      "focus": { "min": [-0.16, 0.86, -0.1], "max": [0.16, 1.2, 0.12] },
+      "structures": ["Oesophagus", "Stomach", "Duodenum", "Jejunum", "Ascending colon", "Transverse colon", "Descending colon", "Sigmoid colon", "Liver", "Pancreas", "Gallbladder"]
+    },
+    {
+      "id": "neurological", "label": "Brain and spinal cord", "systems": ["nervous"], "region": "head-neck",
+      "matchRegion": true,
+      "structures": []
+    }
+  ]
+}
