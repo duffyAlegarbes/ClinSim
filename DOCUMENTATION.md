@@ -91,6 +91,16 @@ Blazor WebAssembly clinical simulator for Philippine BSN students. Educational u
 - **Simulation page.** `/simulation/{id}` (and `/simulation` for the active case). A task line under the title says what to do. The AI preceptor button now appears only on the Simulation page.
 - **Checks.** `tests/ClinSim.Tests/NavigationTests.cs` (four links, no placeholder identity, profile menu, first visit and returning student, briefing start, case card availability, review tabs). `node tools/smoke-navigation.mjs <baseUrl> [shots]`: a fresh browser reaches a running case in two clicks from Home, Home then offers Continue, the guide stays dismissed, an unbuilt case shows its notice, and Review stays active on its three pages. The other smoke tests switch the stage to Body before checking the 3D organs.
 
+### Complete body (Batch 2, Phase 20)
+- **Learn opens the whole body** (`/anatomy`, `Components/BodyWorkspace.razor`). The organ close-ups (the earlier stages and dissection tools) are one click away under "Organ close-up" (`/anatomy?view=organs`).
+- **Models.** `node tools/build-body.mjs` turns the seven installed Z-Anatomy system models into lighter whole-body copies in `wwwroot/models/zanatomy/body/` (simplified, Draco, 8.7 MB in total), and writes `wwwroot/data/anatomy/body-catalog.json`: 2,827 named structures, each with its system and centre. `wwwroot/data/anatomy/body.json` lists the systems (file, size, whether it loads with the page), the region boxes and which structures belong to each case organ. The stage `body` in `stages.json` loads only the bones; every other system is downloaded the first time it is switched on.
+- **Systems panel.** Show or hide each system (hidden systems stay loaded), and an opacity slider per system. **Regions** move the camera to the head and neck, thorax, abdomen, pelvis, arms or legs.
+- **Search** (`BodyService.SearchAsync`): every word of the query must start a word of the name, so "lef ven" finds Left ventricle. Structures of the case organs come first, then names that start with the query. Enter opens the first result: its system loads if needed and the structure is selected and framed.
+- **Case links.** `/anatomy?organ=<system>` shows a case organ: its systems load, other systems fade to 30%, and its structures are highlighted and framed. The briefing has "See it in the body". The card of a selected structure lists the cases and flashcards that use it ("Used in"), or says that no case uses it yet.
+- **Viewer** (`anatomyViewer.js`): `addModels`, `removeModel`, `setModelVisible`, `setModelOpacity`, `selectByName`, `highlightNames` and `focusBox`. Picking ignores hidden or faded systems.
+- **Not done.** No skin layer: the bedside patient is seated and does not line up with the standing body. A skin from Blender is left for Phase 27.
+- **Checks.** `tests/ClinSim.Tests/BodyTests.cs` covers files and sizes, catalogue coverage, labels, search ranking, the three-keystroke rule for case structures, related content and the briefing link. `node tools/smoke-body.mjs <baseUrl> [shots]` loads all seven systems, prints a load-time profile and checks hide, opacity, region, search, case organ and the organ close-up.
+
 ### App-wide polish (Phase 16)
 Before and after, per page:
 
