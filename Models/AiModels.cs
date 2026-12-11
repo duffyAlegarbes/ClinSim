@@ -27,6 +27,8 @@ public class AiResponse
     /// <summary>True when the answer rests on content no faculty member has verified yet.</summary>
     public bool IsDraftContent { get; set; }
     public string SocraticHint { get; set; } = string.Empty;
+    /// <summary>The glossary entry the answer rests on (offered as a flashcard), if any.</summary>
+    public AiGlossaryEntry? Glossary { get; set; }
 }
 
 public class SimulationAiContext

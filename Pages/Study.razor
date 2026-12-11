@@ -1,0 +1,153 @@
+@page "/review/study"
+@page "/review/study/{DeckId}"
+@using ClinSim.Models
+@using ClinSim.Services
+@inject SpacedRepetitionService Decks
+@inject NavigationManager Nav
+
+@* Study session (Phase 22): every due card across all decks ("Study all due"), or the due cards of one deck.
+   Each card is rescheduled with SM-2 when it is graded. Works offline: everything is on this device. *@
+<PageTitle>Study · ClinSim</PageTitle>
+
+<div class="max-w-3xl mx-auto space-y-6 pb-20">
+    <ReviewTabs />
+
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-studio-border pb-4">
+        <div>
+            <p class="text-xs font-mono font-bold text-studio-blue uppercase">SM-2 spaced repetition</p>
+            <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">@Title</h1>
+        </div>
+        <a href="review" class="text-sm font-bold text-slate-700 hover:text-studio-blue inline-flex items-center gap-1">
+            <LucideIcon Name="arrow-left" Size="16" /> All decks
+        </a>
+    </div>
+
+    @if (!loaded)
+    {
+        <div class="h-64 rounded-panel bg-slate-100 animate-pulse border border-studio-border"></div>
+    }
+    else if (deckMissing)
+    {
+        <p class="bg-white border border-studio-border rounded-panel p-8 text-sm text-slate-600" role="status" data-deck-missing>This deck no longer exists.</p>
+    }
+    else if (queue.Count == 0)
+    {
+        <div class="bg-white border border-studio-border rounded-panel p-12 text-center shadow-soft space-y-3" data-study-done>
+            <LucideIcon Name="circle-check" Size="40" Class="mx-auto text-studio-blue" />
+            <h2 class="text-lg font-bold text-slate-900">@(reviewed > 0 ? $"Done: {reviewed} card{(reviewed == 1 ? "" : "s")} reviewed." : "No cards are due right now.")</h2>
+            <p class="text-xs text-slate-500 max-w-md mx-auto">@NextDueText</p>
+            <div class="pt-3 flex justify-center gap-2">
+                <a href="review" class="px-5 py-2.5 bg-studio-blue text-white font-bold text-xs rounded-full shadow-floating hover:opacity-90 transition">Back to decks</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="flex justify-between items-center text-xs font-mono text-slate-500 px-1">
+            <span data-study-progress>Card @(reviewed + 1) of @(reviewed + queue.Count)</span>
+            <span>@Decks.GetDueCount(DeckId) due</span>
+        </div>
+
+        <div class="bg-white border border-studio-border rounded-panel p-6 sm:p-8 min-h-[300px] shadow-soft flex flex-col justify-between gap-6">
+            <CardFace Card="Current" DeckName="@(DeckId == null ? Decks.GetDeck(Current.DeckId)?.Name : null)" Revealed="revealed" Picked="picked" OnPick="Pick" />
+
+            @if (!revealed)
+            {
+                @if (Current.Kind != CardKind.Mcq)
+                {
+                    <button type="button" @onclick="() => revealed = true" class="w-full py-3.5 bg-studio-blue hover:bg-blue-600 text-white font-bold text-sm rounded-full shadow-floating transition" data-reveal>
+                        Show the answer
+                    </button>
+                }
+            }
+            else
+            {
+                <div class="space-y-2" data-grades>
+                    <span class="text-caption font-mono text-slate-500 uppercase font-bold block text-center">How well did you recall it?</span>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono font-bold">
+                        @foreach (var g in Grades)
+                        {
+                            <button type="button" @onclick="() => Grade(g.Grade)" data-grade="@g.Grade" class="py-3 rounded-2xl border transition @g.Class">
+                                <span class="block text-sm">@g.Label</span>
+                                <span class="text-caption font-normal block">@NextInterval(g.Grade)</span>
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>One deck, or null for every due card.</summary>
+    [Parameter] public string? DeckId { get; set; }
+
+    private sealed record GradeButton(int Grade, string Label, string Class);
+    private static readonly GradeButton[] Grades =
+    {
+        new(0, "Again", "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100"),
+        new(2, "Hard", "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100"),
+        new(3, "Good", "bg-blue-50 text-studio-blue border-blue-200 hover:bg-blue-100"),
+        new(5, "Easy", "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"),
+    };
+
+    private List<Flashcard> queue = new();
+    private bool loaded;
+    private bool deckMissing;
+    private bool revealed;
+    private int? picked;
+    private int reviewed;
+
+    private Flashcard Current => queue[0];
+    private string Title => DeckId == null ? "Study all due" : $"Study: {Decks.GetDeck(DeckId)?.Name ?? "deck"}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await Decks.LoadAsync();
+        deckMissing = DeckId != null && Decks.GetDeck(DeckId) == null;
+        queue = deckMissing ? new() : Decks.GetDueCards(DeckId);
+        reviewed = 0;
+        revealed = false;
+        picked = null;
+        loaded = true;
+    }
+
+    private void Pick(int index)
+    {
+        picked = index;
+        revealed = true;
+    }
+
+    private void Grade(int grade)
+    {
+        // A wrong multiple-choice answer counts as "Again" whatever button is pressed, so a guess is not rewarded.
+        if (Current.Kind == CardKind.Mcq && picked != Current.CorrectOption) grade = Math.Min(grade, 2);
+        Decks.ReviewCard(Current.Id, grade);
+        queue.RemoveAt(0);
+        reviewed++;
+        revealed = false;
+        picked = null;
+    }
+
+    /// <summary>The interval this grade would give, from the card's own SM-2 state.</summary>
+    private string NextInterval(int grade)
+    {
+        var c = Current;
+        var probe = new Flashcard { EaseFactor = c.EaseFactor, IntervalDays = c.IntervalDays, Repetitions = c.Repetitions };
+        if (c.Kind == CardKind.Mcq && picked != c.CorrectOption) grade = Math.Min(grade, 2);
+        probe.ProcessReview(grade);
+        return probe.IntervalDays == 1 ? "1 day" : $"{probe.IntervalDays} days";
+    }
+
+    private string NextDueText
+    {
+        get
+        {
+            var next = Decks.GetAllCards().Where(c => DeckId == null || c.DeckId == DeckId).Where(c => !c.IsDue).OrderBy(c => c.DueDate).FirstOrDefault();
+            if (next == null) return "Add cards to a deck to start studying.";
+            var days = Math.Max(1, (int)Math.Ceiling((next.DueDate - DateTime.UtcNow).TotalDays));
+            return $"The next card is due in {days} day{(days == 1 ? "" : "s")}.";
+        }
+    }
+}

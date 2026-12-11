@@ -106,12 +106,14 @@ public class BodyService
     public async Task<RelatedContent> RelatedAsync(BodyStructure structure)
     {
         var organs = await OrgansForAsync(structure);
-        if (organs.Count == 0) return RelatedContent.Empty;
         var ids = organs.Select(o => o.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var cases = (await _scenarios.GetScenariosAsync()).Where(s => ids.Contains(s.PrimaryOrganSystem)).ToList();
+        var cases = organs.Count == 0 ? new List<Scenario>() : (await _scenarios.GetScenariosAsync()).Where(s => ids.Contains(s.PrimaryOrganSystem)).ToList();
+        // Cards about this structure (Phase 22 links), or about a case that uses it (by id, or by title for older cards).
         var cards = _deck?.GetAllCards()
-            .Where(c => cases.Any(s => !string.IsNullOrWhiteSpace(c.SourceCaseLink) && s.Title.Contains(c.SourceCaseLink, StringComparison.OrdinalIgnoreCase)))
+            .Where(c => c.Structure == structure.Name
+                        || cases.Any(s => c.CaseId == s.Id || (!string.IsNullOrWhiteSpace(c.SourceCaseLink) && s.Title.Contains(c.SourceCaseLink, StringComparison.OrdinalIgnoreCase))))
             .ToList() ?? new List<Flashcard>();
+        if (organs.Count == 0 && cards.Count == 0) return RelatedContent.Empty;
         return new RelatedContent(organs, cases, cards);
     }
 

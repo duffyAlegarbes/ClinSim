@@ -89,6 +89,10 @@
                                 }
                             </div>
                         }
+                        @if (msg.GlossaryCard != null)
+                        {
+                            <QuickCardButton Key="glossary" Prefill="msg.GlossaryCard" Label="@($"Make a flashcard: {msg.GlossaryCard.Front}")" AddedText="Flashcard added" />
+                        }
                     </div>
                 }
 
@@ -147,8 +151,16 @@
     private bool isThinking = false;
     private string userQuery = "";
 
-    private record ChatMessage(string Text, bool IsUser, List<string> Citations, bool IsDraft = false);
+    private record ChatMessage(string Text, bool IsUser, List<string> Citations, bool IsDraft = false, Flashcard? GlossaryCard = null);
     private List<ChatMessage> chatHistory = new();
+
+    /// <summary>A flashcard for the glossary term behind an answer: the term, then its definition and rationale.</summary>
+    private static Flashcard? GlossaryCard(AiGlossaryEntry? g) => g == null ? null : new Flashcard
+    {
+        Front = g.Term,
+        Back = string.Join("\n\n", new[] { g.Definition, g.ClinicalRationale }.Where(t => !string.IsNullOrWhiteSpace(t))),
+        Tags = new() { "glossary" },
+    };
 
     private void ToggleDrawer() => isOpen = !isOpen;
 
@@ -176,7 +188,7 @@
         };
 
         var response = await Companion.AskCompanionAsync(q, context);
-        chatHistory.Add(new ChatMessage(response.AnswerText, false, response.Citations, response.IsDraftContent));
+        chatHistory.Add(new ChatMessage(response.AnswerText, false, response.Citations, response.IsDraftContent, GlossaryCard(response.Glossary)));
         isThinking = false;
     }
 

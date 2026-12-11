@@ -1,0 +1,251 @@
+@* Flashcard editor (Batch 2, Phase 22): basic, cloze ({{c1::...}}) and multiple choice with rationale, plus
+   optional tags, PNLE area, case and body structure links. Used on the deck page and in the "Make a flashcard"
+   dialog (debrief, body part card, glossary). Saves through SpacedRepetitionService. *@
+@using ClinSim.Models
+@using ClinSim.Services
+@inject SpacedRepetitionService Decks
+@inject ScenarioProvider Scenarios
+
+<form class="space-y-4" @onsubmit="Save" @onsubmit:preventDefault data-card-editor>
+    <fieldset class="space-y-2">
+        <legend class="text-caption font-bold uppercase tracking-wide text-slate-500">Card type</legend>
+        <div class="inline-flex p-1 rounded-full bg-slate-100 border border-studio-border" role="radiogroup">
+            @foreach (var k in new[] { CardKind.Basic, CardKind.Cloze, CardKind.Mcq })
+            {
+                <label class="cursor-pointer px-3 py-1.5 rounded-full text-xs font-bold transition has-[:checked]:bg-white has-[:checked]:text-studio-blue has-[:checked]:shadow-sm text-slate-600 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-studio-blue">
+                    <input type="radio" name="@($"kind-{uid}")" class="sr-only" checked="@(model.Kind == k)" @onchange="() => SetKind(k)" data-kind-option="@k" />
+                    @CardKind.Label(k)
+                </label>
+            }
+        </div>
+    </fieldset>
+
+    @if (model.Kind == CardKind.Cloze)
+    {
+        <div class="space-y-1">
+            <label for="@($"front-{uid}")" class="block text-xs font-bold text-slate-700">Text with deletions</label>
+            <textarea id="@($"front-{uid}")" rows="4" @bind="model.Front" @bind:event="oninput" data-field="front"
+                      class="w-full rounded-2xl border border-studio-border p-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-studio-blue"></textarea>
+            <p class="text-caption text-slate-500">
+                Wrap each answer in <code class="font-mono">{{c1::...}}</code>, for example
+                <code class="font-mono">First-line uterotonic: {{c1::oxytocin}} {{c2::10 IU}} IM</code>. Add a hint with <code class="font-mono">{{c1::answer::hint}}</code>.
+                Each number becomes its own card.
+            </p>
+            <p class="text-caption font-bold @(ClozeCount == 0 ? "text-amber-700" : "text-emerald-700")" data-cloze-count="@ClozeCount">
+                @(ClozeCount == 0 ? "No deletions yet." : $"{ClozeCount} deletion{(ClozeCount == 1 ? "" : "s")}: {ClozeCount} card{(ClozeCount == 1 ? "" : "s")}.")
+            </p>
+        </div>
+        <div class="space-y-1">
+            <label for="@($"back-{uid}")" class="block text-xs font-bold text-slate-700">Extra notes (optional, shown with the answer)</label>
+            <textarea id="@($"back-{uid}")" rows="2" @bind="model.Back" data-field="back"
+                      class="w-full rounded-2xl border border-studio-border p-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-studio-blue"></textarea>
+        </div>
+    }
+    else
+    {
+        <div class="space-y-1">
+            <label for="@($"front-{uid}")" class="block text-xs font-bold text-slate-700">@(model.Kind == CardKind.Mcq ? "Question" : "Front")</label>
+            <textarea id="@($"front-{uid}")" rows="3" @bind="model.Front" data-field="front"
+                      class="w-full rounded-2xl border border-studio-border p-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-studio-blue"></textarea>
+        </div>
+
+        @if (model.Kind == CardKind.Mcq)
+        {
+            <fieldset class="space-y-2" data-options>
+                <legend class="text-xs font-bold text-slate-700">Options (choose the correct one)</legend>
+                @for (var i = 0; i < model.Options.Count; i++)
+                {
+                    var index = i;
+                    <div class="flex items-center gap-2">
+                        <input type="radio" name="@($"correct-{uid}")" checked="@(model.CorrectOption == index)" @onchange="() => model.CorrectOption = index"
+                               aria-label="@($"Option {index + 1} is correct")" class="accent-blue-600" data-option-correct="@index" />
+                        <input type="text" value="@model.Options[index]" @onchange="e => model.Options[index] = e.Value?.ToString() ?? string.Empty"
+                               aria-label="@($"Option {index + 1}")" data-option-text="@index"
+                               class="flex-1 min-w-0 rounded-xl border border-studio-border px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-studio-blue" />
+                        <button type="button" @onclick="() => RemoveOption(index)" disabled="@(model.Options.Count <= 2)" aria-label="@($"Remove option {index + 1}")" data-remove-option="@index"
+                                class="p-2 rounded-full text-slate-500 hover:bg-slate-100 disabled:opacity-40">
+                            <LucideIcon Name="x" Size="14" />
+                        </button>
+                    </div>
+                }
+                @if (model.Options.Count < MaxOptions)
+                {
+                    <button type="button" @onclick="AddOption" class="text-xs font-bold text-studio-blue hover:underline inline-flex items-center gap-1" data-add-option>
+                        <LucideIcon Name="plus" Size="14" /> Add an option
+                    </button>
+                }
+            </fieldset>
+        }
+
+        <div class="space-y-1">
+            <label for="@($"back-{uid}")" class="block text-xs font-bold text-slate-700">@(model.Kind == CardKind.Mcq ? "Rationale (why the answer is right)" : "Back")</label>
+            <textarea id="@($"back-{uid}")" rows="3" @bind="model.Back" data-field="back"
+                      class="w-full rounded-2xl border border-studio-border p-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-studio-blue"></textarea>
+        </div>
+    }
+
+    <details class="rounded-2xl border border-studio-border p-3 text-sm" open="@HasLinks">
+        <summary class="cursor-pointer text-xs font-bold text-slate-700">Tags and links (optional)</summary>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3">
+            <div class="space-y-1 sm:col-span-2">
+                <label for="@($"tags-{uid}")" class="block text-xs font-bold text-slate-700">Tags, separated by commas</label>
+                <input id="@($"tags-{uid}")" type="text" @bind="tagText" data-field="tags" placeholder="oxygenation, COPD"
+                       class="w-full rounded-xl border border-studio-border px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-studio-blue" />
+            </div>
+            <div class="space-y-1">
+                <label for="@($"np-{uid}")" class="block text-xs font-bold text-slate-700">PNLE area</label>
+                <select id="@($"np-{uid}")" @bind="npArea" data-field="np"
+                        class="w-full rounded-xl border border-studio-border px-3 py-2 text-sm bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-studio-blue">
+                    <option value="">None</option>
+                    @foreach (var a in PnleArea.All)
+                    {
+                        <option value="@a.Id" title="@a.Title">@a.Short</option>
+                    }
+                </select>
+            </div>
+            <div class="space-y-1">
+                <label for="@($"case-{uid}")" class="block text-xs font-bold text-slate-700">Case</label>
+                <select id="@($"case-{uid}")" @bind="caseId" data-field="case"
+                        class="w-full rounded-xl border border-studio-border px-3 py-2 text-sm bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-studio-blue">
+                    <option value="">None</option>
+                    @foreach (var s in scenarios)
+                    {
+                        <option value="@s.Id">@s.Title</option>
+                    }
+                </select>
+            </div>
+            @if (!string.IsNullOrEmpty(model.Structure))
+            {
+                <p class="sm:col-span-2 text-xs text-slate-700 flex items-center gap-2" data-structure-link="@model.Structure">
+                    <LucideIcon Name="map-pin" Size="14" Class="text-studio-blue" /> Body structure: <strong>@(model.StructureLabel ?? model.Structure)</strong>
+                    <button type="button" class="text-studio-blue hover:underline" @onclick="() => { model.Structure = null; model.StructureLabel = null; }">Remove link</button>
+                </p>
+            }
+        </div>
+    </details>
+
+    @if (ShowDeckPicker)
+    {
+        <div class="space-y-1">
+            <label for="@($"deck-{uid}")" class="block text-xs font-bold text-slate-700">Deck</label>
+            <select id="@($"deck-{uid}")" @bind="model.DeckId" data-field="deck"
+                    class="w-full rounded-xl border border-studio-border px-3 py-2 text-sm bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-studio-blue">
+                @if (!StudentDecks.Any())
+                {
+                    <option value="">@FlashcardDeck.MyCardsName (new)</option>
+                }
+                @foreach (var d in StudentDecks)
+                {
+                    <option value="@d.Id">@d.Name</option>
+                }
+            </select>
+        </div>
+    }
+
+    @if (error != null)
+    {
+        <p class="text-xs font-semibold text-rose-700" role="alert" data-error>@error</p>
+    }
+
+    <div class="flex justify-end gap-2">
+        <button type="button" @onclick="OnCancel" class="px-4 py-2 rounded-full border border-studio-border text-sm font-bold text-slate-700 hover:bg-slate-50" data-cancel>Cancel</button>
+        <button type="submit" class="px-5 py-2 rounded-full bg-studio-blue text-white text-sm font-bold hover:bg-blue-600" data-save>
+            @(Card == null ? "Add card" : "Save card")
+        </button>
+    </div>
+</form>
+
+@code {
+    /// <summary>The card to edit; null to add a new one.</summary>
+    [Parameter] public Flashcard? Card { get; set; }
+    /// <summary>Starting content for a new card (front, back, links).</summary>
+    [Parameter] public Flashcard? Prefill { get; set; }
+    /// <summary>Deck for a new card; when empty the student picks (default "My cards").</summary>
+    [Parameter] public string? DeckId { get; set; }
+    [Parameter] public EventCallback<IReadOnlyList<Flashcard>> OnSaved { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private const int MaxOptions = 6;
+    private readonly string uid = Guid.NewGuid().ToString("N")[..8];
+    private Flashcard model = new();
+    private string tagText = "";
+    private string npArea = "";
+    private string caseId = "";
+    private string? error;
+    private List<Scenario> scenarios = new();
+    private string? loadedFor;
+
+    private IEnumerable<FlashcardDeck> StudentDecks => Decks.Decks.Where(d => !d.ReadOnly);
+    private bool ShowDeckPicker => Card == null && string.IsNullOrEmpty(DeckId);
+    private int ClozeCount => Cloze.Indices(model.Front).Count;
+    private bool HasLinks => model.Tags.Count > 0 || model.NpArea != null || model.CaseId != null || model.Structure != null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        scenarios = await Scenarios.GetScenariosAsync();
+    }
+
+    protected override void OnParametersSet()
+    {
+        var key = Card?.Id ?? $"new:{Prefill?.GetHashCode()}:{DeckId}";
+        if (loadedFor == key) return;
+        loadedFor = key;
+        var from = Card ?? Prefill;
+        model = from == null ? new Flashcard() : from.CloneContent(from.DeckId);
+        if (Card != null) model.Id = Card.Id; // edit in place
+        if (Card == null) model.DeckId = !string.IsNullOrEmpty(DeckId) ? DeckId : StudentDecks.FirstOrDefault(d => d.Name == FlashcardDeck.MyCardsName)?.Id ?? StudentDecks.FirstOrDefault()?.Id ?? "";
+        if (model.Kind == CardKind.Mcq && model.Options.Count < 2) model.Options = new() { "", "" };
+        tagText = string.Join(", ", model.Tags);
+        npArea = model.NpArea ?? "";
+        caseId = model.CaseId ?? "";
+        error = null;
+    }
+
+    private void SetKind(string kind)
+    {
+        model.Kind = kind;
+        if (kind == CardKind.Mcq && model.Options.Count < 2)
+        {
+            model.Options = new() { "", "", "", "" };
+            model.CorrectOption = -1;
+        }
+        error = null;
+    }
+
+    private void AddOption() => model.Options.Add("");
+
+    private void RemoveOption(int index)
+    {
+        model.Options.RemoveAt(index);
+        if (model.CorrectOption == index) model.CorrectOption = -1;
+        else if (model.CorrectOption > index) model.CorrectOption--;
+    }
+
+    private async Task Save()
+    {
+        model.Tags = tagText.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToList();
+        model.NpArea = string.IsNullOrEmpty(npArea) ? null : npArea;
+        model.CaseId = string.IsNullOrEmpty(caseId) ? null : caseId;
+        var scenario = scenarios.FirstOrDefault(s => s.Id == model.CaseId);
+        model.SourceCaseLink = scenario?.Title ?? (model.CaseId == null ? "" : model.SourceCaseLink);
+        if (Card == null && model.Category == "Physiological Integrity") model.Category = "Student card";
+
+        if (SpacedRepetitionService.Validate(model) is { } problem)
+        {
+            error = problem;
+            return;
+        }
+        if (string.IsNullOrEmpty(model.DeckId)) model.DeckId = Decks.DefaultDeck().Id;
+        try
+        {
+            var saved = Decks.SaveCard(model);
+            error = null;
+            loadedFor = null; // a new card next time
+            await OnSaved.InvokeAsync(saved);
+        }
+        catch (InvalidOperationException ex)
+        {
+            error = ex.Message;
+        }
+    }
+}

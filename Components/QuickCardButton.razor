@@ -1,0 +1,52 @@
+@* "Make a flashcard" from anywhere (Phase 22): the debrief, a body part card or a glossary term. Opens the card
+   editor in a dialog, filled with what the student was looking at; the student edits it and picks the deck. *@
+@using ClinSim.Models
+
+<button type="button" @onclick="Open" disabled="@(added && Once)" data-make-card="@Key"
+        class="@ButtonClass">
+    <LucideIcon Name="@(added ? "circle-check" : "library")" Size="14" /> @(added ? AddedText : Label)
+</button>
+
+@if (open)
+{
+    <div class="fixed inset-0 z-[80] bg-slate-900/40 flex items-end sm:items-center justify-center p-0 sm:p-6" data-card-dialog>
+        <section role="dialog" aria-modal="true" aria-labelledby="@($"card-dialog-{uid}")"
+                 class="w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto bg-white rounded-t-[28px] sm:rounded-panel shadow-2xl p-5 sm:p-6 space-y-4">
+            <header class="flex items-start justify-between gap-3">
+                <h2 id="@($"card-dialog-{uid}")" class="text-xl font-extrabold text-slate-900">Make a flashcard</h2>
+                <button type="button" @onclick="Close" class="p-2 rounded-full hover:bg-slate-100 text-slate-500" aria-label="Close">
+                    <LucideIcon Name="x" Size="18" />
+                </button>
+            </header>
+            <CardEditor Prefill="Prefill" OnSaved="Saved" OnCancel="Close" />
+        </section>
+    </div>
+}
+
+@code {
+    /// <summary>Starting content (front, back, case, structure, tags).</summary>
+    [Parameter, EditorRequired] public Flashcard Prefill { get; set; } = new();
+    /// <summary>Identifies the button (data-make-card) for tests and smoke scripts.</summary>
+    [Parameter] public string Key { get; set; } = "";
+    [Parameter] public string Label { get; set; } = "Make a flashcard";
+    [Parameter] public string AddedText { get; set; } = "Flashcard added to your review deck";
+    /// <summary>Disable after one card (the debrief: one card per missed objective).</summary>
+    [Parameter] public bool Once { get; set; }
+    [Parameter] public string ButtonClass { get; set; } =
+        "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-studio-border bg-white text-xs font-bold text-studio-blue hover:bg-blue-50 disabled:text-emerald-700 disabled:cursor-default";
+    [Parameter] public EventCallback<IReadOnlyList<Flashcard>> OnAdded { get; set; }
+
+    private readonly string uid = Guid.NewGuid().ToString("N")[..8];
+    private bool open;
+    private bool added;
+
+    private void Open() => open = true;
+    private void Close() => open = false;
+
+    private async Task Saved(IReadOnlyList<Flashcard> cards)
+    {
+        open = false;
+        added = true;
+        await OnAdded.InvokeAsync(cards);
+    }
+}
