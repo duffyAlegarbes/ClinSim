@@ -44,7 +44,7 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
 - License: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 - Retrieved: 2026-12-08
 - Changes: Simplified for whole-body viewing with tools/build-body.mjs (meshoptimizer, 10-70% of triangles per system, node names kept) and re-compressed with Draco.
-- Files: `wwwroot/models/zanatomy/body/skeletal.glb`, `wwwroot/models/zanatomy/body/muscular.glb`, `wwwroot/models/zanatomy/body/nervous.glb`, `wwwroot/models/zanatomy/body/cardiovascular.glb`, `wwwroot/models/zanatomy/body/visceral.glb`, `wwwroot/models/zanatomy/body/lymphatic.glb`, `wwwroot/models/zanatomy/body/joints.glb`
+- Files: `wwwroot/models/zanatomy/body/skeletal.glb`, `wwwroot/models/zanatomy/body/muscular.glb`, `wwwroot/models/zanatomy/body/nervous.glb`, `wwwroot/models/zanatomy/body/cardiovascular.glb`, `wwwroot/models/zanatomy/body/visceral.glb`, `wwwroot/models/zanatomy/body/lymphatic.glb`, `wwwroot/models/zanatomy/body/joints.glb`, `wwwroot/images/organs/body.webp`
 - Notes: Shared alike under the same license as the source. Non-commercial because the inner ear (nervous) and kidney (visceral) meshes are NC-licensed.
 - Required attribution:
   - BodyParts3D - The Database Center for Life Science - CC-BY-SA 2.1 Japan
@@ -346,3 +346,19 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
   - NTP Manual of Procedures, 6th Edition
   - Philippine Practice Guidelines for COPD 2021
   - CHED CMO No. 15, Series of 2017
+
+## Audio
+
+### Normal heart sounds (aortic and mitral areas)
+
+- Author: Oliveira J, Renna F, Costa P, Nogueira M, Oliveira AC, Elola A, Ferreira C, Jorge A, Bahrami Rad A, Reyna M, Sameni R, Clifford G, Coimbra M
+- Source: [The CirCor DigiScope Phonocardiogram Dataset, version 1.0.3 (PhysioNet)](https://physionet.org/content/circor-heart-sound/1.0.3/)
+- License: [Open Data Commons Attribution License v1.0](https://physionet.org/content/circor-heart-sound/view-license/1.0.3/)
+- Retrieved: 2026-12-11
+- Changes: Cut to 8 whole cardiac cycles on the dataset's S1 annotations so they loop; loudness normalised; kept as 4 kHz WAV.
+- Files: `wwwroot/audio/heart/heart-base-slow.wav`, `wwwroot/audio/heart/heart-apex-slow.wav`, `wwwroot/audio/heart/heart-base-fast.wav`, `wwwroot/audio/heart/heart-apex-fast.wav`, `wwwroot/audio/heart/heart-sounds.json`
+- Notes: Normal recordings only (murmur absent, normal outcome). Played at the patient heart rate by small speed changes.
+- Required attribution:
+  - Oliveira J, et al. The CirCor DigiScope Dataset: From Murmur Detection to Murmur Classification. IEEE Journal of Biomedical and Health Informatics. 2022;26(6):2524-2535.
+  - Goldberger A, et al. PhysioBank, PhysioToolkit, and PhysioNet. Circulation. 2000;101(23):e215-e220.
+  - Recordings 50017 and 50231 (aortic and mitral areas).
