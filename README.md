@@ -81,7 +81,8 @@ These are emulated figures. The plan asks for a test on a real mid-range Android
 ## Known limitations
 
 - **Not faculty reviewed.** All clinical content is draft until signed off (see above). Several cases have flagged values.
-- **One playable case.** The Simulation page always runs the COPD respiratory distress case. The other nine cases have briefings, images and data, but no bedside work-up yet.
+- **One bedside scene.** All ten cases run on the case engine, but only the respiratory distress case has the 3D bedside with the equipment tray; the others use the actions panel and the Body view.
+- **Compressed time.** Cases run in minutes; changes that take hours in real life (antibiotics, rehydration) happen faster.
 - **Real-phone test outstanding.** Load time and frame rate have only been measured with emulation on a PC. The acceptance target (interactive in under 3 s on a mid-range phone, shell only) is not confirmed.
 - **First load is heavy.** The .NET runtime is about 2.8 MB gzipped before anything is interactive; on slow mobile data the first visit can take 10–20 s. Later visits load from the cache.
 - **Low-data mode covers the anatomy viewers only.** The bedside patient (about 1.4 MB) still loads its 3D scene, because the drag-and-drop practice needs it.

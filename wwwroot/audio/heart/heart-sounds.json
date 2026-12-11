@@ -1,0 +1,37 @@
+{
+  "_comment": "Written by tools/fetch-heart-sounds.mjs. Normal heart sounds (no murmur) from the CirCor DigiScope dataset; the player picks the recording closest to the patient heart rate.",
+  "sounds": [
+    {
+      "file": "audio/heart/heart-base-slow.wav",
+      "area": "base",
+      "areaLabel": "Aortic area (base)",
+      "bpm": 84,
+      "beats": 8,
+      "source": "CirCor 50017_AV"
+    },
+    {
+      "file": "audio/heart/heart-apex-slow.wav",
+      "area": "apex",
+      "areaLabel": "Mitral area (apex)",
+      "bpm": 89,
+      "beats": 8,
+      "source": "CirCor 50017_MV"
+    },
+    {
+      "file": "audio/heart/heart-base-fast.wav",
+      "area": "base",
+      "areaLabel": "Aortic area (base)",
+      "bpm": 118,
+      "beats": 8,
+      "source": "CirCor 50231_AV"
+    },
+    {
+      "file": "audio/heart/heart-apex-fast.wav",
+      "area": "apex",
+      "areaLabel": "Mitral area (apex)",
+      "bpm": 112,
+      "beats": 8,
+      "source": "CirCor 50231_MV"
+    }
+  ]
+}

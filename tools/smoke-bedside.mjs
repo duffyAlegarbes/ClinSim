@@ -84,7 +84,7 @@ const face = await regionPoint('face');
 const picked = await page.evaluate(([sel, p]) => document.querySelector(sel).bedsideViewer?.regionAt(p.x, p.y), [CANVAS_HOST, face]);
 await page.mouse.click(face.x, face.y);
 await page.waitForTimeout(500);
-check('clicking the face in 3D applies the NRB', (await logText()).includes('Applied intervention: Non-Rebreather'), `point ${Math.round(face.x)},${Math.round(face.y)} picks ${picked}`);
+check('clicking the face in 3D applies the NRB', /non-rebreather/i.test(await logText()), `point ${Math.round(face.x)},${Math.round(face.y)} picks ${picked}`);
 check('NRB device shown or reported', await deviceOk('nrb-mask'));
 await shot('bedside-nrb');
 
@@ -110,7 +110,7 @@ check('patient eases: less cyanosis in the shader', s.cyanosis === 0 || s.cyanos
 await shot('bedside-recovered');
 
 if (await page.$('[data-remove=nrb-mask]')) await page.click('[data-remove=nrb-mask]');
-check('event log: NRB discontinued', (await logText()).includes('Discontinued intervention: Non-Rebreather'));
+check('event log: NRB discontinued', /Discontinued: Oxygen by non-rebreather/i.test(await logText()));
 
 for (const tone of ['light', 'light-medium', 'medium', 'medium-dark', 'dark']) {
   await page.selectOption('[data-skin-tone]', tone);

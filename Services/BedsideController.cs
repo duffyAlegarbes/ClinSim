@@ -35,6 +35,11 @@ public class BedsideController
         {
             if (_sim.ActiveInterventions.Any(a => a.Id == intervention.Id)) _attached[itemId] = BodyRegion.Face;
         }
+        foreach (var a in _sim.Case?.Actions ?? new())
+        {
+            if (a.Equipment != null && a.Continuous && _sim.IsActive(a.Id) && _items.TryGetValue(a.Equipment, out var item))
+                _attached[a.Equipment] = item.Targets.FirstOrDefault() ?? BodyRegion.Face;
+        }
     }
 
     public IReadOnlyCollection<EquipmentItem> Items => _items.Values;
@@ -49,6 +54,10 @@ public class BedsideController
     public BedsideFeedback? LastFinding { get; private set; }
 
     public EquipmentItem? Find(string id) => _items.GetValueOrDefault(id);
+
+    /// <summary>The case action this equipment performs (case engine v2), if the case has one.</summary>
+    private CaseAction? CaseActionFor(string itemId) =>
+        _sim.Case?.Actions.FirstOrDefault(a => a.Equipment == itemId && !a.Id.StartsWith("auscultate", StringComparison.Ordinal));
     public string? UnavailableReason(string id) => _case.Unavailable.GetValueOrDefault(id);
     public bool IsAttached(string id) => _attached.ContainsKey(id);
     public bool IsHeld(string id) => LeftHand?.Id == id || RightHand?.Id == id;
@@ -153,6 +162,17 @@ public class BedsideController
                 ApplyOxygen(item, region);
                 break;
 
+            case "iv-access" when CaseActionFor(item.Id) is { } ivAction:
+                var ivOutcome = _sim.Perform(ivAction.Id);
+                if (!ivOutcome.Accepted)
+                {
+                    Feedback = new(BedsideFeedback.Warning, item.Name, ivOutcome.Message);
+                    break;
+                }
+                Attach(item, region);
+                Feedback = new(BedsideFeedback.Success, "IV access placed", ivOutcome.Message);
+                break;
+
             case "iv-access":
                 Attach(item, region);
                 _sim.LogEvent("Action", $"Peripheral IV access placed in the {BodyRegion.Label(region)} (no fluids ordered).", "Trainee", "Normal");
@@ -168,6 +188,21 @@ public class BedsideController
     private void ApplyOxygen(EquipmentItem item, string region)
     {
         var reason = UnavailableReason(item.Id);
+        if (reason == null && CaseActionFor(item.Id) is { } caseAction)
+        {
+            // Case engine v2: the case action owns the vitals response and the score.
+            foreach (var other in _attached.Where(a => a.Value == BodyRegion.Face && a.Key != item.Id).Select(a => a.Key).ToList())
+                Remove(other);
+            var outcome = _sim.Perform(caseAction.Id);
+            if (!outcome.Accepted)
+            {
+                Feedback = new(BedsideFeedback.Warning, item.Name, outcome.Message);
+                return;
+            }
+            Attach(item, region);
+            Feedback = new(BedsideFeedback.Success, $"{item.Name} on", "Oxygen is flowing. Watch SpO₂, heart rate and work of breathing respond.");
+            return;
+        }
         if (reason != null || !_case.Interventions.TryGetValue(item.Id, out var intervention))
         {
             Feedback = new(BedsideFeedback.Warning, $"{item.Name} not available", reason ?? "No oxygen response is defined for this device in this case.");
@@ -196,7 +231,10 @@ public class BedsideController
             return;
         }
         LastAuscultatedPoint = pointId;
-        _sim.RecordExamAction($"Auscultation, {point.Label}", point.Finding);
+        // Case engine v2: listening counts as the case's auscultation action (lungs or heart).
+        var caseAction = point.View == "cardiac" ? "auscultate-heart" : "auscultate-lungs";
+        if (_sim.Case?.Action(caseAction) != null) _sim.Perform(caseAction);
+        _sim.LogEvent("Action", $"Auscultation, {point.Label}: {point.Finding}", "Trainee", "Success");
         Feedback = LastFinding = new(BedsideFeedback.Finding, point.Label, point.Finding, point.Sound);
     }
 
@@ -206,7 +244,11 @@ public class BedsideController
         if (!_attached.Remove(itemId, out var region)) return;
         var item = Find(itemId);
         var name = item?.Name ?? itemId;
-        if (item?.Action == "oxygen" && _case.Interventions.TryGetValue(itemId, out var intervention))
+        if (CaseActionFor(itemId) is { Continuous: true } caseAction && _sim.IsActive(caseAction.Id))
+        {
+            _sim.Stop(caseAction.Id);
+        }
+        else if (item?.Action == "oxygen" && _case.Interventions.TryGetValue(itemId, out var intervention))
         {
             _sim.RemoveIntervention(intervention.Id); // logs and lets vitals drift back
         }

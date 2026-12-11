@@ -1,0 +1,198 @@
+{
+  "schemaVersion": 2,
+  "scenarioId": "respiratory-distress",
+  "reviewStatus": "draft",
+  "reviewNotes": "TODO(faculty): Converted to case engine v2 (Phase 21). Unchanged from earlier files: the starting vitals (scenario), both oxygen responses (bedside data), the interview, examination, orders and differentials (formerly Models/CaseWorkup.cs) and the four objectives. New and unreviewed: the 'Tiring' state and its values (SpO2 84, HR 124, RR 32, systolic 156) after 2 minutes without oxygen; the 3-minute limit for starting oxygen; the salbutamol nebulisation order (2.5 mg) and the 'Stabilising' state it leads to; the priority nursing problem; the ISBAR options; the diazepam distractor. The case's open question on the oxygen target for COPD (88-92% with controlled oxygen) still applies.",
+  "baseline": {},
+  "initialState": "baseline",
+  "states": [
+    {
+      "id": "baseline", "label": "Hypoxaemic and working hard to breathe", "kind": "baseline",
+      "description": "Room air. SpO₂ below 90% with compensatory tachycardia and tachypnoea.",
+      "targets": { "spo2": 89, "heartRate": 112, "respiratoryRate": 28, "systolic": 150 },
+      "timeLimitSeconds": 120,
+      "presentation": "Intercostal retractions, tripod positioning"
+    },
+    {
+      "id": "tiring", "label": "Tiring: saturation falling", "kind": "worsening",
+      "description": "Without oxygen the work of breathing is not sustainable; saturation and heart rate worsen.",
+      "targets": { "spo2": 84, "heartRate": 124, "respiratoryRate": 32, "systolic": 156 },
+      "presentation": "Exhausted, speaking in single words, accessory muscles working hard"
+    },
+    {
+      "id": "on-oxygen", "label": "Responding to oxygen", "kind": "improving",
+      "description": "Oxygen is on; saturation and heart rate respond to the device's flow.",
+      "targets": { "spo2": 89, "heartRate": 112, "respiratoryRate": 28, "systolic": 150 },
+      "presentation": "Still wheezy, breathing a little easier"
+    },
+    {
+      "id": "stabilising", "label": "Stabilising: wheeze easing", "kind": "resolved",
+      "description": "Oxygen and a bronchodilator: bronchospasm easing, speaking in short sentences.",
+      "targets": { "spo2": 89, "heartRate": 112, "respiratoryRate": 28, "systolic": 150 },
+      "presentation": "Speaking in short sentences, less accessory muscle use"
+    }
+  ],
+  "transitions": [
+    { "from": "baseline", "to": "on-oxygen", "when": { "action": "o2-nrb" }, "message": "Non-rebreather on: saturation starting to rise." },
+    { "from": "baseline", "to": "on-oxygen", "when": { "action": "o2-cannula" }, "message": "Nasal cannula on: saturation rising a little." },
+    { "from": "tiring", "to": "on-oxygen", "when": { "action": "o2-nrb" }, "message": "Non-rebreather on: saturation starting to rise." },
+    { "from": "tiring", "to": "on-oxygen", "when": { "action": "o2-cannula" }, "message": "Nasal cannula on: saturation rising a little." },
+    { "from": "baseline", "to": "tiring", "when": { "afterSeconds": 120 }, "message": "Two minutes without oxygen: the patient is tiring and saturation is falling." },
+    { "from": "baseline", "to": "tiring", "when": { "action": "position-flat" }, "message": "Lying flat made the breathlessness worse." },
+    { "from": "baseline", "to": "tiring", "when": { "action": "diazepam" }, "message": "Sedation reduced the drive to breathe." },
+    { "from": "on-oxygen", "to": "stabilising", "when": { "action": "salbutamol" }, "message": "Bronchodilator given: wheeze easing." },
+    { "from": "on-oxygen", "to": "baseline", "when": { "noneActive": ["o2-nrb", "o2-cannula"] }, "message": "Oxygen off: saturation drifting back down." },
+    { "from": "stabilising", "to": "baseline", "when": { "noneActive": ["o2-nrb", "o2-cannula"] }, "message": "Oxygen off: saturation drifting back down." }
+  ],
+  "findings": [
+    { "id": "q1", "kind": "interview", "label": "Onset", "text": "\"Kaninang umaga lang po pagkatapos magwalis sa labas na maraming usok... biglang sumikip ang dibdib ko.\"", "detail": "Acute onset triggered by biomass smoke exposure; rapidly worsening over 2 hours." },
+    { "id": "q2", "kind": "interview", "label": "Maintenance medicines", "text": "\"May Salbutamol inhaler po ako kaso naubos na noong isang linggo pa... hindi ko na nabili ulit.\"", "detail": "Medication non-adherence due to depleted Salbutamol inhaler." },
+    { "id": "q3", "kind": "interview", "label": "Fever and sputum", "text": "\"Walang lagnat dok, pero may makapal na madilaw-dilaw na plema na mahirap ilabas.\"", "detail": "Purulent sputum without fever (Anthonisen Type 1 COPD exacerbation)." },
+    {
+      "id": "e1", "kind": "auscultation", "label": "Lung fields",
+      "text": "Diffuse bilateral polyphonic expiratory wheezing; markedly prolonged expiratory phase; diminished breath sounds at bases.",
+      "byState": { "stabilising": "Wheeze softer and less widespread; air entry improving. Expiration still prolonged." },
+      "sound": { "type": "lung", "pattern": "wheeze", "byState": { "tiring": "diminished" } }
+    },
+    { "id": "e2", "kind": "inspection", "label": "Work of breathing and posture", "text": "Orthopneic tripod position; prominent sternocleidomastoid & scalene accessory muscle retractions; pursed-lip breathing." },
+    { "id": "e3", "kind": "palpation", "label": "Lower extremities", "text": "No bilateral pitting pedal edema; calf compartments soft, non-tender, negative Homan's sign." },
+    {
+      "id": "heart", "kind": "auscultation", "label": "Heart sounds",
+      "text": "Regular rhythm at the monitored heart rate ({heartRate}/min). No further heart sound findings are recorded for this case.",
+      "sound": { "type": "heart", "pattern": "normal", "area": "apex" }
+    },
+    { "id": "o1", "kind": "abg", "label": "Arterial Blood Gas (ABG) on Room Air", "text": "pH 7.31 • PaCO₂ 52 mmHg • PaO₂ 58 mmHg • HCO₃ 28 mEq/L", "detail": "Acute on chronic respiratory acidosis with moderate-to-severe hypoxemia (PaO₂ 58 mmHg corresponds to SpO₂ 89%)." },
+    { "id": "o2", "kind": "imaging", "label": "Portable Chest Radiograph (AP View)", "text": "Hyperinflated lung fields, flattened bilateral diaphragms.", "detail": "Increased retrosternal clear space; no focal consolidation, no pneumothorax, no acute pulmonary vascular congestion." },
+    { "id": "o3", "kind": "ecg", "label": "12-Lead Electrocardiogram (ECG)", "text": "Sinus Tachycardia at 112 bpm • P-pulmonale in lead II", "detail": "No ischemic ST-segment elevation or T-wave inversion. P-pulmonale reflects chronic right atrial strain." }
+  ],
+  "actions": [
+    { "id": "vitals", "use": "vitals" },
+    { "id": "ask-onset", "category": "assess", "group": "Interview", "label": "Kailan po nagsimula ang matinding hirap sa paghinga?", "reveals": ["q1"] },
+    { "id": "ask-medicines", "category": "assess", "group": "Interview", "label": "May iniinom po ba kayong maintenance na gamot sa baga?", "reveals": ["q2"] },
+    { "id": "ask-sputum", "category": "assess", "group": "Interview", "label": "May lagnat, panginginig, o plema po ba kayong napansin?", "reveals": ["q3"] },
+    { "id": "auscultate-lungs", "use": "auscultate-lungs", "label": "Auscultate anterior and posterior lung fields", "reveals": ["e1"], "equipment": "stethoscope" },
+    { "id": "inspect-breathing", "use": "inspect-breathing", "label": "Inspect work of breathing and posture", "reveals": ["e2"] },
+    { "id": "palpate-legs", "category": "assess", "group": "Examination", "label": "Palpate lower extremities for edema", "reveals": ["e3"] },
+    { "id": "auscultate-heart", "use": "auscultate-heart", "reveals": ["heart"], "equipment": "stethoscope" },
+    { "id": "order-abg", "category": "assess", "group": "Diagnostics", "label": "Arterial Blood Gas (ABG) on Room Air", "reveals": ["o1"] },
+    { "id": "order-cxr", "category": "assess", "group": "Diagnostics", "label": "Portable Chest Radiograph (AP View)", "reveals": ["o2"] },
+    { "id": "order-ecg", "category": "assess", "group": "Diagnostics", "label": "12-Lead Electrocardiogram (ECG)", "reveals": ["o3"] },
+
+    {
+      "id": "priority-problem", "category": "interpret", "group": "Priority", "label": "Name the priority nursing problem",
+      "choices": [
+        {
+          "id": "problem", "prompt": "Which problem comes first?",
+          "options": [
+            { "text": "Impaired gas exchange related to bronchospasm and air trapping, as evidenced by SpO₂ below 90% and PaO₂ 58 mmHg", "correct": true },
+            { "text": "Anxiety related to breathlessness", "why": "Real, but it follows from the hypoxaemia; airway and breathing come first." },
+            { "text": "Activity intolerance related to fatigue", "why": "A later problem; it does not address the low oxygen now." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "diagnosis", "category": "interpret", "group": "Priority", "label": "Identify the most likely medical diagnosis",
+      "choices": [
+        {
+          "id": "dx", "prompt": "Which diagnosis fits the findings?",
+          "options": [
+            { "text": "Acute Exacerbation of COPD with Hypoxemic Respiratory Failure", "correct": true, "why": "Fits the clinical triad: smoking history, acute bronchospasm with wheezing, respiratory acidosis (PaCO₂ 52), and prompt response to oxygen therapy." },
+            { "text": "Acute Massive Pulmonary Embolism (PE)", "why": "Unlikely: patient has bilateral polyphonic wheezes rather than clear lungs, no calf DVT signs, and classic COPD hyperinflation on CXR." },
+            { "text": "Cardiogenic Pulmonary Edema / Acute Heart Failure", "why": "Unlikely: chest X-ray shows hyperinflation without Kerley B lines or cardiomegaly; no bilateral pedal edema or elevated JVP." },
+            { "text": "Tension Pneumothorax", "why": "Contraindicated: breath sounds and wheezes are bilateral and symmetrical; no tracheal deviation or unilateral hyperresonance." }
+          ]
+        }
+      ]
+    },
+
+    { "id": "position-upright", "use": "position-upright", "feedback": "Sitting upright lets the diaphragm move further and eases the work of breathing." },
+    { "id": "position-flat", "use": "position-flat", "feedback": "Lying flat pushes the abdomen against the diaphragm and makes breathlessness worse in COPD." },
+    {
+      "id": "o2-cannula", "use": "o2-cannula", "label": "Oxygen by nasal cannula (2 L/min)", "priority": 91,
+      "effects": [
+        { "param": "spo2", "target": 91 }, { "param": "heartRate", "target": 104 },
+        { "param": "respiratoryRate", "target": 24 }, { "param": "systolic", "target": 142 }
+      ],
+      "feedback": "Low-flow oxygen: saturation rises only a little at this breathing rate. Watch the response."
+    },
+    {
+      "id": "o2-nrb", "use": "o2-nrb", "label": "Oxygen by non-rebreather mask (15 L/min)", "priority": 97,
+      "effects": [
+        { "param": "spo2", "target": 97 }, { "param": "heartRate", "target": 86 },
+        { "param": "respiratoryRate", "target": 18 }, { "param": "systolic", "target": 130 }
+      ],
+      "feedback": "High-flow oxygen on. Watch SpO₂, heart rate and work of breathing respond."
+    },
+    { "id": "iv-access", "use": "iv-access" },
+
+    {
+      "id": "salbutamol", "category": "medicate", "group": "Medications", "label": "Give salbutamol by nebuliser",
+      "medication": { "drug": "Salbutamol", "dose": "2.5 mg", "route": "Nebulised", "frequency": "Now, then reassess", "indication": "Bronchospasm (COPD exacerbation)" },
+      "choices": [
+        { "id": "drug", "prompt": "Right drug: which medicine does the order name?", "critical": true, "options": [
+          { "text": "Salbutamol (short-acting bronchodilator)", "correct": true },
+          { "text": "Salmeterol (long-acting bronchodilator)", "why": "Look-alike name; a long-acting agent is not a rescue medicine." },
+          { "text": "Ipratropium alone", "why": "Not the drug on this order." } ] },
+        { "id": "dose", "prompt": "Right dose?", "critical": true, "options": [
+          { "text": "2.5 mg", "correct": true },
+          { "text": "25 mg", "why": "Ten times the ordered dose." },
+          { "text": "0.25 mg", "why": "A tenth of the ordered dose." } ] },
+        { "id": "route", "prompt": "Right route?", "critical": true, "options": [
+          { "text": "Nebulised, with the mask on", "correct": true },
+          { "text": "Intravenous push", "why": "The nebuliser solution is not for injection." },
+          { "text": "Oral", "why": "Not the ordered route." } ] },
+        { "id": "assessment", "prompt": "Right assessment: what do you check before giving it?", "options": [
+          { "text": "Heart rate, respiratory rate, SpO₂ and breath sounds, to compare afterwards", "correct": true },
+          { "text": "Nothing; it is a routine medicine", "why": "Without a baseline you cannot evaluate the response." } ] }
+      ],
+      "feedback": "Given. Reassess breath sounds, SpO₂ and heart rate (salbutamol can raise the heart rate)."
+    },
+    {
+      "id": "diazepam", "category": "medicate", "group": "Medications", "label": "Give diazepam for anxiety", "distractor": true,
+      "feedback": "Not indicated: a sedative reduces the drive to breathe in a patient who is already retaining CO₂ (PaCO₂ 52)."
+    },
+
+    {
+      "id": "isbar-call", "use": "isbar-call",
+      "choices": [
+        { "id": "identify", "prompt": "Identify", "options": [
+          { "text": "This is the ED nurse caring for Maria Santos, 58, ED Bed 03.", "correct": true },
+          { "text": "Hi doc, it's about the patient in Bed 3.", "why": "Give your name, role and the patient's full name." } ] },
+        { "id": "situation", "prompt": "Situation", "options": [
+          { "text": "She is acutely short of breath with SpO₂ below 90% on room air and RR 28.", "correct": true },
+          { "text": "She looks anxious and wants to go home.", "why": "Lead with the acute problem and the numbers." } ] },
+        { "id": "background", "prompt": "Background", "options": [
+          { "text": "COPD, 25 pack-years, hypertension; ran out of salbutamol a week ago; smoke exposure this morning.", "correct": true },
+          { "text": "No relevant history.", "why": "Her COPD and smoking history change the plan." } ] },
+        { "id": "assessment", "prompt": "Assessment", "options": [
+          { "text": "Bilateral wheeze with prolonged expiration; ABG shows respiratory acidosis with PaCO₂ 52. I think this is a COPD exacerbation.", "correct": true },
+          { "text": "I don't know what is going on.", "why": "Say what you think the problem is, from your findings." } ] },
+        { "id": "recommendation", "prompt": "Recommendation", "options": [
+          { "text": "Please review her now; may I give a bronchodilator and what oxygen target do you want?", "correct": true },
+          { "text": "Can you see her when you are free?", "why": "Ask for a time frame and for the orders you need." } ] }
+      ]
+    },
+    { "id": "explain", "use": "explain" },
+    { "id": "document", "use": "document" }
+  ],
+  "criticalActions": [
+    { "id": "oxygen-in-time", "kind": "must-do", "anyOf": ["o2-nrb", "o2-cannula"], "withinSeconds": 180, "reason": "Hypoxaemia below 90% needs oxygen promptly." },
+    { "id": "no-sedation", "kind": "must-not", "action": "diazepam", "reason": "Sedating a patient with CO₂ retention can stop them breathing." }
+  ],
+  "objectives": [
+    { "id": "obj-recognise", "text": "Recognize acute hypoxemia (SpO₂ < 90%) and compensatory sinus tachycardia.", "rubric": "noticing", "evidence": ["vitals", "priority-problem"] },
+    { "id": "obj-assess", "text": "Perform focused pulmonary inspection and auscultation.", "rubric": "noticing", "evidence": ["inspect-breathing", "auscultate-lungs"] },
+    { "id": "obj-oxygen", "text": "Select high-flow oxygen via Non-Rebreather Mask (10–15 L/min) to target 94–98% SpO₂.", "rubric": "responding", "evidence": ["o2-nrb"] },
+    { "id": "obj-reassess", "text": "Reassess vital response within 2 minutes of therapy initiation.", "rubric": "responding", "evidence": ["vitals"], "afterAny": ["o2-nrb", "o2-cannula"], "withinSeconds": 120 },
+    { "id": "obj-interpret", "text": "Interpret the ABG and name the most likely diagnosis.", "rubric": "interpreting", "evidence": ["order-abg", "diagnosis"] },
+    { "id": "obj-escalate", "text": "Escalate to the physician using ISBAR.", "rubric": "responding", "evidence": ["isbar-call"] }
+  ],
+  "debrief": {
+    "takeaways": [
+      "SpO₂ below 90% with tachycardia and tachypnoea is a priority: start oxygen first, then complete the assessment.",
+      "Always reassess after an intervention: the response tells you whether the device or dose is enough.",
+      "In COPD, ask about CO₂ retention (the ABG) before choosing an oxygen target; never sedate a patient who is retaining CO₂."
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedOn": "2026-12-10",
+  "updatedOn": "2026-12-11",
   "assets": [
     {
       "id": "zanatomy-systems",
@@ -98,7 +98,9 @@
       "id": "nih-hra-heart-male",
       "category": "3D model",
       "title": "Heart, male (Human Reference Atlas, VH_M)",
-      "files": ["models/nih/heart-male.glb"],
+      "files": [
+        "models/nih/heart-male.glb"
+      ],
       "source": "NIH 3D, Human Reference Atlas collection (file vh_m_heart-nih3d.glb)",
       "url": "https://3d.nih.gov/entries/3DPX-021000",
       "license": "CC BY 4.0",
@@ -113,7 +115,9 @@
       "id": "nih-hra-lungs-female",
       "category": "3D model",
       "title": "Lungs, female (Human Reference Atlas, VH_F)",
-      "files": ["models/nih/lungs-female.glb"],
+      "files": [
+        "models/nih/lungs-female.glb"
+      ],
       "source": "NIH 3D, Human Reference Atlas collection (file 3d-vh-f-lung-nih3d.glb)",
       "url": "https://3d.nih.gov/entries/3DPX-020974",
       "license": "CC BY 4.0",
@@ -128,7 +132,10 @@
       "id": "nih-hra-brain-male",
       "category": "3D model",
       "title": "Brain, male (Human Reference Atlas, Allen brain)",
-      "files": ["models/nih/brain-male.glb", "images/organs/neurological.webp"],
+      "files": [
+        "models/nih/brain-male.glb",
+        "images/organs/neurological.webp"
+      ],
       "source": "NIH 3D, Human Reference Atlas collection (file 3d-vh-m-allen-brain-nih3d.glb)",
       "url": "https://3d.nih.gov/entries/3DPX-020960",
       "license": "CC BY 4.0",
@@ -143,7 +150,10 @@
       "id": "sketchfab-realistic-lungs",
       "category": "3D model",
       "title": "Realistic Human Lungs",
-      "files": ["models/sketchfab/lungs-hero.glb", "images/organs/respiratory.webp"],
+      "files": [
+        "models/sketchfab/lungs-hero.glb",
+        "images/organs/respiratory.webp"
+      ],
       "source": "Sketchfab",
       "url": "https://sketchfab.com/3d-models/realistic-human-lungs-ce09f4099a68467880f46e61eb9a3531",
       "license": "CC BY 4.0",
@@ -160,7 +170,10 @@
       "id": "sketchfab-heart",
       "category": "3D model",
       "title": "Human Heart 3D Model | Anatomy | Medical Project",
-      "files": ["models/sketchfab/heart.glb", "images/organs/respiratory.webp"],
+      "files": [
+        "models/sketchfab/heart.glb",
+        "images/organs/respiratory.webp"
+      ],
       "source": "Sketchfab",
       "url": "https://sketchfab.com/3d-models/human-heart-3d-model-anatomy-medical-project-5da08bb137014f0392c69f9997f777cd",
       "license": "CC BY 4.0",
@@ -401,7 +414,9 @@
       "id": "polyhaven-studio-small-09",
       "category": "Lighting (HDRI)",
       "title": "Studio Small 09 (1K HDR)",
-      "files": ["hdri/studio_small_09_1k.hdr"],
+      "files": [
+        "hdri/studio_small_09_1k.hdr"
+      ],
       "source": "Poly Haven",
       "url": "https://polyhaven.com/a/studio_small_09",
       "license": "CC0 1.0",
@@ -463,7 +478,9 @@
       "id": "meshopt-decoder",
       "category": "Software",
       "title": "meshoptimizer decoder",
-      "files": ["js/lib/three/addons/libs/meshopt_decoder.module.js"],
+      "files": [
+        "js/lib/three/addons/libs/meshopt_decoder.module.js"
+      ],
       "source": "Bundled with three@0.187.0 (examples/jsm/libs)",
       "url": "https://github.com/zeux/meshoptimizer",
       "license": "MIT",
@@ -493,7 +510,9 @@
       "id": "tailwindcss",
       "category": "Software",
       "title": "Tailwind CSS v3.4.19 (built stylesheet)",
-      "files": ["css/tailwind.css"],
+      "files": [
+        "css/tailwind.css"
+      ],
       "source": "Tailwind CSS CLI; built from Styles/tailwind.css with tailwind.config.js",
       "url": "https://tailwindcss.com/",
       "license": "MIT",
@@ -568,6 +587,31 @@
       "retrievedOn": "",
       "modified": "",
       "notes": "Cited as references for scenario content."
+    },
+    {
+      "id": "circor-heart-sounds",
+      "category": "Audio",
+      "title": "Normal heart sounds (aortic and mitral areas)",
+      "files": [
+        "audio/heart/heart-base-slow.wav",
+        "audio/heart/heart-apex-slow.wav",
+        "audio/heart/heart-base-fast.wav",
+        "audio/heart/heart-apex-fast.wav",
+        "audio/heart/heart-sounds.json"
+      ],
+      "source": "The CirCor DigiScope Phonocardiogram Dataset, version 1.0.3 (PhysioNet)",
+      "url": "https://physionet.org/content/circor-heart-sound/1.0.3/",
+      "license": "Open Data Commons Attribution License v1.0",
+      "licenseUrl": "https://physionet.org/content/circor-heart-sound/view-license/1.0.3/",
+      "author": "Oliveira J, Renna F, Costa P, Nogueira M, Oliveira AC, Elola A, Ferreira C, Jorge A, Bahrami Rad A, Reyna M, Sameni R, Clifford G, Coimbra M",
+      "attribution": [
+        "Oliveira J, et al. The CirCor DigiScope Dataset: From Murmur Detection to Murmur Classification. IEEE Journal of Biomedical and Health Informatics. 2022;26(6):2524-2535.",
+        "Goldberger A, et al. PhysioBank, PhysioToolkit, and PhysioNet. Circulation. 2000;101(23):e215-e220.",
+        "Recordings 50017 and 50231 (aortic and mitral areas)."
+      ],
+      "retrievedOn": "2026-12-11",
+      "modified": "Cut to 8 whole cardiac cycles on the dataset's S1 annotations so they loop; loudness normalised; kept as 4 kHz WAV.",
+      "notes": "Normal recordings only (murmur absent, normal outcome). Played at the patient heart rate by small speed changes."
     }
   ]
 }

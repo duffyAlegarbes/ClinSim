@@ -1,0 +1,157 @@
+{
+  "schemaVersion": 2,
+  "scenarioId": "community-acquired-pneumonia",
+  "reviewStatus": "draft",
+  "reviewNotes": "TODO(faculty): New in case engine v2 (Phase 21), all unreviewed: the states and values (sepsis progressing after 5 minutes without antibiotics: HR 112, BP 96/60, RR 28, SpO2 89, temperature 39.0; treatment started: HR 92, RR 22, temperature 38.2), the oxygen response (SpO2 95 by nasal cannula), the 10-minute limit for the first antibiotic dose (compressed time for 'within 4 hours'), the BUN (18 mg/dL) used for CURB-65 (score 1, for age), the CBC, chest X-ray and Gram stain results, the antibiotic orders (ceftriaxone 2 g IV once daily with azithromycin 500 mg orally once daily) and their checks, the ISBAR options and the 'wait for cultures' distractor. The scenario's open questions (antibiotic choice and 4-hour timing against the 2021 Philippine CAP guideline, CURB-65/CRB-65 teaching) still apply.",
+  "baseline": { "gcs": 15, "pain": 5 },
+  "initialState": "baseline",
+  "states": [
+    {
+      "id": "baseline", "label": "Right lower lobe pneumonia", "kind": "baseline",
+      "description": "Fever, rust-coloured sputum, pleuritic pain and consolidation at the right base.",
+      "targets": { "spo2": 92, "heartRate": 96, "respiratoryRate": 24, "temperature": 38.6, "systolic": 118, "diastolic": 72 },
+      "timeLimitSeconds": 300,
+      "presentation": "Late inspiratory crackles over right lower lobe, increased tactile fremitus"
+    },
+    {
+      "id": "sepsis", "label": "Sepsis progressing", "kind": "worsening",
+      "description": "Without antibiotics the infection spreads: faster pulse, lower pressure, rising breathing rate.",
+      "targets": { "spo2": 89, "heartRate": 112, "respiratoryRate": 28, "temperature": 39.0, "systolic": 96, "diastolic": 60 },
+      "presentation": "Flushed, rigors, breathing faster, a little confused"
+    },
+    {
+      "id": "treated", "label": "Treatment started", "kind": "improving",
+      "description": "Cultures taken and antibiotics given; the fever will take days to settle.",
+      "targets": { "spo2": 92, "heartRate": 92, "respiratoryRate": 22, "temperature": 38.2, "systolic": 118, "diastolic": 72 },
+      "presentation": "Resting, coughing less"
+    }
+  ],
+  "transitions": [
+    { "from": "baseline", "to": "treated", "when": { "action": "ceftriaxone" }, "message": "First antibiotic dose given." },
+    { "from": "sepsis", "to": "treated", "when": { "action": "ceftriaxone" }, "message": "First antibiotic dose given; watch the pressure closely." },
+    { "from": "baseline", "to": "sepsis", "when": { "afterSeconds": 300 }, "message": "No antibiotic yet: signs of sepsis progressing." },
+    { "from": "baseline", "to": "sepsis", "when": { "action": "wait-cultures" }, "message": "Waiting for culture results delayed treatment: sepsis progressing." }
+  ],
+  "findings": [
+    { "id": "hx-symptoms", "kind": "interview", "label": "Symptoms", "text": "\"Limang araw na po akong nilalagnat at nanginginig. Kulay kalawang ang plema, at masakit ang kanang dibdib kapag humihinga.\"", "detail": "Fever and rigors for 5 days, rust-coloured sputum and right pleuritic pain." },
+    { "id": "hx-background", "kind": "interview", "label": "Background", "text": "\"May diabetes po ako, metformin ang gamot. Hindi po ako uminom ng antibiotic nitong nakaraang tatlong buwan. Wala po akong allergy sa gamot.\"", "detail": "Diabetes; no antibiotics in the past 3 months; no drug allergy." },
+    { "id": "lungs", "kind": "auscultation", "label": "Lung fields", "text": "Late inspiratory crackles and bronchial breath sounds over the right lower lobe; egophony present there.", "sound": { "type": "lung", "pattern": "crackles" } },
+    { "id": "fremitus", "kind": "palpation", "label": "Tactile fremitus and percussion", "text": "Increased tactile fremitus and dullness to percussion over the right lower lobe." },
+    { "id": "mental", "kind": "inspection", "label": "Mental status", "text": "Alert and oriented to time, place and person.", "byState": { "sepsis": "Slower to answer, oriented to person and place only." } },
+    { "id": "labs", "kind": "lab", "label": "CBC and BUN", "text": "WBC 16.2 × 10⁹/L with neutrophilia • BUN 18 mg/dL • Glucose 210 mg/dL" },
+    { "id": "cxr", "kind": "imaging", "label": "Chest X-ray (PA)", "text": "Right lower lobe consolidation with air bronchograms; no effusion." },
+    { "id": "gram", "kind": "lab", "label": "Sputum Gram stain", "text": "Many neutrophils; Gram-positive diplococci. Culture pending." },
+    { "id": "cultures", "kind": "lab", "label": "Blood cultures", "text": "Two sets drawn from separate sites; results in 24–48 hours." }
+  ],
+  "actions": [
+    { "id": "vitals", "use": "vitals" },
+    { "id": "pain-assess", "use": "pain-assess" },
+    { "id": "ask-symptoms", "category": "assess", "group": "Interview", "label": "Ano po ang nararamdaman ninyo, at gaano na katagal?", "reveals": ["hx-symptoms"] },
+    { "id": "ask-background", "category": "assess", "group": "Interview", "label": "May iba pa po ba kayong sakit? Uminom po ba kayo ng antibiotic kamakailan? May allergy po ba?", "reveals": ["hx-background"] },
+    { "id": "auscultate-lungs", "use": "auscultate-lungs", "reveals": ["lungs"], "equipment": "stethoscope" },
+    { "id": "palpate-fremitus", "category": "assess", "group": "Examination", "label": "Palpate tactile fremitus and percuss the chest", "reveals": ["fremitus"] },
+    { "id": "check-mental", "category": "assess", "group": "Examination", "label": "Check mental status (confusion)", "repeatable": true, "reveals": ["mental"] },
+    { "id": "order-labs", "category": "assess", "group": "Diagnostics", "label": "CBC and BUN", "reveals": ["labs"] },
+    { "id": "order-cxr", "category": "assess", "group": "Diagnostics", "label": "Chest X-ray (PA)", "reveals": ["cxr"] },
+    { "id": "sputum-gram", "category": "assess", "group": "Diagnostics", "label": "Collect sputum for Gram stain and culture", "reveals": ["gram"] },
+    { "id": "blood-cultures", "category": "assess", "group": "Diagnostics", "label": "Draw two sets of blood cultures", "reveals": ["cultures"] },
+
+    {
+      "id": "curb65", "category": "interpret", "group": "Priority", "label": "Score CURB-65",
+      "choices": [ { "id": "score", "prompt": "Confusion no, BUN 18 mg/dL, RR 24, BP 118/72, age 66. What is her CURB-65 score?", "options": [
+        { "text": "1 (age 65 or over)", "correct": true },
+        { "text": "0", "why": "Age 65 or over scores one point." },
+        { "text": "3", "why": "Only age scores: she is not confused, BUN is not above 19 mg/dL, RR is under 30 and BP is not low." } ] } ]
+    },
+    {
+      "id": "consolidation", "category": "interpret", "group": "Priority", "label": "Recognise consolidation",
+      "choices": [ { "id": "signs", "prompt": "Which signs point to consolidation in the right lower lobe?", "options": [
+        { "text": "Bronchial breath sounds, egophony, increased fremitus and dullness to percussion", "correct": true },
+        { "text": "Hyperresonance and absent fremitus", "why": "That suggests pneumothorax." },
+        { "text": "Diffuse expiratory wheeze", "why": "That suggests bronchospasm." } ] } ]
+    },
+
+    { "id": "position-upright", "use": "position-upright" },
+    {
+      "id": "o2-cannula", "use": "o2-cannula", "label": "Oxygen by nasal cannula (2 L/min)", "priority": 95,
+      "effects": [ { "param": "spo2", "target": 95 }, { "param": "respiratoryRate", "target": 22 } ]
+    },
+    { "id": "iv-access", "use": "iv-access" },
+    { "id": "wait-cultures", "category": "intervene", "group": "Antibiotics", "label": "Hold antibiotics until the culture results are back", "distractor": true, "feedback": "Not safe: take cultures first, then give the first antibiotic dose without waiting for the results." },
+    {
+      "id": "ceftriaxone", "category": "medicate", "group": "Antibiotics", "label": "Give ceftriaxone IV", "requires": ["iv-access"],
+      "medication": { "drug": "Ceftriaxone", "dose": "2 g", "route": "IV", "frequency": "Once daily", "indication": "Community-acquired pneumonia (moderate risk)" },
+      "choices": [
+        { "id": "drug", "prompt": "Right drug?", "critical": true, "options": [
+          { "text": "Ceftriaxone", "correct": true },
+          { "text": "Cefuroxime", "why": "A look-alike name; not the drug on the order." } ] },
+        { "id": "dose", "prompt": "Right dose?", "critical": true, "options": [
+          { "text": "2 g", "correct": true },
+          { "text": "20 g", "why": "Ten times the dose." } ] },
+        { "id": "route", "prompt": "Right route?", "critical": true, "options": [
+          { "text": "IV, reconstituted and given over the stated time", "correct": true },
+          { "text": "Oral", "why": "Not the ordered route." } ] },
+        { "id": "assessment", "prompt": "Right assessment before the first dose?", "options": [
+          { "text": "Confirm cultures are taken and ask about beta-lactam allergy", "correct": true },
+          { "text": "Wait for the culture results", "why": "Take cultures first, but do not delay the antibiotic for the results." } ] }
+      ],
+      "feedback": "First dose given. Watch for a reaction."
+    },
+    {
+      "id": "azithromycin", "category": "medicate", "group": "Antibiotics", "label": "Give azithromycin",
+      "medication": { "drug": "Azithromycin", "dose": "500 mg", "route": "Oral", "frequency": "Once daily", "indication": "Atypical cover in community-acquired pneumonia" },
+      "choices": [
+        { "id": "drug", "prompt": "Right drug?", "critical": true, "options": [
+          { "text": "Azithromycin", "correct": true },
+          { "text": "Azathioprine", "why": "A look-alike name; an immunosuppressant." } ] },
+        { "id": "dose", "prompt": "Right dose?", "critical": true, "options": [
+          { "text": "500 mg", "correct": true },
+          { "text": "5 g", "why": "Ten times the dose." } ] },
+        { "id": "route", "prompt": "Right route?", "critical": true, "options": [
+          { "text": "Oral", "correct": true },
+          { "text": "IM", "why": "Not the ordered route." } ] }
+      ]
+    },
+
+    {
+      "id": "isbar-call", "use": "isbar-call",
+      "choices": [
+        { "id": "identify", "prompt": "Identify", "options": [
+          { "text": "This is the ward nurse caring for Corazon Reyes, 66, Medical Ward Bed 08.", "correct": true },
+          { "text": "Doc, the pneumonia patient.", "why": "Give your name, role and the patient's full name and location." } ] },
+        { "id": "situation", "prompt": "Situation", "options": [
+          { "text": "Fever 38.6 °C, rust-coloured sputum and right pleuritic pain; SpO₂ 92%, RR 24.", "correct": true },
+          { "text": "She has a cough.", "why": "Give the vital signs and the key symptoms." } ] },
+        { "id": "background", "prompt": "Background", "options": [
+          { "text": "Diabetes on metformin; no antibiotics in 3 months; no drug allergy.", "correct": true },
+          { "text": "Healthy.", "why": "Diabetes and recent antibiotics change the risk." } ] },
+        { "id": "assessment", "prompt": "Assessment", "options": [
+          { "text": "Right lower lobe consolidation on exam and X-ray; CURB-65 is 1. Cultures are drawn.", "correct": true },
+          { "text": "Probably bronchitis.", "why": "The exam and X-ray show consolidation." } ] },
+        { "id": "recommendation", "prompt": "Recommendation", "options": [
+          { "text": "Please review her and confirm the empiric antibiotic order so the first dose can be given now.", "correct": true },
+          { "text": "Shall we wait for the cultures?", "why": "Do not delay the first dose for culture results." } ] }
+      ]
+    },
+    { "id": "explain", "use": "explain" },
+    { "id": "document", "use": "document" }
+  ],
+  "criticalActions": [
+    { "id": "antibiotic-in-time", "kind": "must-do", "action": "ceftriaxone", "withinSeconds": 600, "reason": "Pneumonia needs the first antibiotic dose promptly (the 4-hour target, compressed)." },
+    { "id": "no-delay", "kind": "must-not", "action": "wait-cultures", "reason": "Waiting for culture results delays life-saving antibiotics." }
+  ],
+  "objectives": [
+    { "id": "obj-curb", "text": "Calculate the CURB-65 / CRB-65 score to determine inpatient vs outpatient admission.", "rubric": "interpreting", "evidence": ["check-mental", "order-labs", "curb65"] },
+    { "id": "obj-consolidation", "text": "Recognize physical signs of pulmonary consolidation (bronchial breath sounds, egophony).", "rubric": "noticing", "evidence": ["auscultate-lungs", "palpate-fremitus", "consolidation"] },
+    { "id": "obj-cultures", "text": "Obtain sputum Gram stain and blood cultures prior to antibiotic initiation.", "rubric": "responding", "evidence": ["sputum-gram", "blood-cultures"] },
+    { "id": "obj-antibiotics", "text": "Administer empiric antibiotics (beta-lactam + macrolide) within 4 hours of arrival.", "rubric": "responding", "evidence": ["ceftriaxone", "azithromycin"], "afterAny": ["blood-cultures"] },
+    { "id": "obj-escalate", "text": "Escalate to the physician using ISBAR.", "rubric": "responding", "evidence": ["isbar-call"] }
+  ],
+  "debrief": {
+    "takeaways": [
+      "Bronchial breath sounds, egophony, increased fremitus and dullness mean consolidation.",
+      "Score CURB-65 to decide where the patient is treated; age 65 or over counts.",
+      "Take cultures first, then give the first antibiotic dose without waiting for the results."
+    ]
+  }
+}

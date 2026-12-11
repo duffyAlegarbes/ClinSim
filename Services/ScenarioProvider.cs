@@ -11,10 +11,13 @@ public class ScenarioProvider
     public const string ActiveScenarioId = "respiratory-distress";
 
     /// <summary>
-    /// Cases whose simulation is built. The others have a briefing only until case engine v2
-    /// (Batch 2, Phase 21) gives every case its own states and actions.
+    /// Cases whose simulation is built: since case engine v2 (Batch 2, Phase 21) every case has its own
+    /// states and actions in data/cases/, so every scenario file is playable.
     /// </summary>
-    public static readonly IReadOnlySet<string> PlayableScenarioIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ActiveScenarioId };
+    public static IReadOnlySet<string> PlayableScenarioIds => _playable ??=
+        new HashSet<string>(ScenarioFiles.Select(f => f[..^".json".Length]), StringComparer.OrdinalIgnoreCase);
+
+    private static HashSet<string>? _playable;
 
     public static bool IsPlayable(string? id) => id != null && PlayableScenarioIds.Contains(id);
 

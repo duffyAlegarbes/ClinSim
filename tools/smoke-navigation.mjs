@@ -56,11 +56,15 @@ await page.reload({ waitUntil: 'networkidle' });
 await page.waitForSelector('[data-primary-action]', { timeout: 60000 });
 check('home: guide stays dismissed after reload', !(await page.isVisible('[data-first-run-guide]')));
 
-// 4. Cases without a simulation say so
+// 4. Every case runs on case engine v2; an unknown id shows a notice instead of another case
 await page.goto(`${base}/simulation/dengue-warning-signs`, { waitUntil: 'networkidle' });
+await page.waitForSelector('[data-case-actions]', { timeout: 60000 });
+check('dengue case runs with the monitor and its own actions', !!(await page.$('[data-vitals-monitor]')) && !!(await page.$('[data-case-state]')));
+check('dengue case without a bedside scene starts on Body', (await page.getAttribute('[data-stage-mode=body]', 'aria-pressed')) === 'true');
+await page.goto(`${base}/simulation/no-such-case`, { waitUntil: 'networkidle' });
 await page.waitForSelector('h1', { timeout: 60000 });
-check('unbuilt case shows a notice, not another case', await page.isVisible('[data-not-playable]'));
-check('unbuilt case does not start the monitor', !(await page.$('[data-vitals-monitor]')));
+check('unknown case shows a notice, not another case', await page.isVisible('[data-not-playable]'));
+check('unknown case does not start the monitor', !(await page.$('[data-vitals-monitor]')));
 
 // 5. Review link active on every Review page
 for (const route of ['review', 'review/pnle', 'review/challenges']) {

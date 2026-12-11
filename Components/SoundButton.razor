@@ -1,0 +1,110 @@
+@* Listen to an auscultation finding (Phase 21). Lung patterns are synthesised at the engine's respiratory rate;
+   heart sounds are CirCor recordings played at about the engine's heart rate. Labelled as teaching approximations. *@
+@using ClinSim.Models
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<div class="flex flex-wrap items-center gap-2" data-sound="@Type" data-pattern="@Pattern">
+    <button type="button" @onclick="ToggleAsync" aria-pressed="@(playing ? "true" : "false")"
+            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-caption font-bold transition @(playing ? "bg-studio-blue text-white border-studio-blue" : "bg-white text-studio-blue border-blue-200 hover:bg-blue-50")"
+            data-listen>
+        <LucideIcon Name="@(playing ? "square" : "volume-2")" Size="14" />
+        @(playing ? "Stop" : "Listen")
+    </button>
+    <span class="text-caption text-slate-500">
+        @if (error != null)
+        {
+            @error
+        }
+        else if (Type == "heart")
+        {
+            <span>Recording (CirCor DigiScope, ODC-BY)</span>
+        }
+        else
+        {
+            <span>Synthesised @PatternLabel sound (teaching approximation)</span>
+        }
+    </span>
+</div>
+
+@code {
+    /// <summary>lung | heart</summary>
+    [Parameter, EditorRequired] public string Type { get; set; } = "lung";
+    /// <summary>Lung pattern for the current state (vesicular, wheeze, crackles...).</summary>
+    [Parameter] public string Pattern { get; set; } = "vesicular";
+    /// <summary>Heart: base or apex.</summary>
+    [Parameter] public string? Area { get; set; }
+    [Parameter, EditorRequired] public PatientVitals Vitals { get; set; } = new();
+
+    private IJSObjectReference? module;
+    private bool playing;
+    private string? error;
+    private string? playedKey;
+
+    private string PatternLabel => Pattern switch
+    {
+        "vesicular" => "vesicular breath",
+        "bronchial" => "bronchial breath",
+        "diminished" => "diminished breath",
+        "absent" => "absent breath",
+        "wheeze" => "wheeze",
+        "crackles" => "crackles",
+        _ => Pattern,
+    };
+
+    private string Key => $"{Type}:{Pattern}:{Area}:{(Type == "heart" ? Vitals.HeartRate / 5 : Vitals.RespiratoryRate)}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // Follow the engine: replay when the pattern or rate changes while listening.
+        if (playing && playedKey != Key) await StartAsync();
+    }
+
+    private async Task ToggleAsync()
+    {
+        if (playing)
+        {
+            await StopAsync();
+            return;
+        }
+        await StartAsync();
+    }
+
+    private async Task StartAsync()
+    {
+        try
+        {
+            module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/auscultation.js");
+            if (Type == "heart") await module.InvokeAsync<object>("playHeart", Area ?? "apex", Vitals.HeartRate);
+            else await module.InvokeAsync<object>("playLung", Pattern, Vitals.RespiratoryRate);
+            playing = true;
+            playedKey = Key;
+            error = null;
+        }
+        catch (JSException ex)
+        {
+            playing = false;
+            error = ex.Message.Contains("not installed") ? ex.Message : "Sound could not play in this browser.";
+        }
+    }
+
+    private async Task StopAsync()
+    {
+        playing = false;
+        if (module != null)
+        {
+            try { await module.InvokeVoidAsync("stop"); } catch (JSDisconnectedException) { }
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (module == null) return;
+        try
+        {
+            if (playing) await module.InvokeVoidAsync("stop");
+            await module.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
+    }
+}

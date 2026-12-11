@@ -4,86 +4,14 @@ using ClinSim.Services;
 namespace ClinSim.Tests;
 
 /// <summary>
-/// There is no standalone scoring service yet. Scoring lives in two places:
-/// PhysiologyEngine.ScoreBreakdown (the five NCJMM categories shown on Results) and
-/// LearnerModelService.IngestEventLog (event log to weak-area categories).
+/// LearnerModelService.IngestEventLog (event log to weak-area categories). Case scoring
+/// (objectives and the Lasater rubric) is covered by CaseEngineTests.
 /// </summary>
 public class ScoringTests : IDisposable
 {
     private readonly PhysiologyEngine _engine = new();
 
     public void Dispose() => _engine.Dispose();
-
-    [Fact]
-    public void Default_breakdown_is_full_marks_and_passes()
-    {
-        var score = new ClinicalScoreBreakdown();
-
-        Assert.Equal(100, score.TotalScore);
-        Assert.True(score.HasPassed);
-    }
-
-    [Fact]
-    public void Correct_diagnosis_keeps_full_score_and_logs_milestone()
-    {
-        _engine.SelectDifferential("copd-exacerbation", isCorrect: true, rationale: "Hypoxemia with wheeze.");
-
-        Assert.Equal(100, _engine.ScoreBreakdown.TotalScore);
-        Assert.Equal("copd-exacerbation", _engine.SelectedDiagnosisId);
-        var ev = Assert.Single(_engine.EventLog);
-        Assert.Equal("Milestone", ev.EventType);
-        Assert.Equal("Success", ev.Severity);
-    }
-
-    [Theory]
-    [InlineData(1, 12, 92, true)]
-    [InlineData(2, 4, 84, true)]
-    [InlineData(3, 0, 80, true)]
-    [InlineData(4, 0, 80, true)]
-    public void Each_incorrect_diagnosis_costs_8_points_in_prioritize_hypotheses(
-        int wrongPicks, int expectedCategory, int expectedTotal, bool expectedPass)
-    {
-        for (var i = 0; i < wrongPicks; i++)
-            _engine.SelectDifferential($"wrong-{i}", isCorrect: false, rationale: "");
-
-        var s = _engine.ScoreBreakdown;
-        Assert.Equal(expectedCategory, s.PrioritizeHypothesesScore);
-        Assert.Equal(expectedTotal, s.TotalScore);
-        Assert.Equal(expectedPass, s.HasPassed);
-
-        // Other categories are untouched.
-        Assert.Equal(20, s.RecognizeCuesScore);
-        Assert.Equal(20, s.AnalyzeCuesScore);
-        Assert.Equal(20, s.TakeActionScore);
-        Assert.Equal(20, s.EvaluateOutcomesScore);
-
-        Assert.Equal(wrongPicks, _engine.EventLog.Count(e => e.EventType == "SafetyAlert"));
-    }
-
-    [Fact]
-    public void Breakdown_below_80_fails()
-    {
-        var s = new ClinicalScoreBreakdown { TakeActionScore = 10, PrioritizeHypothesesScore = 9 };
-
-        Assert.Equal(79, s.TotalScore);
-        Assert.False(s.HasPassed);
-    }
-
-    [Fact]
-    public void Recorded_actions_increment_counters_and_log_events()
-    {
-        _engine.RecordInterviewQuestion("Any chest pain?", "Tightness only.");
-        _engine.RecordExamAction("Auscultate lungs", "Expiratory wheeze");
-        _engine.RecordDiagnosticOrder("ABG", "pH 7.31");
-
-        Assert.Equal(1, _engine.QuestionsAskedCount);
-        Assert.Equal(1, _engine.ExamsPerformedCount);
-        Assert.Equal(1, _engine.OrdersPlacedCount);
-        Assert.Equal(3, _engine.EventLog.Count);
-        Assert.StartsWith("Ordered STAT diagnostic", _engine.EventLog[0].Description); // newest first
-    }
-
-    // ---- Learner model: event log -> weak-area categories ----
 
     private static SimEvent At(int seconds, string description) =>
         new() { TimestampSeconds = seconds, EventType = "Action", Description = description };

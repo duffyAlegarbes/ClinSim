@@ -21,7 +21,7 @@ const all = args.includes('--all'); // list every offending element, not just th
 const mobile = args.includes('--mobile');
 
 const ALL_ROUTES = ['', 'scenarios', 'briefing/respiratory-distress', 'simulation', 'anatomy', 'pnle',
-  'review', 'challenges', 'progress', 'results', 'credits'];
+  'review', 'challenges', 'progress', 'debrief', 'credits'];
 const ROUTES = opt('routes', null)?.split(',').map(r => r === '/' ? '' : r) ?? ALL_ROUTES;
 const settings = mobile
   ? { maxWaitForLoad: 90000 } // Lighthouse defaults: mobile, simulated throttling

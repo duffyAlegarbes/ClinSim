@@ -1,0 +1,185 @@
+@* Case engine v2 actions (Phase 21): five tabs (Assess, Analyse, Act, Medicate, Report), the findings revealed so far
+   (with sounds for auscultation), and the result of the last action. Everything goes through the engine, which logs it,
+   changes states and scores it in the debrief. Replaces the earlier work-up tabs. *@
+@using ClinSim.Models
+@using ClinSim.Services
+@inject PhysiologyEngine Sim
+@implements IDisposable
+
+<section class="bg-white border border-studio-border rounded-card shadow-soft" aria-label="Actions" data-case-actions>
+    <div class="flex overflow-x-auto border-b border-studio-border px-2" role="tablist" aria-label="Action types">
+        @foreach (var t in Tabs)
+        {
+            var count = ActionsFor(t.Id).Count();
+            if (count == 0) continue;
+            <button type="button" role="tab" aria-selected="@(tab == t.Id ? "true" : "false")" @onclick="() => tab = t.Id" data-tab="@t.Id"
+                    class="shrink-0 inline-flex items-center gap-1.5 px-3 py-3 text-xs font-bold border-b-2 transition @(tab == t.Id ? "border-studio-blue text-studio-blue" : "border-transparent text-slate-600 hover:text-slate-900")">
+                <LucideIcon Name="@t.Icon" Size="14" /> @t.Label
+                <span class="font-mono text-slate-400">@DoneCount(t.Id)/@count</span>
+            </button>
+        }
+    </div>
+
+    <div class="p-4 space-y-4" role="tabpanel" aria-label="@Tabs.First(t => t.Id == tab).Label">
+        @foreach (var group in ActionsFor(tab).GroupBy(a => a.Group ?? ""))
+        {
+            <div class="space-y-1.5">
+                @if (!string.IsNullOrEmpty(group.Key))
+                {
+                    <h3 class="text-caption font-bold uppercase tracking-wide text-slate-500">@group.Key</h3>
+                }
+                @foreach (var a in group)
+                {
+                    var active = Sim.IsActive(a.Id);
+                    var last = Sim.LastPerformed(a.Id);
+                    var done = last != null && !a.Repeatable && !a.Continuous;
+                    <div class="flex items-center gap-2" data-action="@a.Id" data-done="@(last != null ? "true" : "false")" data-active="@(active ? "true" : "false")">
+                        <button type="button" @onclick="() => Start(a)" disabled="@(Sim.Ended || done || active)"
+                                class="flex-1 min-w-0 text-left px-3 py-2 rounded-xl border text-sm transition disabled:cursor-default @ActionClass(a, last, active)">
+                            <span class="flex items-start gap-2">
+                                <LucideIcon Name="@(active ? "activity" : last != null ? (last.Correct ? "circle-check" : "circle-alert") : "chevron-right")" Size="16"
+                                            Class="@($"shrink-0 mt-0.5 {(active ? "text-studio-blue" : last != null ? (last.Correct ? "text-emerald-600" : "text-amber-600") : "text-slate-400")}")" />
+                                <span class="min-w-0">
+                                    <span class="block font-semibold text-slate-900">@a.Label</span>
+                                    @if (active)
+                                    {
+                                        <span class="block text-caption text-studio-blue font-bold">Running</span>
+                                    }
+                                    else if (last != null)
+                                    {
+                                        <span class="block text-caption text-slate-500 font-mono">@(a.Repeatable ? "Last" : "Done") at @CaseScorer.Clock(last.Seconds)</span>
+                                    }
+                                </span>
+                            </span>
+                        </button>
+                        @if (active)
+                        {
+                            <button type="button" @onclick="() => Sim.Stop(a.Id)" disabled="@Sim.Ended" data-stop="@a.Id"
+                                    class="shrink-0 px-3 py-2 rounded-xl border border-studio-border text-xs font-bold text-slate-700 hover:bg-slate-50">Stop</button>
+                        }
+                    </div>
+                }
+            </div>
+        }
+
+        @if (message != null)
+        {
+            <p class="text-xs leading-relaxed rounded-xl px-3 py-2 @(messageWarn ? "bg-amber-50 text-amber-900 border border-amber-200" : "bg-blue-50 text-slate-800 border border-blue-100")" role="status" data-action-message>
+                @message
+            </p>
+        }
+    </div>
+</section>
+
+<section class="bg-white border border-studio-border rounded-card shadow-soft p-4 space-y-3" aria-labelledby="findings-title" data-findings>
+    <h2 id="findings-title" class="text-sm font-bold text-slate-900 flex items-center gap-2">
+        <LucideIcon Name="clipboard-list" Size="16" Class="text-studio-blue" /> Findings
+        <span class="font-mono text-caption text-slate-400">@Sim.RevealedFindings.Count</span>
+    </h2>
+    @if (Sim.RevealedFindings.Count == 0)
+    {
+        <p class="text-xs text-slate-500">Assess the patient to see findings here.</p>
+    }
+    @foreach (var f in Sim.RevealedFindings.Reverse().Take(MaxFindings))
+    {
+        var def = Sim.Case?.Finding(f.FindingId);
+        <article class="rounded-2xl border border-slate-100 bg-slate-50/60 p-3 space-y-1.5" data-finding-id="@f.FindingId" data-finding-kind="@f.Kind">
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-caption font-bold uppercase tracking-wide text-studio-blue">@f.Label</span>
+                <span class="text-caption font-mono text-slate-400">@CaseScorer.Clock(f.Seconds)</span>
+            </div>
+            <p class="text-xs text-slate-800 leading-relaxed">@f.Text</p>
+            @if (!string.IsNullOrEmpty(f.Detail))
+            {
+                <p class="text-xs text-slate-600 leading-relaxed">@f.Detail</p>
+            }
+            @if (def?.Sound is { } sound && IsLatest(f))
+            {
+                <SoundButton Type="@sound.Type" Pattern="@(Sim.SoundPattern(def) ?? sound.Pattern)" Area="@sound.Area" Vitals="Sim.CurrentVitals" />
+            }
+        </article>
+    }
+</section>
+
+@if (dialogAction != null)
+{
+    <ChoiceDialog Action="dialogAction" PatientName="@PatientName" Outcome="dialogOutcome" OnSubmit="SubmitChoices" OnClose="CloseDialog" />
+}
+
+@code {
+    [Parameter] public string PatientName { get; set; } = "";
+
+    private const int MaxFindings = 12;
+    private sealed record Tab(string Id, string Label, string Icon, string[] Categories);
+    private static readonly Tab[] Tabs =
+    {
+        new("assess", "Assess", "stethoscope", new[] { "assess" }),
+        new("analyse", "Analyse", "brain", new[] { "interpret" }),
+        new("act", "Act", "hand", new[] { "intervene" }),
+        new("medicate", "Medicate", "pill", new[] { "medicate" }),
+        new("report", "Report", "phone", new[] { "communicate", "document" }),
+    };
+
+    private string tab = "assess";
+    private string? message;
+    private bool messageWarn;
+    private CaseAction? dialogAction;
+    private ActionOutcome? dialogOutcome;
+
+    protected override void OnInitialized() => Sim.OnCaseChanged += Refresh;
+    public void Dispose() => Sim.OnCaseChanged -= Refresh;
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    private IEnumerable<CaseAction> ActionsFor(string tabId)
+    {
+        var cats = Tabs.First(t => t.Id == tabId).Categories;
+        return (Sim.Case?.Actions ?? new()).Where(a => cats.Contains(a.Category));
+    }
+
+    private int DoneCount(string tabId) => ActionsFor(tabId).Count(a => Sim.LastPerformed(a.Id) != null || Sim.IsActive(a.Id));
+
+    /// <summary>The latest reveal of a finding gets the Listen button (sounds follow the current state).</summary>
+    private bool IsLatest(RevealedFinding f) => Sim.RevealedFindings.Last(r => r.FindingId == f.FindingId) == f;
+
+    private string ActionClass(CaseAction a, PerformedAction? last, bool active) =>
+        active ? "border-blue-200 bg-blue-50/60"
+        : last != null && !a.Repeatable ? "border-slate-100 bg-slate-50 text-slate-500"
+        : "border-studio-border hover:border-studio-blue hover:bg-blue-50/40";
+
+    private void Start(CaseAction a)
+    {
+        // Say what has to come first before asking the medication questions.
+        var missing = a.Requires.Where(r => !Sim.Done(r)).Select(r => Sim.Case?.Action(r)?.Label ?? r).ToList();
+        if (missing.Count > 0)
+        {
+            Show(ActionOutcome.Rejected($"First: {string.Join(", ", missing)}."));
+            return;
+        }
+        if (a.Choices.Count > 0)
+        {
+            dialogAction = a;
+            dialogOutcome = null;
+            return;
+        }
+        Show(Sim.Perform(a.Id));
+    }
+
+    private void SubmitChoices(ChoiceAnswers answers)
+    {
+        if (dialogAction == null) return;
+        dialogOutcome = Sim.Perform(dialogAction.Id, answers);
+        Show(dialogOutcome);
+    }
+
+    private void CloseDialog()
+    {
+        dialogAction = null;
+        dialogOutcome = null;
+    }
+
+    private void Show(ActionOutcome o)
+    {
+        message = o.Message;
+        messageWarn = !o.Accepted || o.WrongChoices.Count > 0;
+    }
+}

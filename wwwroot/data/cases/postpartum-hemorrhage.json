@@ -1,0 +1,163 @@
+{
+  "schemaVersion": 2,
+  "scenarioId": "postpartum-hemorrhage",
+  "reviewStatus": "draft",
+  "reviewNotes": "TODO(faculty): New in case engine v2 (Phase 21), all unreviewed: the blood volume (4,300 mL) and bleeding rates (4 mL/s untreated, 1 mL/s with massage, 0.2 mL/s with oxytocin running; compressed time), the 1,200 and 1,500 mL thresholds for deepening shock, the state values (shock: HR 138, BP 72/45, SpO2 93, GCS 13; slowing: HR 118, BP 92/58; controlled: HR 104, BP 100/64), the fundal findings by state, the 4 Ts question, the methylergonovine order (0.2 mg IM) and its checks, the ISBAR options and the 'wait and recheck' distractor. The oxytocin regimen (20 IU in 1 L normal saline at 60 drops/min) is the case objective's; the scenario's open question on it still applies. Objective 3 names second-line uterotonics: they are offered but not required for the objective; decide whether they should be.",
+  "baseline": { "bloodLoss": 700, "bloodVolume": 4300, "urineOutput": 25, "fluidBalance": 0, "gcs": 15 },
+  "initialState": "baseline",
+  "states": [
+    {
+      "id": "baseline", "label": "Atonic uterus, bleeding", "kind": "baseline",
+      "description": "Boggy fundus above the umbilicus with continuous bleeding.",
+      "targets": { "heartRate": 124, "systolic": 88, "diastolic": 55 },
+      "flows": { "bloodLoss": 4, "bloodVolume": -4 },
+      "presentation": "Pallor, diaphoresis, soft boggy uterus palpable 3 cm above umbilicus"
+    },
+    {
+      "id": "shock", "label": "Haemorrhagic shock deepening", "kind": "critical",
+      "description": "Blood loss beyond 1,200 mL: compensation is failing.",
+      "targets": { "heartRate": 138, "systolic": 72, "diastolic": 45, "spo2": 93, "gcs": 13, "urineOutput": 5 },
+      "flows": { "bloodLoss": 5, "bloodVolume": -5 },
+      "presentation": "Grey, cold and clammy; drowsy; still bleeding heavily"
+    },
+    {
+      "id": "slowing", "label": "Uterus firming, bleeding slowing", "kind": "improving",
+      "description": "Fundal massage is contracting the uterus; it may relax again without a uterotonic.",
+      "targets": { "heartRate": 118, "systolic": 92, "diastolic": 58 },
+      "flows": { "bloodLoss": 1, "bloodVolume": -1 },
+      "presentation": "Fundus firmer under the hand, trickle of blood"
+    },
+    {
+      "id": "controlled", "label": "Bleeding controlled", "kind": "resolved",
+      "description": "Massage and oxytocin: the uterus is firm and bleeding is minimal.",
+      "targets": { "heartRate": 104, "systolic": 100, "diastolic": 64, "spo2": 96, "gcs": 15, "urineOutput": 30 },
+      "flows": { "bloodLoss": 0.2, "bloodVolume": -0.2 },
+      "presentation": "Firm fundus at the umbilicus, lochia moderate"
+    }
+  ],
+  "transitions": [
+    { "from": "slowing", "to": "controlled", "when": { "allActions": ["fundal-massage", "oxytocin"] }, "message": "Uterus firm with oxytocin running: bleeding controlled." },
+    { "from": "baseline", "to": "slowing", "when": { "action": "fundal-massage" }, "message": "Fundus firming under massage." },
+    { "from": "baseline", "to": "slowing", "when": { "action": "oxytocin" }, "message": "Oxytocin running: the uterus is starting to contract." },
+    { "from": "shock", "to": "slowing", "when": { "action": "fundal-massage" }, "message": "Fundus firming under massage." },
+    { "from": "shock", "to": "slowing", "when": { "action": "oxytocin" }, "message": "Oxytocin running: the uterus is starting to contract." },
+    { "from": "baseline", "to": "shock", "when": { "param": "bloodLoss", "above": 1200 }, "message": "Blood loss over 1,200 mL: haemorrhagic shock is deepening." },
+    { "from": "baseline", "to": "shock", "when": { "action": "wait-recheck" }, "message": "Waiting let the bleeding continue: shock is deepening." },
+    { "from": "slowing", "to": "shock", "when": { "param": "bloodLoss", "above": 1500 }, "message": "The uterus relaxed again: blood loss over 1,500 mL." },
+    { "from": "controlled", "to": "slowing", "when": { "noneActive": ["oxytocin"] }, "message": "Oxytocin stopped: the uterus is relaxing." }
+  ],
+  "findings": [
+    { "id": "fundus", "kind": "palpation", "label": "Fundus", "text": "Soft, boggy uterus 3 cm above the umbilicus; blood and clots expressed with gentle pressure.", "byState": { "slowing": "Fundus firmer, at the umbilicus; it softens if massage stops.", "controlled": "Firm, contracted fundus at the umbilicus.", "shock": "Soft, boggy uterus 3 cm above the umbilicus; bleeding heavily." } },
+    { "id": "perineum", "kind": "inspection", "label": "Perineum and placenta", "text": "No visible perineal or vaginal tear; placenta delivered complete (checked by the midwife)." },
+    { "id": "bladder", "kind": "palpation", "label": "Bladder", "text": "Distended bladder palpable above the symphysis; she has not voided since delivery." },
+    { "id": "hx-delivery", "kind": "interview", "label": "Delivery history", "text": "\"Pangatlong anak ko na po ito. Matagal po ang labor, mga 14 na oras. Wala po akong sakit sa dugo.\"", "detail": "Multiparity, prolonged labour and a large baby (4.1 kg): risk factors for atony." },
+    { "id": "cbc", "kind": "lab", "label": "Hemoglobin and blood typing", "text": "Hemoglobin 82 g/L • Blood type O positive; crossmatch 2 units requested." }
+  ],
+  "actions": [
+    { "id": "vitals", "use": "vitals" },
+    { "id": "blood-loss-check", "use": "blood-loss-check" },
+    { "id": "urine-check", "use": "urine-check" },
+    { "id": "gcs-check", "use": "gcs-check" },
+    { "id": "palpate-fundus", "category": "assess", "group": "Examination", "label": "Palpate the fundus", "repeatable": true, "reveals": ["fundus"] },
+    { "id": "inspect-perineum", "category": "assess", "group": "Examination", "label": "Inspect the perineum and check the placenta", "reveals": ["perineum"] },
+    { "id": "palpate-bladder", "category": "assess", "group": "Examination", "label": "Palpate for a full bladder", "reveals": ["bladder"] },
+    { "id": "ask-delivery", "category": "assess", "group": "Interview", "label": "Ilan na po ang anak ninyo? Gaano katagal ang labor?", "reveals": ["hx-delivery"] },
+    { "id": "order-cbc", "category": "assess", "group": "Diagnostics", "label": "Hemoglobin, blood typing and crossmatch", "reveals": ["cbc"] },
+
+    {
+      "id": "four-ts", "category": "interpret", "group": "Priority", "label": "Identify the cause (the 4 Ts)",
+      "choices": [ { "id": "cause", "prompt": "Boggy fundus, no tear, complete placenta, no bleeding disorder. Which T?", "options": [
+        { "text": "Tone: uterine atony", "correct": true },
+        { "text": "Trauma: a genital tract tear", "why": "No tear was found, and the fundus is boggy." },
+        { "text": "Tissue: retained placenta", "why": "The placenta was delivered complete." },
+        { "text": "Thrombin: a clotting disorder", "why": "No history of bleeding disorders; atony is by far the most common cause." } ] } ]
+    },
+
+    { "id": "fundal-massage", "category": "intervene", "group": "Uterus", "label": "Massage the fundus until it is firm (bimanual compression if needed)", "feedback": "Keep one hand above the symphysis to support the lower uterus while you massage." },
+    { "id": "iv-two-lines", "category": "intervene", "group": "Access and fluids", "label": "Insert two large-bore IV cannulas (16G or 18G)", "equipment": "iv-set" },
+    { "id": "foley", "category": "intervene", "group": "Bladder", "label": "Insert an indwelling urinary catheter", "reveals": ["bladder"], "feedback": "An empty bladder lets the uterus contract, and you can now measure urine output." },
+    { "id": "wait-recheck", "category": "intervene", "group": "Uterus", "label": "Wait 15 minutes and recheck the fundus", "distractor": true, "feedback": "Not safe: active bleeding from atony needs massage and a uterotonic now." },
+    {
+      "id": "oxytocin", "category": "medicate", "group": "Uterotonics", "label": "Start oxytocin infusion", "continuous": true, "requires": ["iv-two-lines"],
+      "medication": { "drug": "Oxytocin", "dose": "20 units in 1 L normal saline", "route": "IV infusion", "frequency": "60 drops/min", "indication": "Postpartum haemorrhage from uterine atony" },
+      "effects": [ { "param": "fluidBalance", "flow": 2 } ],
+      "choices": [
+        { "id": "drug", "prompt": "Right drug: which vial do you draw up?", "critical": true, "options": [
+          { "text": "Oxytocin 10 IU ampules", "correct": true },
+          { "text": "Magnesium sulfate", "why": "A look-alike labour-ward drug; it relaxes the uterus and would worsen bleeding." },
+          { "text": "Methylergonovine", "why": "A second-line uterotonic, not the drug on this order." } ] },
+        { "id": "dose", "prompt": "Right dose: how is it prepared?", "critical": true, "options": [
+          { "text": "20 units (2 ampules) in 1 L normal saline", "correct": true },
+          { "text": "20 units as an undiluted IV push", "why": "A rapid IV bolus can cause severe hypotension." },
+          { "text": "2 units in 1 L normal saline", "why": "A tenth of the ordered dose." } ] },
+        { "id": "route", "prompt": "Right route and rate?", "critical": true, "options": [
+          { "text": "IV infusion at 60 drops/min", "correct": true },
+          { "text": "Into the same bag as a blood transfusion", "why": "Never add medicines to blood." } ] },
+        { "id": "assessment", "prompt": "Right evaluation: how do you know it is working?", "options": [
+          { "text": "Fundus firm, bleeding slowing, pulse and blood pressure improving", "correct": true },
+          { "text": "She stops complaining of pain", "why": "Check the fundus, the blood loss and the vital signs." } ] }
+      ],
+      "feedback": "Oxytocin running. Keep checking the fundus, blood loss and vital signs."
+    },
+    {
+      "id": "methylergonovine", "category": "medicate", "group": "Uterotonics", "label": "Give methylergonovine (second line)",
+      "medication": { "drug": "Methylergonovine", "dose": "0.2 mg", "route": "IM", "frequency": "Once; may repeat per order", "indication": "Atony not responding to oxytocin" },
+      "choices": [
+        { "id": "drug", "prompt": "Right drug?", "critical": true, "options": [
+          { "text": "Methylergonovine 0.2 mg/mL ampule", "correct": true },
+          { "text": "Methyldopa", "why": "A look-alike name; it is an antihypertensive." } ] },
+        { "id": "dose", "prompt": "Right dose?", "critical": true, "options": [
+          { "text": "0.2 mg", "correct": true },
+          { "text": "2 mg", "why": "Ten times the dose." } ] },
+        { "id": "route", "prompt": "Right route?", "critical": true, "options": [
+          { "text": "Intramuscular", "correct": true },
+          { "text": "Rapid IV push", "why": "IV ergot alkaloids can cause sudden severe hypertension." } ] },
+        { "id": "assessment", "prompt": "Right assessment before giving it?", "options": [
+          { "text": "Check blood pressure: it is contraindicated in hypertension and pre-eclampsia", "correct": true },
+          { "text": "Check the temperature", "why": "The blood pressure decides whether an ergot can be given." } ] }
+      ]
+    },
+
+    {
+      "id": "isbar-call", "use": "isbar-call",
+      "choices": [
+        { "id": "identify", "prompt": "Identify", "options": [
+          { "text": "This is the delivery room nurse with Rosario Mercado, 28, G3P3, Delivery Suite 02.", "correct": true },
+          { "text": "Doc, may nagdudugo sa DR.", "why": "Give your name, role and the patient's full name and location." } ] },
+        { "id": "situation", "prompt": "Situation", "options": [
+          { "text": "Postpartum haemorrhage: over 700 mL within 30 minutes of delivery, HR 124, BP 88/55.", "correct": true },
+          { "text": "She is bleeding a bit more than usual.", "why": "Give the measured blood loss and vital signs." } ] },
+        { "id": "background", "prompt": "Background", "options": [
+          { "text": "Delivered a 4.1 kg baby after 14 hours of labour; multipara; placenta complete; no tear.", "correct": true },
+          { "text": "Normal delivery, nothing special.", "why": "Large baby, prolonged labour and multiparity are atony risk factors." } ] },
+        { "id": "assessment", "prompt": "Assessment", "options": [
+          { "text": "Boggy uterus: I think this is atony. She is in early haemorrhagic shock.", "correct": true },
+          { "text": "Probably a tear somewhere.", "why": "Your exam found no tear and a boggy fundus." } ] },
+        { "id": "recommendation", "prompt": "Recommendation", "options": [
+          { "text": "Please come now. I am massaging the fundus and starting oxytocin per protocol; please consider second-line uterotonics and blood.", "correct": true },
+          { "text": "Please see her after your clinic.", "why": "Postpartum haemorrhage needs a doctor at the bedside now." } ] }
+      ]
+    },
+    { "id": "explain", "use": "explain" },
+    { "id": "document", "use": "document" }
+  ],
+  "criticalActions": [
+    { "id": "massage-in-time", "kind": "must-do", "action": "fundal-massage", "withinSeconds": 120, "reason": "A boggy uterus with heavy bleeding needs massage at once." },
+    { "id": "oxytocin-in-time", "kind": "must-do", "action": "oxytocin", "withinSeconds": 300, "reason": "Atony needs a uterotonic promptly." }
+  ],
+  "objectives": [
+    { "id": "obj-atony", "text": "Identify uterine atony as the primary cause of immediate postpartum hemorrhage (the 4 Ts: Tone).", "rubric": "interpreting", "evidence": ["palpate-fundus", "four-ts"] },
+    { "id": "obj-massage", "text": "Initiate immediate vigorous bimanual fundal massage until uterus becomes firm.", "rubric": "responding", "evidence": ["fundal-massage"] },
+    { "id": "obj-uterotonics", "text": "Administer Oxytocin 20 units in 1L Normal Saline at 60 drops/min and second-line uterotonics (Methylergonovine / Misoprostol).", "rubric": "responding", "evidence": ["oxytocin"] },
+    { "id": "obj-access", "text": "Insert two large-bore IV lines (16G or 18G) and catheterize bladder to relieve uterine displacement.", "rubric": "responding", "evidence": ["iv-two-lines", "foley"] },
+    { "id": "obj-monitor", "text": "Quantify blood loss and monitor vital signs.", "rubric": "noticing", "evidence": ["blood-loss-check", "vitals"] },
+    { "id": "obj-escalate", "text": "Escalate to the physician using ISBAR.", "rubric": "responding", "evidence": ["isbar-call"] }
+  ],
+  "debrief": {
+    "takeaways": [
+      "Atony (Tone) causes most postpartum haemorrhage: feel the fundus first, and massage a boggy uterus at once.",
+      "Massage, oxytocin, two large-bore lines and an empty bladder work together; call for help early.",
+      "Measure blood loss instead of estimating it, and check blood pressure before giving an ergot."
+    ]
+  }
+}

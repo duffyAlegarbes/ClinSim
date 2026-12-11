@@ -1,0 +1,261 @@
+@page "/debrief"
+@page "/results"
+@using ClinSim.Services
+@using ClinSim.Models
+@inject PhysiologyEngine Sim
+@inject NavigationManager Nav
+@inject SpacedRepetitionService Deck
+@inject OfflineStorageService Storage
+
+@*
+    Debrief (Phase 21), replacing Results. Follows the PEARLS phases (Eppich and Cheng 2015):
+    Reactions, Description, Analysis and Summary. Everything comes from CaseScorer over the engine's
+    run: objectives met or not with evidence, the Lasater dimensions, the timeline against the
+    expected actions, critical failures and the case's take-home points. The student's written
+    reactions and reflection are saved on this device only.
+*@
+<PageTitle>Debrief · ClinSim</PageTitle>
+
+@if (report == null)
+{
+    <section class="max-w-2xl mx-auto bg-white border border-studio-border rounded-panel p-8 shadow-soft space-y-4" role="status" data-debrief-empty>
+        <LucideIcon Name="clipboard-list" Size="28" Class="text-slate-500" />
+        <h1 class="text-2xl font-extrabold text-slate-900">No case to debrief yet</h1>
+        <p class="text-sm text-slate-600">Run a case and press "End simulation and debrief" to see how it went.</p>
+        <a href="scenarios" class="inline-flex px-5 py-2.5 rounded-full bg-studio-blue text-white text-sm font-bold hover:bg-blue-600">Open the case library</a>
+    </section>
+}
+else
+{
+<div class="max-w-5xl mx-auto space-y-6 pb-20" data-debrief>
+
+    <header class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-studio-border pb-4">
+        <div>
+            <p class="text-xs font-mono font-bold text-studio-blue uppercase">Debrief · PEARLS</p>
+            <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">@report.CaseTitle</h1>
+            <p class="text-xs text-slate-500 mt-0.5 font-mono">Case time @CaseScorer.Clock(report.ElapsedSeconds) · Lasater Clinical Judgment Rubric</p>
+        </div>
+        <div class="flex gap-2">
+            <button type="button" @onclick="Retry" class="px-4 py-2 bg-white border border-studio-border text-slate-700 font-bold text-xs rounded-full hover:bg-slate-50 transition shadow-sm inline-flex items-center gap-1.5" data-retry>
+                <LucideIcon Name="rotate-ccw" Size="14" /> Run the case again
+            </button>
+            <a href="scenarios" class="px-5 py-2 bg-studio-blue text-white font-bold text-xs rounded-full shadow-floating hover:opacity-90 transition">Back to cases</a>
+        </div>
+    </header>
+
+    @if (!Sim.Ended)
+    {
+        <p class="rounded-card border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status" data-still-running>
+            This case is still running. The debrief below is so far; end the case from the simulation page to finish it.
+        </p>
+    }
+
+    <section class="bg-white border border-studio-border rounded-panel p-6 shadow-soft flex flex-col md:flex-row md:items-center justify-between gap-4" data-outcome="@(report.Passed ? "pass" : "review")">
+        <div class="flex items-center gap-4">
+            <span class="w-14 h-14 rounded-full flex items-center justify-center @(report.Passed ? "bg-emerald-50 text-emerald-600" : "bg-amber-50 text-amber-600")">
+                <LucideIcon Name="@(report.Passed ? "circle-check" : "circle-alert")" Size="28" />
+            </span>
+            <div>
+                <p class="text-lg font-bold text-slate-900">@(report.Passed ? "Objectives met" : "Needs review")</p>
+                <p class="text-sm text-slate-600" data-objective-count>
+                    @report.ObjectivesMet of @report.Objectives.Count objectives met@(report.CriticalFailures.Count > 0 ? $", {report.CriticalFailures.Count} critical" : "").
+                </p>
+                <p class="text-caption text-slate-500 mt-0.5">Pass rule (draft, for faculty review): no critical failure and at least @((int)(CaseScorer.PassFraction * 100))% of objectives met.</p>
+            </div>
+        </div>
+    </section>
+
+    @* PEARLS 1: Reactions *@
+    <section class="bg-white border border-studio-border rounded-panel p-6 shadow-soft space-y-3" aria-labelledby="pearls-reactions" data-pearls="reactions">
+        <h2 id="pearls-reactions" class="text-sm font-bold text-slate-900 flex items-center gap-2"><span class="font-mono text-studio-blue">1</span> Reactions</h2>
+        <label for="reactions" class="block text-xs text-slate-600">How are you feeling after this case? Note anything that surprised you.</label>
+        <textarea id="reactions" rows="3" @bind="reactions" @bind:after="SaveNotes" data-reactions
+                  class="w-full rounded-2xl border border-studio-border p-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-studio-blue"></textarea>
+    </section>
+
+    @* PEARLS 2: Description *@
+    <section class="bg-white border border-studio-border rounded-panel p-6 shadow-soft space-y-3" aria-labelledby="pearls-description" data-pearls="description">
+        <h2 id="pearls-description" class="text-sm font-bold text-slate-900 flex items-center gap-2"><span class="font-mono text-studio-blue">2</span> Description: how the patient changed</h2>
+        <ol class="flex flex-wrap items-center gap-2 text-xs" data-states>
+            @foreach (var (visit, i) in report.States.Select((v, i) => (v, i)))
+            {
+                var state = Sim.Case?.State(visit.StateId);
+                if (i > 0) { <li aria-hidden="true"><LucideIcon Name="chevron-right" Size="14" Class="text-slate-400" /></li> }
+                <li class="px-3 py-1 rounded-full border font-semibold @StateClass(state)" data-state="@visit.StateId">
+                    <span class="font-mono text-slate-500">@CaseScorer.Clock(visit.EnteredAt)</span> @(state?.Label ?? visit.StateId)
+                </li>
+            }
+        </ol>
+    </section>
+
+    @* PEARLS 3: Analysis *@
+    <section class="bg-white border border-studio-border rounded-panel p-6 shadow-soft space-y-5" aria-labelledby="pearls-analysis" data-pearls="analysis">
+        <h2 id="pearls-analysis" class="text-sm font-bold text-slate-900 flex items-center gap-2"><span class="font-mono text-studio-blue">3</span> Analysis</h2>
+
+        @if (report.CriticalFailures.Count > 0)
+        {
+            <div class="rounded-2xl border border-red-200 bg-red-50 p-4 space-y-1.5" role="alert" data-critical-list>
+                <p class="text-xs font-bold text-red-800 uppercase tracking-wide flex items-center gap-1.5"><LucideIcon Name="octagon-alert" Size="14" /> Critical</p>
+                @foreach (var c in report.CriticalFailures)
+                {
+                    <p class="text-sm text-red-900"><span class="font-mono text-red-700">@CaseScorer.Clock(c.Seconds)</span> @c.Reason</p>
+                }
+            </div>
+        }
+
+        <div class="space-y-2">
+            <h3 class="text-caption font-bold uppercase tracking-wide text-slate-500">Objectives</h3>
+            @foreach (var o in report.Objectives)
+            {
+                <article class="rounded-2xl border p-4 space-y-1.5 @(o.Met ? "border-emerald-200 bg-emerald-50/40" : "border-amber-200 bg-amber-50/40")" data-objective="@o.Objective.Id" data-met="@(o.Met ? "true" : "false")">
+                    <div class="flex items-start justify-between gap-3">
+                        <p class="text-sm font-semibold text-slate-900 flex items-start gap-2">
+                            <LucideIcon Name="@(o.Met ? "circle-check" : "circle-alert")" Size="16" Class="@($"shrink-0 mt-0.5 {(o.Met ? "text-emerald-600" : "text-amber-600")}")" />
+                            @o.Objective.Text
+                        </p>
+                        <span class="shrink-0 text-caption font-bold px-2 py-0.5 rounded-full @(o.Met ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900")">@(o.Met ? "Met" : "Not met")</span>
+                    </div>
+                    <p class="text-caption text-slate-500">@RubricLabel(o.Objective.Rubric)</p>
+                    @foreach (var e in o.Evidence)
+                    {
+                        <p class="text-xs text-emerald-800" data-evidence>Done: @e</p>
+                    }
+                    @foreach (var m in o.Missing)
+                    {
+                        <p class="text-xs text-amber-900" data-missing>@m</p>
+                    }
+                    @if (!o.Met)
+                    {
+                        var added = carded.Contains(o.Objective.Id);
+                        <button type="button" @onclick="() => MakeCard(o)" disabled="@added" data-make-card="@o.Objective.Id"
+                                class="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-studio-border bg-white text-xs font-bold text-studio-blue hover:bg-blue-50 disabled:text-emerald-700 disabled:cursor-default">
+                            <LucideIcon Name="@(added ? "circle-check" : "library")" Size="14" /> @(added ? "Flashcard added to your review deck" : "Make a flashcard")
+                        </button>
+                    }
+                </article>
+            }
+        </div>
+
+        <div class="space-y-2">
+            <h3 class="text-caption font-bold uppercase tracking-wide text-slate-500">Lasater Clinical Judgment Rubric</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                @foreach (var d in report.Rubric)
+                {
+                    <div class="rounded-2xl border border-studio-border p-4 space-y-1" data-rubric="@d.Id" data-level="@d.Level">
+                        <p class="text-caption font-bold uppercase text-slate-500">@d.Label</p>
+                        <p class="text-lg font-extrabold text-slate-900">@d.Level</p>
+                        <p class="text-xs text-slate-600">@d.Explanation</p>
+                        <p class="text-caption text-slate-500">@d.Question</p>
+                    </div>
+                }
+            </div>
+            <p class="text-caption text-slate-500">Level cut-offs are a draft for faculty review: all objectives met is Exemplary, at least two thirds Accomplished, at least one third Developing.</p>
+        </div>
+
+        <div class="space-y-2">
+            <h3 class="text-caption font-bold uppercase tracking-wide text-slate-500">Timeline: what you did against what was expected</h3>
+            <ol class="space-y-1.5 text-xs" data-timeline>
+                @foreach (var row in report.Timeline)
+                {
+                    <li class="flex items-start gap-3 rounded-xl border px-3 py-2 @RowClass(row)" data-timeline-row="@row.ActionId" data-expected="@(row.Expected ? "true" : "false")" data-done="@(row.Seconds != null ? "true" : "false")">
+                        <span class="font-mono font-bold shrink-0 w-12 @(row.Seconds == null ? "text-slate-400" : "text-studio-blue")">@(row.Seconds is { } s ? CaseScorer.Clock(s) : "--:--")</span>
+                        <span class="min-w-0 flex-1">
+                            <span class="font-semibold text-slate-900">@row.Label</span>
+                            <span class="text-slate-500"> · @RowTag(row)</span>
+                            @if (!string.IsNullOrEmpty(row.Note))
+                            {
+                                <span class="block text-slate-600 mt-0.5">@row.Note</span>
+                            }
+                        </span>
+                    </li>
+                }
+            </ol>
+        </div>
+    </section>
+
+    @* PEARLS 4: Summary *@
+    <section class="bg-white border border-studio-border rounded-panel p-6 shadow-soft space-y-3" aria-labelledby="pearls-summary" data-pearls="summary">
+        <h2 id="pearls-summary" class="text-sm font-bold text-slate-900 flex items-center gap-2"><span class="font-mono text-studio-blue">4</span> Summary</h2>
+        @if (report.Takeaways.Count > 0)
+        {
+            <ul class="list-disc pl-5 space-y-1 text-sm text-slate-700" data-takeaways>
+                @foreach (var t in report.Takeaways)
+                {
+                    <li>@t</li>
+                }
+            </ul>
+        }
+        <label for="reflection" class="block text-xs text-slate-600 pt-2">
+            Reflection (Lasater: Reflecting). What went well, what would you do differently next time, and why?
+            Saved on this device; your instructor reviews it.
+        </label>
+        <textarea id="reflection" rows="5" @bind="reflection" @bind:after="SaveNotes" data-reflection
+                  class="w-full rounded-2xl border border-studio-border p-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-studio-blue"></textarea>
+        @if (saved)
+        {
+            <p class="text-caption text-emerald-700" role="status" data-saved>Saved on this device.</p>
+        }
+    </section>
+</div>
+}
+
+@code {
+    private DebriefReport? report;
+    private string reactions = "";
+    private string reflection = "";
+    private bool saved;
+    private readonly HashSet<string> carded = new();
+
+    private string ReactionsKey => $"debrief:{report?.ScenarioId}:reactions";
+    private string ReflectionKey => $"debrief:{report?.ScenarioId}:reflection";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Sim.Case == null || string.IsNullOrEmpty(Sim.ScenarioId)) return;
+        report = CaseScorer.Score(Sim);
+        reactions = await Storage.GetSettingAsync(ReactionsKey);
+        reflection = await Storage.GetSettingAsync(ReflectionKey);
+    }
+
+    private async Task SaveNotes()
+    {
+        await Storage.SaveSettingAsync(ReactionsKey, reactions);
+        await Storage.SaveSettingAsync(ReflectionKey, reflection);
+        saved = true;
+    }
+
+    /// <summary>A review card for a missed objective: the objective on the front, the expected actions on the back.</summary>
+    private void MakeCard(ObjectiveResult o)
+    {
+        var expected = o.Objective.Evidence.Select(id => Sim.Case?.Action(id)?.Label ?? id);
+        Deck.AddMissedCard(
+            $"{report!.CaseTitle}: {o.Objective.Text} What does the nurse do?",
+            $"Expected: {string.Join("; ", expected)}.",
+            report.CaseTitle);
+        carded.Add(o.Objective.Id);
+    }
+
+    private void Retry() => Nav.NavigateTo($"simulation/{report?.ScenarioId}");
+
+    private static string RubricLabel(string id) =>
+        CaseScorer.Dimensions.FirstOrDefault(d => d.Id == id) is { Label: { } l } && l != null ? $"Lasater: {l}" : "";
+
+    private static string StateClass(CaseState? s) =>
+        s == null ? "border-slate-200 text-slate-700"
+        : s.IsWorse ? "bg-red-50 border-red-200 text-red-800"
+        : s.Kind is "improving" or "resolved" ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+        : "bg-amber-50 border-amber-200 text-amber-900";
+
+    private static string RowClass(TimelineRow r) =>
+        r.Seconds == null ? "border-amber-200 bg-amber-50/50"
+        : r.Distractor || !r.Correct ? "border-amber-200 bg-white"
+        : r.Expected ? "border-emerald-200 bg-emerald-50/40"
+        : "border-slate-100 bg-slate-50/60";
+
+    private static string RowTag(TimelineRow r) =>
+        r.Seconds == null ? "expected, not done"
+        : r.Distractor ? "not indicated"
+        : !r.Correct ? "answers need review"
+        : r.Expected ? "expected"
+        : "extra";
+}
