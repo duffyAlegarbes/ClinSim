@@ -4,8 +4,12 @@ window.clinsimStorage = {
     dbVersion: 1,
     db: null,
 
+    opening: null,
+
     initDb: function () {
-        return new Promise((resolve, reject) => {
+        // One open request shared by every caller, so writes keep their order on a fresh page.
+        if (this.opening) return this.opening;
+        return this.opening = new Promise((resolve, reject) => {
             if (this.db) return resolve(true);
 
             const request = indexedDB.open(this.dbName, this.dbVersion);
@@ -27,6 +31,7 @@ window.clinsimStorage = {
 
             request.onerror = (event) => {
                 console.error('[ClinSim Storage] IndexedDB initialization error:', event);
+                this.opening = null;
                 reject(false);
             };
         });

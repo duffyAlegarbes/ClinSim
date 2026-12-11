@@ -396,11 +396,23 @@ public class SpacedRepetitionService
         }
     }
 
+    private Task _saves = Task.CompletedTask;
+
+    /// <summary>Saves run one after another, each writing the latest state, so an older snapshot never lands last.</summary>
     private void Changed()
     {
         OnChanged?.Invoke();
-        _ = SaveAsync();
+        _saves = SaveAfter(_saves);
     }
+
+    private async Task SaveAfter(Task previous)
+    {
+        await previous;
+        await SaveAsync();
+    }
+
+    /// <summary>Completes when every change so far is written (for tests and page unloads).</summary>
+    public Task SavedAsync() => _saves;
 
     private async Task SaveAsync()
     {

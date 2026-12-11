@@ -306,6 +306,21 @@ public class DeckUiTests : BunitContext
     }
 
     [Fact]
+    public void Editor_starts_a_fresh_card_after_saving_one()
+    {
+        var deck = _decks.CreateDeck("D");
+        var cut = Editor(deck.Id);
+        cut.Find("[data-field=front]").Change("First");
+        cut.Find("[data-field=back]").Change("A");
+        cut.Find("[data-save]").Click();
+        cut.Find("[data-kind-option=cloze]").Change(true);
+        cut.Find("[data-field=front]").Input("Second {{c1::B}}");
+        cut.Find("[data-save]").Click();
+
+        Assert.Equal(new[] { CardKind.Basic, CardKind.Cloze }, _decks.CardsIn(deck.Id).Select(c => c.Kind).Order());
+    }
+
+    [Fact]
     public void Editor_edits_an_existing_card_in_place()
     {
         var deck = _decks.CreateDeck("D");

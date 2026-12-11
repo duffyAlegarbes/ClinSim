@@ -182,10 +182,14 @@
 
     protected override async Task OnInitializedAsync()
     {
+        // Set up the card before waiting for the case list, so nothing typed meanwhile is lost.
+        LoadModel();
         scenarios = await Scenarios.GetScenariosAsync();
     }
 
-    protected override void OnParametersSet()
+    protected override void OnParametersSet() => LoadModel();
+
+    private void LoadModel()
     {
         var key = Card?.Id ?? $"new:{Prefill?.GetHashCode()}:{DeckId}";
         if (loadedFor == key) return;
@@ -240,7 +244,8 @@
         {
             var saved = Decks.SaveCard(model);
             error = null;
-            loadedFor = null; // a new card next time
+            loadedFor = null;
+            LoadModel(); // a fresh card next time (never keep editing the saved one)
             await OnSaved.InvokeAsync(saved);
         }
         catch (InvalidOperationException ex)
