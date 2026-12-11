@@ -18,9 +18,10 @@
                        class="w-full bg-white border border-studio-border rounded-full pl-9 pr-4 py-2 text-sm text-slate-900 focus:border-studio-blue" data-body-search />
             </div>
             <p id="body-search-hint" class="text-caption text-slate-500">Type the start of any word. Press Enter to open the first result.</p>
+            <div id="body-results" class="space-y-1" aria-live="polite">
             @if (results.Items.Count > 0)
             {
-                <ul id="body-results" class="space-y-1" data-body-results>
+                <ul class="space-y-1" data-body-results>
                     @foreach (var s in results.Items)
                     {
                         <li>
@@ -39,8 +40,9 @@
             }
             else if (!string.IsNullOrWhiteSpace(query))
             {
-                <p id="body-results" class="text-xs text-slate-600" role="status">No structure matches "@query".</p>
+                <p class="text-xs text-slate-600">No structure matches "@query".</p>
             }
+            </div>
         </section>
 
         <section class="bg-white border border-studio-border rounded-card p-4 shadow-soft space-y-3" aria-labelledby="systems-title" data-body-systems>
