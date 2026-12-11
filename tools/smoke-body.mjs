@@ -141,9 +141,10 @@ const bodyGlbs = (page) => {
   await page.waitForSelector('[data-result="Kidney.l"]', { timeout: 10000 });
   check('search: "kid" shows Kidney (left) after 3 letters', true, `${Date.now() - t0} ms`);
   await page.press('[data-body-search]', 'Enter');
-  await page.waitForSelector('[data-part-card=body]', { timeout: 120000 }).catch(() => {});
-  const card = await page.textContent('[data-part-card=body]').catch(() => '');
-  check('Enter loads the organs system and selects the kidney', card.includes('Kidney (left)') && (await info(page)).roles.includes('visceral'), card.trim().replace(/\s+/g, ' ').slice(0, 60));
+  await page.waitForSelector('[data-part-card=structure]', { timeout: 120000 }).catch(() => {});
+  const card = await page.textContent('[data-part-card=structure]').catch(() => '');
+  check('Enter loads the organs system and selects the kidney', (await info(page)).label === 'Kidney (left)' && (await info(page)).roles.includes('visceral'), (await info(page)).label);
+  check('the kidney opens the "Kidneys" study notes', card.includes('Kidneys') && card.includes('Mga Bato') && card.includes('Clinical Relevance'), card.trim().replace(/\s+/g, ' ').slice(0, 60));
   await page.waitForSelector('[data-related-cases] a', { timeout: 10000 }).catch(() => {});
   const cases = await page.$$eval('[data-related-cases] a', (as) => as.map((a) => a.getAttribute('href')));
   check('the card lists the case that uses the kidneys', cases.length > 0 && cases.every((h) => h.startsWith('briefing/')), cases.join(', '));
@@ -153,6 +154,7 @@ const bodyGlbs = (page) => {
   await page.waitForTimeout(800);
   check('clicking a result selects it in 3D', (await info(page)).label === 'Femur (left)', (await info(page)).label);
   check('a bone used by no case says so', (await page.textContent('[data-related]')).includes('No case uses this structure yet'));
+  check('a bone without notes says they are not written yet', ((await page.textContent('[data-part-card=body]').catch(() => '')) ?? '').includes('not written yet'));
   await shot(page, 'body-search-femur');
   await page.close();
 }

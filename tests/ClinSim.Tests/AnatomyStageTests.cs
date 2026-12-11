@@ -60,12 +60,44 @@ public class AnatomyStageTests
     }
 
     [Fact]
-    public void Anatomy_page_stage_maps_every_manifest_structure()
+    public void Anatomy_page_stage_maps_every_heart_structure()
     {
-        // The 3D Anatomy page uses the "cardiovascular" stage for the heart manifest.
-        var json = File.ReadAllText(Path.Combine(TestPaths.Wwwroot, "data", "anatomy", "manifest.json"));
-        var manifestIds = JsonSerializer.Deserialize<List<AnatomyStructure>>(json, Options)!.Select(s => s.Id);
+        // The organ close-up uses the "cardiovascular" stage for the heart notes.
+        var heart = LoadManifest().Where(s => s.System == "Cardiovascular").Select(s => s.Id);
         var stage = LoadStages().Single(s => s.Id == "cardiovascular");
-        Assert.All(manifestIds, id => Assert.True(stage.Structures.ContainsKey(id), $"no node mapping for {id}"));
+        Assert.All(heart, id => Assert.True(stage.Structures.ContainsKey(id), $"no node mapping for {id}"));
     }
+
+    [Fact]
+    public void Whole_body_stage_maps_every_manifest_structure_to_real_parts()
+    {
+        // tools/map-body-structures.mjs writes this map; every note must open from a part of the body.
+        var catalog = JsonSerializer.Deserialize<BodyCatalog>(
+            File.ReadAllText(Path.Combine(TestPaths.Wwwroot, "data", "anatomy", "body-catalog.json")), Options)!;
+        var names = catalog.Structures.Select(c => c.Name).ToHashSet();
+        var stage = LoadStages().Single(s => s.Id == "body");
+        foreach (var s in LoadManifest())
+        {
+            Assert.True(stage.Structures.TryGetValue(s.Id, out var parts) && parts.Count > 0, $"no body parts for {s.Id}");
+            Assert.All(parts!, n => Assert.Contains(n, names));
+        }
+        var all = stage.Structures.Values.SelectMany(v => v).ToList();
+        Assert.Equal(all.Count, all.Distinct().Count());
+    }
+
+    [Fact]
+    public void Organ_notes_are_complete_drafts()
+    {
+        foreach (var s in LoadManifest())
+        {
+            foreach (var (field, value) in new[] { ("name", s.Name), ("taName", s.TaName), ("filipinoName", s.FilipinoName),
+                         ("description", s.Description), ("function", s.Function), ("clinicalNotes", s.ClinicalNotes) })
+                Assert.False(string.IsNullOrWhiteSpace(value), $"{s.Id}: {field} is empty");
+            if (!s.IsFacultyVerified()) Assert.Equal("draft", s.ReviewStatus);
+        }
+    }
+
+    private static List<AnatomyStructure> LoadManifest() =>
+        JsonSerializer.Deserialize<List<AnatomyStructure>>(
+            File.ReadAllText(Path.Combine(TestPaths.Wwwroot, "data", "anatomy", "manifest.json")), Options)!;
 }

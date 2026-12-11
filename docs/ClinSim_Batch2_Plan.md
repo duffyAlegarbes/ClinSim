@@ -247,6 +247,13 @@ It also has:
 - Tags: NP I–V area, competency, Key Area of Responsibility and difficulty.
 - Import of Moodle GIFT/Aiken formats and CSV, so existing review materials the instructor owns can be loaded.
 
+**Structure Notes Editor.** Instructors edit and add the study notes shown when a body part is clicked (`data/anatomy/manifest.json`):
+- Fields: name, Latin (TA) name, Filipino name, description, function, PNLE pearl and sources.
+- **Link to parts:** pick the parts of the whole-body model a note covers, by searching the structure catalogue or clicking in 3D. This replaces editing the rules in `tools/map-body-structures.mjs` by hand.
+- **Starting point:** 34 draft notes already exist (added 2026-12-11, outside the numbered phases): the 6 heart notes plus 28 organs (lungs, airways, digestive organs, kidneys and urinary tract, endocrine glands, spleen, thymus, brain and spinal cord, male reproductive organs). They were drafted with AI assistance, are listed in `docs/CLINICAL_REVIEW.md`, and stay Draft until a reviewer publishes them.
+- Instructors can add notes for any other structure (bones, muscles, vessels, nerves) the same way.
+- **Acceptance:** an instructor corrects a draft note, links it to an extra part and publishes it, and the Learn page shows the change with the Faculty Verified badge, without touching JSON.
+
 **Content status:** draft → in review → published. Publishing fills the Phase 17 fields (`reviewedBy`, `reviewedOn`, `sources`) from the reviewer's account, plus an optional licence number, so instructor-made content gets the same Faculty Verified rule as the built-in cases.
 
 **Acceptance:**
