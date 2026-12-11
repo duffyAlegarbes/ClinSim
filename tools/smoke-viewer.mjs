@@ -25,6 +25,8 @@ for (const route of pages) {
   page.on('response', (r) => r.status() >= 400 && errors.push(`HTTP ${r.status()}: ${r.url()}`));
 
   await page.goto(`${base}/${route}`, { waitUntil: 'networkidle' });
+  // Phase 19: the Simulation stage opens on the bedside; switch to the 3D organs.
+  if (route === 'simulation') await page.click('[data-stage-mode=body]', { timeout: 60000 });
   await page.waitForSelector('[data-anatomy-viewer] canvas', { timeout: 30000 }).catch(() => {});
   // Wait for the loading overlay to go away (ready or error).
   await page.waitForFunction(() => !document.body.innerText.includes('Loading 3D model'), null, { timeout: 60000 }).catch(() => {});
