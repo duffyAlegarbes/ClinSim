@@ -189,7 +189,9 @@
             try
             {
                 module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/bedsideViewer.js");
+                if (disposed) return; // the page moved on while the module loaded
                 viewer = await module.InvokeAsync<IJSObjectReference>("createBedsideViewer", container, new { quality = Quality }, dotNetRef);
+                if (disposed) { await ReleaseLateViewerAsync(); return; }
                 sentTone = ToneId;
                 await viewer.InvokeVoidAsync("setSkinTone", ToneId);
                 await viewer.InvokeAsync<object>("load", ScenePath);
@@ -201,6 +203,7 @@
                 return;
             }
             catch (JSDisconnectedException) { return; }
+            catch (ObjectDisposedException) { return; }
         }
         if (viewer == null || disposed || !loaded) return;
 
@@ -310,6 +313,18 @@
     }
 
     private static string Capitalise(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
+
+    // The component was disposed while the viewer was being created, so DisposeAsync did not see it.
+    private async Task ReleaseLateViewerAsync()
+    {
+        try
+        {
+            await viewer!.InvokeVoidAsync("dispose");
+            await viewer.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
+        viewer = null;
+    }
 
     public async ValueTask DisposeAsync()
     {
