@@ -1,0 +1,138 @@
+@* Questions an action asks before it counts (Phase 21): the priority problem, ISBAR, and the medication check with
+   the 10 rights. After submitting, each answer shows whether it was right and why. *@
+@using ClinSim.Models
+
+<div class="fixed inset-0 z-[80] bg-slate-900/40 flex items-end sm:items-center justify-center p-0 sm:p-6" data-choice-dialog="@Action.Id">
+    <section role="dialog" aria-modal="true" aria-labelledby="choice-title"
+             class="w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto bg-white rounded-t-[28px] sm:rounded-panel shadow-2xl p-5 sm:p-6 space-y-5">
+        <header class="flex items-start justify-between gap-3">
+            <div>
+                <p class="text-caption font-bold uppercase tracking-wide text-studio-blue">@CategoryLabel</p>
+                <h2 id="choice-title" class="text-xl font-extrabold text-slate-900">@Action.Label</h2>
+            </div>
+            <button type="button" @onclick="OnClose" class="p-2 rounded-full hover:bg-slate-100 text-slate-500" aria-label="Close">
+                <LucideIcon Name="x" Size="18" />
+            </button>
+        </header>
+
+        @if (Action.Medication is { } med)
+        {
+            <div class="rounded-2xl border border-studio-border bg-slate-50 p-4 space-y-2" data-order>
+                <p class="text-caption font-bold uppercase tracking-wide text-slate-500">Physician's order</p>
+                <p class="text-sm font-bold text-slate-900">@med.Drug @med.Dose, @med.Route, @med.Frequency</p>
+                <p class="text-xs text-slate-600">For: @med.Indication · Patient: @PatientName</p>
+            </div>
+            <details class="rounded-2xl border border-studio-border p-3 text-xs text-slate-700" data-ten-rights>
+                <summary class="font-bold text-slate-800 cursor-pointer">The 10 rights, and where each is checked</summary>
+                <ul class="mt-2 grid sm:grid-cols-2 gap-x-4 gap-y-1">
+                    @foreach (var (right, where) in TenRights)
+                    {
+                        <li class="flex gap-1.5"><LucideIcon Name="check" Size="14" Class="text-emerald-600 shrink-0 mt-0.5" /><span><b>@right</b>: @where</span></li>
+                    }
+                </ul>
+            </details>
+        }
+
+        <div class="space-y-4">
+            @foreach (var c in Action.Choices)
+            {
+                var picked = answers.TryGetValue(c.Id, out var p) ? p : -1;
+                var wrong = Outcome?.WrongChoices.Contains(c.Id) == true;
+                <fieldset class="space-y-2" data-choice="@c.Id">
+                    <legend class="text-sm font-bold text-slate-900 mb-1">
+                        @c.Prompt
+                        @if (Outcome != null)
+                        {
+                            <span class="ml-1 text-caption font-bold @(wrong ? "text-rose-700" : "text-emerald-700")">@(wrong ? "Review" : "Right")</span>
+                        }
+                    </legend>
+                    @for (var i = 0; i < c.Options.Count; i++)
+                    {
+                        var index = i;
+                        var o = c.Options[i];
+                        var chosen = picked == index;
+                        <label class="flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer text-sm transition @OptionClass(chosen, o)">
+                            <input type="radio" name="@($"{Action.Id}-{c.Id}")" checked="@chosen" disabled="@(Outcome != null)"
+                                   @onchange="() => answers[c.Id] = index" class="mt-1 accent-blue-600" data-option="@index" />
+                            <span class="space-y-1">
+                                <span class="block text-slate-800">@o.Text</span>
+                                @if (Outcome != null && (chosen || o.Correct) && !string.IsNullOrEmpty(o.Why))
+                                {
+                                    <span class="block text-xs text-slate-600">@o.Why</span>
+                                }
+                            </span>
+                        </label>
+                    }
+                </fieldset>
+            }
+        </div>
+
+        @if (Outcome != null)
+        {
+            <p class="text-sm font-semibold @(Outcome.WrongChoices.Count == 0 ? "text-emerald-700" : "text-rose-700")" role="status" data-choice-result>
+                @Outcome.Message
+            </p>
+        }
+
+        <footer class="flex justify-end gap-2">
+            @if (Outcome == null)
+            {
+                <button type="button" @onclick="OnClose" class="px-4 py-2 rounded-full border border-studio-border text-sm font-bold text-slate-700 hover:bg-slate-50">Cancel</button>
+                <button type="button" @onclick="SubmitAsync" disabled="@(!AllAnswered)" data-submit
+                        class="px-5 py-2 rounded-full bg-studio-blue text-white text-sm font-bold hover:bg-blue-600 disabled:opacity-50">
+                    @(Action.Category == "medicate" ? "Checked: give it" : Action.Category == "communicate" ? "Make the call" : "Confirm")
+                </button>
+            }
+            else
+            {
+                <button type="button" @onclick="OnClose" class="px-5 py-2 rounded-full bg-studio-blue text-white text-sm font-bold hover:bg-blue-600" data-close>Close</button>
+            }
+        </footer>
+    </section>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public CaseAction Action { get; set; } = new();
+    [Parameter] public string PatientName { get; set; } = "";
+    /// <summary>Set after submitting: shows which answers were right.</summary>
+    [Parameter] public ActionOutcome? Outcome { get; set; }
+    [Parameter] public EventCallback<ChoiceAnswers> OnSubmit { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private readonly ChoiceAnswers answers = new();
+
+    private bool AllAnswered => Action.Choices.All(c => answers.ContainsKey(c.Id));
+
+    private string CategoryLabel => Action.Category switch
+    {
+        "medicate" => "Medication check",
+        "communicate" => "ISBAR",
+        "interpret" => "Clinical judgement",
+        _ => "Check",
+    };
+
+    private IEnumerable<(string, string)> TenRights => new[]
+    {
+        ("Patient", "two identifiers, below"),
+        ("Drug", Has("drug") ? "below" : "the order above"),
+        ("Dose", Has("dose") ? "below" : "the order above"),
+        ("Route", Has("route") ? "below" : "the order above"),
+        ("Time", Has("time") ? "below" : "the order's frequency"),
+        ("Assessment", Has("assessment") || Has("weight") ? "below" : "assess before giving"),
+        ("Documentation", "chart it after giving (Report tab)"),
+        ("Evaluation", Has("evaluation") ? "below" : "reassess after giving"),
+        ("Education", "explain what it is for (Report tab)"),
+        ("Right to refuse", "explain and get consent first"),
+    };
+
+    private bool Has(string id) => Action.Choices.Any(c => c.Id == id);
+
+    private string OptionClass(bool chosen, ChoiceOption o)
+    {
+        if (Outcome == null) return chosen ? "border-studio-blue bg-blue-50/60" : "border-studio-border hover:bg-slate-50";
+        if (o.Correct) return "border-emerald-300 bg-emerald-50/60";
+        return chosen ? "border-rose-300 bg-rose-50/60" : "border-studio-border opacity-70";
+    }
+
+    private Task SubmitAsync() => OnSubmit.InvokeAsync(answers);
+}
