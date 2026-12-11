@@ -5,8 +5,13 @@
   "primaryOrganSystem": "cardiovascular",
   "difficulty": "Advanced",
   "estimatedDurationMinutes": 15,
-  "source": "DOH Clinical Practice Guidelines for Dengue in Children and Adults (Administrative Order 2012-0006)",
-  "reviewStatus": "reviewed",
+  "reviewStatus": "draft",
+  "reviewedBy": null,
+  "reviewedOn": null,
+  "sources": [
+    "DOH Clinical Practice Guidelines for Dengue in Children and Adults (Administrative Order 2012-0006)"
+  ],
+  "reviewNotes": "TODO(faculty): The patient has a pulse pressure of 20 mmHg, cold clammy extremities and HR 118, which WHO/DOH classify as compensated shock rather than warning signs alone. The fluid objective (5-7 mL/kg/hour) is the regimen for warning signs without shock; compensated shock starts at 5-10 mL/kg/hour with reassessment. Confirm which stage the case teaches and align the title, vitals and fluid rate.",
   "curriculumTags": [
     "CMO 15 s. 2017: Care of Clients with Infectious and Communicable Diseases",
     "PNLE Area: Fluid & Electrolyte Imbalance"

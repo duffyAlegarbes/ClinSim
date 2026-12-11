@@ -19,11 +19,11 @@
     <div class="@(Layout == "side" ? "lg:col-span-4 space-y-4" : "grid grid-cols-1 md:grid-cols-2 gap-4 items-start")">
         <PartCard Selection="selection" Structures="structures" />
 
-        <div class="bg-white border border-studio-border rounded-[28px] p-5 shadow-soft space-y-3">
+        <div class="bg-white border border-studio-border rounded-card p-5 shadow-soft space-y-3">
             <div class="flex items-center gap-2">
                 <LucideIcon Name="layers" Size="14" Class="text-slate-500" />
                 <span class="text-xs font-bold text-slate-800 font-mono uppercase">Structures</span>
-                <span class="text-[11px] text-slate-500 ml-auto">↑↓ move · Enter select · H hide</span>
+                <span class="text-caption text-slate-500 ml-auto">↑↓ move · Enter select · H hide</span>
             </div>
             <StructureTree Nodes="tree" SelectedId="@selection?.PartId" HiddenIds="hidden"
                            OnSelect="SelectFromTreeAsync" OnToggleVisibility="ToggleVisibilityAsync"

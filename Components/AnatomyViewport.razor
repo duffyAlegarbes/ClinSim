@@ -1,13 +1,31 @@
 @inject IJSRuntime JS
 @inject AnatomyStageService Stages
+@using Microsoft.Extensions.DependencyInjection
+@inject IServiceProvider ServiceProvider
 @implements IAsyncDisposable
 
-<div class="relative w-full @HeightClass bg-[radial-gradient(ellipse_at_50%_40%,#FFFFFF_0%,#F1F5F9_70%,#E8EDF3_100%)] border border-studio-border rounded-[32px] overflow-hidden shadow-soft select-none">
+<div class="relative w-full @HeightClass bg-[radial-gradient(ellipse_at_50%_40%,#FFFFFF_0%,#F1F5F9_70%,#E8EDF3_100%)] border border-studio-border rounded-panel overflow-hidden shadow-soft select-none">
 
     <!-- Viewer canvas (managed by js/anatomyViewer.js; Blazor renders no children here) -->
     <div @ref="canvasContainer" data-anatomy-viewer class="absolute inset-0 cursor-grab active:cursor-grabbing" aria-label="@AriaLabel" role="img"></div>
 
-    @if (ShowHud)
+    @if (state == "lowdata")
+    {
+        <div class="absolute inset-0 z-20 flex flex-col" data-low-data>
+            <OrganImage Stage="@StageId" Eager="true" Alt="@($"Pre-rendered image: {StageId} system")" Class="flex-1 min-h-0 !bg-transparent" />
+            <div class="flex flex-wrap items-center justify-between gap-3 px-6 pb-5">
+                <p class="text-xs text-slate-600 inline-flex items-center gap-1.5">
+                    <LucideIcon Name="wifi-off" Size="14" /> Low-data mode: showing a still image instead of the 3D model.
+                </p>
+                <button type="button" @onclick="LoadAnywayAsync" data-load-3d
+                        class="px-4 py-2 rounded-full bg-studio-blue text-white text-xs font-bold shadow-floating hover:bg-blue-600 transition inline-flex items-center gap-1.5">
+                    <LucideIcon Name="download" Size="14" /> Load 3D model
+                </button>
+            </div>
+        </div>
+    }
+
+    @if (ShowHud && state != "lowdata")
     {
         <div class="absolute top-5 left-6 z-10 flex items-center gap-2 pointer-events-none">
             <span class="px-3 py-1 text-xs font-mono bg-blue-50 text-studio-blue border border-blue-200 rounded-full font-bold shadow-sm">
@@ -16,7 +34,7 @@
             <span class="text-xs font-mono text-slate-500">@(stage?.Label ?? StageId)</span>
         </div>
 
-        <p class="absolute bottom-4 left-6 z-10 text-[11px] font-mono text-slate-500 pointer-events-none">
+        <p class="absolute bottom-4 left-6 right-20 z-10 text-caption font-mono text-slate-500 pointer-events-none">
             Drag to rotate · Scroll to zoom · Right-drag to pan
         </p>
 
@@ -24,6 +42,17 @@
             <button @onclick="Reset3DView" disabled="@(state != "ready")"
                     class="px-3 py-1.5 bg-white/90 backdrop-blur border border-studio-border hover:bg-slate-50 disabled:opacity-50 text-xs font-mono rounded-xl shadow-sm transition">
                 Reset camera
+            </button>
+        </div>
+
+        <div class="absolute right-6 bottom-4 z-10 flex flex-col overflow-hidden rounded-xl border border-studio-border bg-white/90 backdrop-blur shadow-sm" role="group" aria-label="Zoom">
+            <button type="button" @onclick="() => Zoom(ZoomStep)" disabled="@(state != "ready")" aria-label="Zoom in" data-zoom="in"
+                    class="w-9 h-9 flex items-center justify-center text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition">
+                <LucideIcon Name="plus" Size="16" />
+            </button>
+            <button type="button" @onclick="() => Zoom(1 / ZoomStep)" disabled="@(state != "ready")" aria-label="Zoom out" data-zoom="out"
+                    class="w-9 h-9 flex items-center justify-center text-slate-700 hover:bg-slate-50 disabled:opacity-50 border-t border-studio-border transition">
+                <LucideIcon Name="minus" Size="16" />
             </button>
         </div>
     }
@@ -85,22 +114,26 @@
 
     private string AriaLabel => $"3D model: {stage?.Label ?? StageId}";
 
+    private LowDataModeService? lowData;
+    private bool loadAnyway;
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
             dotNetRef = DotNetObjectReference.Create(this);
-            try
+            // Optional service: absent in some component tests, where the viewer always loads.
+            lowData = ServiceProvider.GetService<LowDataModeService>();
+            if (lowData != null)
             {
-                module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/anatomyViewer.js");
-                viewer = await module.InvokeAsync<IJSObjectReference>("createViewer", canvasContainer, new { quality = Quality, hotspots = ShowHotspots }, dotNetRef);
-                sentHotspots = ShowHotspots;
+                lowData.Changed += OnLowDataChanged;
+                if (await lowData.IsEnabledAsync())
+                {
+                    SetState("lowdata", string.Empty);
+                    return; // no three.js, no models until the learner asks
+                }
             }
-            catch (JSException ex)
-            {
-                SetState("unavailable", $"WebGL could not start: {ex.Message}");
-                return;
-            }
+            if (!await CreateViewerAsync()) return;
         }
 
         if (viewer != null && !disposed && loadedStageId != StageId)
@@ -121,6 +154,39 @@
             await CallAsync("setPhysiology", Physiology);
         }
     }
+
+    private async Task<bool> CreateViewerAsync()
+    {
+        try
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/anatomyViewer.js");
+            viewer = await module.InvokeAsync<IJSObjectReference>("createViewer", canvasContainer, new { quality = Quality, hotspots = ShowHotspots }, dotNetRef);
+            sentHotspots = ShowHotspots;
+            return true;
+        }
+        catch (JSException ex)
+        {
+            SetState("unavailable", $"WebGL could not start: {ex.Message}");
+            return false;
+        }
+    }
+
+    private async Task LoadAnywayAsync()
+    {
+        loadAnyway = true;
+        SetState("loading", string.Empty);
+        if (viewer == null && !await CreateViewerAsync()) return;
+        loadedStageId = StageId;
+        await LoadStageAsync();
+    }
+
+    private void OnLowDataChanged() => InvokeAsync(async () =>
+    {
+        if (disposed || lowData == null) return;
+        var on = await lowData.IsEnabledAsync();
+        if (on && viewer == null && !loadAnyway) SetState("lowdata", string.Empty);
+        else if (!on && state == "lowdata") await LoadAnywayAsync();
+    });
 
     private async Task LoadStageAsync()
     {
@@ -205,6 +271,11 @@
     }
     public Task Reset3DView() => CallAsync("resetView");
 
+    /// <summary>Camera distance factor per zoom button press (in = closer).</summary>
+    private const double ZoomStep = 0.8;
+    /// <summary>factor &lt; 1 moves closer, &gt; 1 moves away; clamped to the orbit limits.</summary>
+    public Task Zoom(double factor) => CallAsync("zoom", factor);
+
     private async Task CallAsync(string method, params object?[] args)
     {
         if (viewer == null || disposed) return;
@@ -218,6 +289,7 @@
     public async ValueTask DisposeAsync()
     {
         disposed = true;
+        if (lowData != null) lowData.Changed -= OnLowDataChanged;
         try
         {
             if (viewer != null)

@@ -6,7 +6,7 @@
 @implements IAsyncDisposable
 
 <div class="space-y-3" data-bedside-viewport data-cyanosis="@P.Cyanosis.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)" data-viewer-state="@state">
-    <div class="relative w-full h-[460px] rounded-[24px] overflow-hidden border border-studio-border bg-[radial-gradient(ellipse_at_50%_35%,#FFFFFF_0%,#F1F5F9_70%,#E8EDF3_100%)] select-none">
+    <div class="relative w-full h-[460px] rounded-card overflow-hidden border border-studio-border bg-[radial-gradient(ellipse_at_50%_35%,#FFFFFF_0%,#F1F5F9_70%,#E8EDF3_100%)] select-none">
         <div @ref="container" class="absolute inset-0 cursor-grab active:cursor-grabbing" role="img" aria-label="@AriaSummary"
              @ondragover:preventDefault="true" @ondrop:preventDefault="true"></div>
 
@@ -20,7 +20,7 @@
                 Reset camera
             </button>
         </div>
-        <p class="absolute bottom-3 left-5 z-10 text-[11px] font-mono text-slate-500 pointer-events-none">
+        <p class="absolute bottom-3 left-5 z-10 text-caption font-mono text-slate-500 pointer-events-none">
             Drag to rotate · Scroll to zoom · Click or drop equipment on the patient
         </p>
 
@@ -29,7 +29,7 @@
             <ul class="absolute bottom-3 right-4 z-10 max-w-[55%] space-y-1 text-right" aria-label="Models not installed">
                 @foreach (var path in missingOptional.Where(p => !deviceStatus.Values.Any(d => d.Path == p)))
                 {
-                    <li class="inline-block px-2 py-1 rounded-lg bg-white/90 border border-amber-200 text-[10px] font-mono text-amber-800 break-all" data-model-missing="@path">Model not installed: @path</li>
+                    <li class="inline-block px-2 py-1 rounded-lg bg-white/90 border border-amber-200 text-caption font-mono text-amber-800 break-all" data-model-missing="@path">Model not installed: @path</li>
                 }
             </ul>
         }
@@ -69,7 +69,7 @@
                 var d = deviceStatus.GetValueOrDefault(id);
                 var modelState = d?.Status ?? "loading";
                 <li data-device="@id" data-model-state="@modelState"
-                    class="@(modelState == "missing" ? "px-2 py-1 rounded-lg bg-amber-50 border border-amber-200 text-[10px] font-mono text-amber-800 break-all" : "sr-only")">
+                    class="@(modelState == "missing" ? "px-2 py-1 rounded-lg bg-amber-50 border border-amber-200 text-caption font-mono text-amber-800 break-all" : "sr-only")">
                     @(modelState == "missing" ? $"Model not installed: {d!.Path}" : $"{id} on the {BodyRegion.Label(Attached[id])}")
                 </li>
             }
@@ -78,7 +78,7 @@
 
     @* Keyboard and screen-reader route to the same actions; also drop targets. *@
     <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Apply held equipment to">
-        <span class="text-[11px] font-bold text-slate-500 font-mono uppercase">Apply to</span>
+        <span class="text-caption font-bold text-slate-500 font-mono uppercase">Apply to</span>
         @foreach (var r in BodyRegion.All)
         {
             var active = ActiveTargets.Contains(r);
@@ -126,7 +126,7 @@
                     <circle cx="14" cy="14" r="13" fill="@P.SkinColor" />
                     <ellipse cx="14" cy="14" rx="8" ry="5.5" fill="@inner" />
                 </svg>
-                <span class="text-[11px] font-bold text-slate-600 leading-tight">@label</span>
+                <span class="text-caption font-bold text-slate-600 leading-tight">@label</span>
             </div>
         }
     </div>

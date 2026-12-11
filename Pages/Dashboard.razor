@@ -1,17 +1,16 @@
 @page "/"
 @page "/dashboard"
-@using ClinSim.Components
-@using ClinSim.Services
+@inject ScenarioProvider Provider
 @inject NavigationManager Nav
 
 <div class="space-y-8 pb-20">
-    
-    <!-- Top Welcome Banner -->
+
+    <!-- Page header -->
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-200 pb-5">
         <div>
             <div class="flex items-center gap-2 font-mono text-xs text-studio-blue font-bold uppercase">
                 <span>Clinical Overview</span>
-                <span>•</span>
+                <span aria-hidden="true">•</span>
                 <span>BSN Level 3 Trainee Station</span>
             </div>
             <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mt-1">
@@ -20,70 +19,124 @@
             <p class="text-xs text-slate-500 mt-1 font-mono">Philippine Nursing Licensure & Objective Structured Clinical Examination (OSCE) Environment</p>
         </div>
 
-        <button @onclick="@(() => Nav.NavigateTo("scenarios"))" class="px-5 py-2.5 bg-studio-blue text-white font-bold text-xs rounded-full shadow-floating hover:bg-blue-600 transition">
-            Explore 10 Clinical Cases &rarr;
+        <button @onclick="@(() => Nav.NavigateTo("scenarios"))" class="px-5 py-2.5 bg-studio-blue text-white font-bold text-xs rounded-full shadow-floating hover:bg-blue-600 transition inline-flex items-center gap-1.5">
+            Explore @(scenarios?.Count.ToString() ?? "all") clinical cases <LucideIcon Name="arrow-right" Size="14" />
         </button>
     </div>
 
-    <!-- Clinical AI Preceptor Coach Panel -->
+    <!-- Hero: the active case with its organ render -->
+    <section aria-labelledby="hero-title" data-dashboard-hero
+             class="bg-archealth-teal text-white rounded-panel shadow-floating overflow-hidden grid grid-cols-1 md:grid-cols-5">
+        @if (loadFailed)
+        {
+            <div class="md:col-span-5 p-8 flex items-start gap-3" role="alert">
+                <LucideIcon Name="circle-alert" Size="20" Class="text-amber-300 shrink-0 mt-0.5" />
+                <div>
+                    <h2 id="hero-title" class="text-lg font-bold">The active case could not be loaded</h2>
+                    <p class="text-xs text-emerald-100 mt-1">Check your connection, then reload the page. The case library may still work offline.</p>
+                    <button @onclick="LoadAsync" class="mt-4 px-4 py-2 rounded-full bg-white text-slate-900 font-bold text-xs inline-flex items-center gap-1.5">
+                        <LucideIcon Name="rotate-ccw" Size="14" /> Try again
+                    </button>
+                </div>
+            </div>
+        }
+        else if (active is null)
+        {
+            <div class="md:col-span-3 p-8 space-y-3 animate-pulse" role="status" aria-label="Loading the active case">
+                <div id="hero-title" class="h-3 w-40 rounded bg-white/20"></div>
+                <div class="h-7 w-3/4 rounded bg-white/20"></div>
+                <div class="h-3 w-full rounded bg-white/10"></div>
+                <div class="h-3 w-2/3 rounded bg-white/10"></div>
+            </div>
+            <div class="md:col-span-2 h-56 md:h-auto bg-white/5"></div>
+        }
+        else
+        {
+            <div class="md:col-span-3 p-8 flex flex-col justify-center gap-4">
+                <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+                    <span class="inline-flex items-center gap-1.5 font-bold text-emerald-300 uppercase">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400" aria-hidden="true"></span>
+                        Active case
+                    </span>
+                    <span class="text-emerald-100">@active.Category.ToDisplayName() · @active.Patient.BedLocation</span>
+                </div>
+                <div>
+                    <h2 id="hero-title" class="text-2xl sm:text-3xl font-extrabold tracking-tight">@active.Title</h2>
+                    <p class="text-sm text-emerald-100 mt-1">@active.Patient.FullName, @active.Patient.Age @active.Patient.Gender</p>
+                </div>
+                <p class="text-sm text-emerald-50 leading-relaxed max-w-2xl">@active.Description</p>
+                <div class="flex flex-wrap items-center gap-2 text-xs font-mono text-emerald-100">
+                    <span class="inline-flex items-center gap-1"><LucideIcon Name="clock" Size="12" /> @active.EstimatedDurationMinutes mins</span>
+                    <span aria-hidden="true">·</span>
+                    <span>@active.Difficulty.ToDisplayName()</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 pt-1">
+                    <button @onclick="@(() => Nav.NavigateTo($"briefing/{active.Id}"))" class="px-5 py-3 rounded-full bg-white text-slate-900 font-bold text-xs hover:bg-slate-100 transition shadow-md">
+                        View Briefing
+                    </button>
+                    <button @onclick="@(() => Nav.NavigateTo("simulation"))" class="px-6 py-3 rounded-full bg-emerald-400 hover:bg-emerald-300 text-archealth-teal font-bold text-xs transition shadow-lg inline-flex items-center gap-1.5">
+                        <LucideIcon Name="play" Size="14" /> Start Simulation
+                    </button>
+                </div>
+            </div>
+            <OrganImage Stage="@active.PrimaryOrganSystem" Eager="true"
+                        Alt="@($"Rendered anatomy for {active.Title}: {active.PrimaryOrganSystem} system")"
+                        Class="md:col-span-2 h-64 md:h-full min-h-64 !bg-gradient-to-b !from-slate-50 !to-emerald-50" />
+        }
+    </section>
+
+    <!-- Study shortcuts -->
+    <nav aria-label="Study shortcuts" class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+        @foreach (var s in shortcuts)
+        {
+            <a href="@s.Href" class="bg-white border border-slate-200/80 rounded-card p-6 shadow-soft hover:border-studio-blue transition group block">
+                <span class="w-12 h-12 rounded-2xl @s.Tint flex items-center justify-center mb-4 group-hover:scale-110 transition" aria-hidden="true">
+                    <LucideIcon Name="@s.Icon" Size="24" />
+                </span>
+                <h3 class="text-base font-bold text-slate-900 group-hover:text-studio-blue transition">@s.Title</h3>
+                <p class="text-xs text-slate-500 mt-1 leading-relaxed">@s.Body</p>
+                <span class="text-xs font-bold text-studio-blue font-mono mt-4 inline-flex items-center gap-1">@s.Cta <LucideIcon Name="arrow-right" Size="12" /></span>
+            </a>
+        }
+    </nav>
+
+    <!-- Coach (below the hero, per Phase 16) -->
     <ClinicalCoachPanel />
 
-    <!-- Active Flagship Case: Archealth Dark Pine Teal Card (#133E36) -->
-    <div class="bg-[#133E36] text-white rounded-[32px] p-8 shadow-floating flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-        <div class="space-y-2.5 max-w-2xl">
-            <div class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
-                <span class="text-xs font-mono font-bold text-emerald-300 uppercase">Active Flagship Simulation</span>
-                <span class="text-xs text-emerald-200/60 font-mono">| ED Bed 03</span>
-            </div>
-            <h2 class="text-2xl font-extrabold tracking-tight text-white">
-                Acute Respiratory Distress — Maria Santos (58 F)
-            </h2>
-            <p class="text-xs text-emerald-100 leading-relaxed">
-                Tachypneic (RR 28), SpO₂ 89%, severe wheezing. Practice 3D heart-lung interaction, live 1Hz physiology titrations, and STAT Arterial Blood Gas (ABG) orders.
-            </p>
-        </div>
-
-        <div class="flex items-center gap-3 shrink-0">
-            <button @onclick="@(() => Nav.NavigateTo("briefing/respiratory-distress"))" class="px-5 py-3 rounded-full bg-white text-slate-900 font-bold text-xs hover:bg-slate-100 transition shadow-md">
-                View Briefing
-            </button>
-            <button @onclick="@(() => Nav.NavigateTo("simulation"))" class="px-6 py-3 rounded-full bg-emerald-400 hover:bg-emerald-300 text-[#133E36] font-bold text-xs transition shadow-lg font-mono">
-                Launch Direct Sim &rarr;
-            </button>
-        </div>
-    </div>
-
-    <!-- Quick Curriculum Shortcuts Grid (Image 1 & 2 Style) -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
-        
-        <div @onclick="@(() => Nav.NavigateTo("anatomy"))" class="bg-white border border-slate-200/80 rounded-[28px] p-6 shadow-soft hover:border-studio-blue transition cursor-pointer group">
-            <div class="w-12 h-12 rounded-2xl bg-blue-50 text-studio-blue flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">
-                🫀
-            </div>
-            <h3 class="text-base font-bold text-slate-900 group-hover:text-studio-blue transition">3D Anatomy Dissection</h3>
-            <p class="text-xs text-slate-500 mt-1 leading-relaxed">Isolate heart chambers, explore exploded views, and study Latin & Filipino terminology.</p>
-            <span class="text-xs font-bold text-studio-blue font-mono mt-4 block">Open 3D Viewer &rarr;</span>
-        </div>
-
-        <div @onclick="@(() => Nav.NavigateTo("review"))" class="bg-white border border-slate-200/80 rounded-[28px] p-6 shadow-soft hover:border-studio-blue transition cursor-pointer group">
-            <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">
-                🗂️
-            </div>
-            <h3 class="text-base font-bold text-slate-900 group-hover:text-amber-600 transition">Spaced Review Deck</h3>
-            <p class="text-xs text-slate-500 mt-1 leading-relaxed">SuperMemo SM-2 daily retrieval queue automatically populated with missed clinical decisions.</p>
-            <span class="text-xs font-bold text-amber-600 font-mono mt-4 block">Review Due Cards &rarr;</span>
-        </div>
-
-        <div @onclick="@(() => Nav.NavigateTo("pnle"))" class="bg-white border border-slate-200/80 rounded-[28px] p-6 shadow-soft hover:border-studio-blue transition cursor-pointer group">
-            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">
-                📝
-            </div>
-            <h3 class="text-base font-bold text-slate-900 group-hover:text-emerald-600 transition">PNLE Board Simulator</h3>
-            <p class="text-xs text-slate-500 mt-1 leading-relaxed">5-option situational board examination questions with instant rationales and pass benchmarks.</p>
-            <span class="text-xs font-bold text-emerald-600 font-mono mt-4 block">Start Board Drill &rarr;</span>
-        </div>
-
-    </div>
-
 </div>
+
+@code {
+    private List<Scenario>? scenarios;
+    private Scenario? active;
+    private bool loadFailed;
+
+    private record Shortcut(string Href, string Icon, string Tint, string Title, string Body, string Cta);
+
+    private static readonly Shortcut[] shortcuts =
+    {
+        new("anatomy", "layers", "bg-blue-50 text-studio-blue", "3D Anatomy Dissection",
+            "Isolate heart chambers, explore exploded views, and study Latin & Filipino terminology.", "Open 3D Viewer"),
+        new("review", "library", "bg-amber-50 text-amber-700", "Spaced Review Deck",
+            "SuperMemo SM-2 daily retrieval queue automatically populated with missed clinical decisions.", "Review Due Cards"),
+        new("pnle", "file-pen-line", "bg-emerald-50 text-emerald-700", "PNLE Board Simulator",
+            "5-option situational board examination questions with instant rationales and pass benchmarks.", "Start Board Drill"),
+    };
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        loadFailed = false;
+        try
+        {
+            scenarios = await Provider.GetScenariosAsync();
+            active = scenarios.FirstOrDefault(s => s.Id == ScenarioProvider.ActiveScenarioId) ?? scenarios.FirstOrDefault();
+            loadFailed = active is null;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[Dashboard] Could not load scenarios: {ex.Message}");
+            loadFailed = true;
+        }
+    }
+}

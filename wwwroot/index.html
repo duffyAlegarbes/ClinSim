@@ -9,48 +9,13 @@
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Loaded without blocking the first paint. display=optional: if the font is not ready almost at once,
+         the fallback font stays for this visit (no layout shift); later visits use the cached font. -->
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=optional" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=optional"></noscript>
 
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        archealth: {
-                            teal: '#133E36',
-                            tealCard: '#18473E',
-                            tealMuted: '#A7C4BD',
-                            mint: '#34D399',
-                        },
-                        studio: {
-                            bg: '#F8FAFC',
-                            surface: '#FFFFFF',
-                            border: '#E8EDF2',
-                            dark: '#0F172A',
-                            muted: '#64748B',
-                            blue: '#1E60F2',
-                            cyan: '#00C2CB',
-                            orbit: '#38BDF8'
-                        }
-                    },
-                    fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-                        mono: ['"JetBrains Mono"', 'monospace']
-                    },
-                    boxShadow: {
-                        'soft': '0 8px 30px -4px rgba(0, 0, 0, 0.04), 0 2px 6px -1px rgba(0, 0, 0, 0.02)',
-                        'floating': '0 20px 40px -8px rgba(30, 96, 242, 0.15)',
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #F8FAFC; }
-        .archealth-nav.active { color: #0F172A !important; font-weight: 700 !important; border-bottom: 2px solid #0F172A !important; }
-    </style>
+    <!-- Tailwind CSS, built from Styles/tailwind.css by the Tailwind CLI (see tailwind.config.js). -->
+    <link rel="stylesheet" href="css/tailwind.css" />
     <link rel="icon" type="image/png" href="icon-192.png" />
     <link rel="manifest" href="manifest.json" />
 
@@ -67,6 +32,7 @@
     <link rel="stylesheet" href="css/viewer.css" />
     <link rel="stylesheet" href="css/monitor.css" />
     <link rel="stylesheet" href="css/bedside.css" />
+    <link rel="stylesheet" href="css/simulation.css" />
 </head>
 <body class="bg-studio-bg text-studio-dark antialiased min-h-screen">
     <div id="app">
@@ -81,11 +47,12 @@
     <!-- Storage & Service Worker Registration -->
     <script src="js/storageInterop.js"></script>
     <script>
-        // The service worker serves everything cache-first, which hides new builds during
-        // development. On localhost, remove any installed worker and its caches instead,
-        // then reload once so the page comes from the dev server.
+        // Offline support comes from the published service worker (service-worker.published.js).
+        // On localhost the dev server must always win, so any installed worker and its caches are
+        // removed, unless localStorage "clinsim-sw" is "on" (used by tools/smoke-offline.mjs).
         const isLocalDev = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
-        if ('serviceWorker' in navigator && isLocalDev) {
+        const forceWorker = localStorage.getItem('clinsim-sw') === 'on';
+        if ('serviceWorker' in navigator && isLocalDev && !forceWorker) {
             navigator.serviceWorker.getRegistrations().then(async (regs) => {
                 const hadWorker = regs.length > 0 || navigator.serviceWorker.controller;
                 await Promise.all(regs.map(r => r.unregister()));
@@ -99,10 +66,34 @@
                 }
             });
         } else if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('service-worker.js')
-                    .then(reg => console.log('[ClinSim PWA] Registered:', reg.scope))
-                    .catch(err => console.warn('[ClinSim PWA] Registration note:', err));
+            window.addEventListener('load', async () => {
+                try {
+                    const reg = await navigator.serviceWorker.register('service-worker.js');
+                    // A new build was installed while this tab was open: offer to switch to it.
+                    const offer = (worker) => {
+                        if (!worker || !navigator.serviceWorker.controller || document.getElementById('sw-update')) return;
+                        const bar = document.createElement('div');
+                        bar.id = 'sw-update';
+                        bar.setAttribute('role', 'status');
+                        bar.style.cssText = 'position:fixed;left:50%;bottom:1rem;transform:translateX(-50%);z-index:90;background:#0F172A;color:#fff;padding:.6rem .8rem .6rem 1rem;border-radius:9999px;font:600 13px/1.2 "Plus Jakarta Sans",system-ui,sans-serif;display:flex;gap:.75rem;align-items:center;box-shadow:0 10px 30px rgba(15,23,42,.3)';
+                        bar.innerHTML = 'A new version of ClinSim is ready. <button type="button" style="background:#1E60F2;color:#fff;border:0;border-radius:9999px;padding:.4rem .8rem;font:inherit;cursor:pointer">Reload</button>';
+                        bar.querySelector('button').onclick = () => worker.postMessage('skipWaiting');
+                        document.body.appendChild(bar);
+                    };
+                    if (reg.waiting) offer(reg.waiting);
+                    reg.addEventListener('updatefound', () => {
+                        const w = reg.installing;
+                        w?.addEventListener('statechange', () => w.state === 'installed' && offer(w));
+                    });
+                    let reloading = false;
+                    navigator.serviceWorker.addEventListener('controllerchange', () => {
+                        if (reloading || !document.getElementById('sw-update')) return;
+                        reloading = true;
+                        location.reload();
+                    });
+                } catch (err) {
+                    console.warn('[ClinSim] Offline support unavailable:', err);
+                }
             });
         }
     </script>

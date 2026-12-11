@@ -72,12 +72,60 @@ Blazor WebAssembly clinical simulator for Philippine BSN students. Educational u
 - Adding the Sketchfab equipment: save the glTF zips to `C:/DUFFY/ClinSim-assets/sketchfab-bedside/`, run `node tools/ingest-bedside-models.mjs`, `dotnet build`, restart the app, `node tools/render-thumbnails.mjs <baseUrl>`, `dotnet build` again, then tune `devices` placements in `scene.json` (offset, rotation, size) and the `bed.mattressTop` height. Use `keepNodes`/`keepParts` for models that hold several items; `viewer.deviceBoxes()` returns each device's box in patient space, for checking a placement without screenshots.
 - Smoke test: `node tools/smoke-bedside.mjs http://localhost:5086 [shots]` (3D patient loads, signs reach the viewer, clicking the face in 3D applies the NRB, dropping on the finger applies the probe, SpO2 response eases the signs, skin tones swap, every action logged, no console errors).
 
+### Simulation page layout (Phase 15)
+- `Pages/Simulation.razor`. Desktop (lg and up): header, the monitor row, then the stage column (7 of 12 columns: 3D stage, `OrganStatusPanel`, `ConditionCards`, `BedsidePanel`) beside the right rail (`PatientSummaryCard`, `PatientContextPanel`, `EventLogTimeline`).
+- Phones: the stage comes first, the monitor row scrolls sideways, and the rail becomes two bottom sheets ("Patient and work-up", "Event log") opened from a bar at the bottom of the screen. The stage column uses `display: contents` on phones so its parts can be ordered around the monitor row; `wwwroot/css/simulation.css` lifts the AI preceptor button above the bar.
+- Title: "General indicators of the <organ>", where organ is the `organ` field of the scenario's stage in `wwwroot/data/anatomy/stages.json`. There is no height ruler (only a future whole-body mode would need one).
+- The header line and the summary card come from the scenario file (`patient`: bed, name, age, sex, chief complaint, history, work of breathing on arrival). Live flags, organ status values and status words come from the engine's vitals; the thresholds are shared with the monitor in `Services/VitalStatus.cs`. Only SpO₂ is drawn as a bar, because it is the only true percentage.
+- `Models/CaseWorkup.cs` holds the interview, exam, orders and differentials (moved unchanged from `PatientContextPanel`). The page owns one instance and passes it to the tabs and the condition cards, so an order placed in either place shows its result in both and is logged once.
+- Condition cards: ABG shows the result values once ordered; the chest X-ray card says "Radiograph image not installed" (no licensed image yet); the ECG card draws a live lead II strip with `js/waveforms.js`.
+- The 3D stage has zoom buttons (`ViewerInstance.zoom(factor)`, clamped to the orbit limits).
+- Smoke test: `node tools/smoke-simulation-layout.mjs http://localhost:5086 [shots]`.
+
+### App-wide polish (Phase 16)
+Before and after, per page:
+
+| Page | Before | After |
+|---|---|---|
+| Dashboard (`/`) | The coach block came first; the flagship card had fixed text with vitals typed in. Emoji tiles for shortcuts. | Hero first: the active case (`ScenarioProvider.ActiveScenarioId`) from the scenario file, with its organ render, a loading skeleton and a retry state. Lucide icons on the shortcuts (now real links), coach panel below. |
+| Case Library (`/scenarios`) | Text-only cards, emoji search/clock/badges, a plain "Loading..." line, a dead-end empty state. | Every card shows its organ render (`OrganImage`). Skeleton cards while loading. Empty search offers "Clear filters". Lucide icons, `aria-pressed` filters, labelled search box. |
+| Briefing | Emoji check marks; SpO₂ in rose-600 (low contrast). | Lucide checks; AA contrast. |
+| Simulation | Mode toggles in slate-500 on slate-100 (4.3:1). | slate-600 (AA). Tray items "Not in this case" no longer fade their text. |
+| 3D Anatomy | 18 px hotspots. | 24 px hit area around the same 18 px dot (WCAG 2.5.8). |
+| PNLE, Review, Challenges, Results, Progress | Emoji for restart, ticks, crosses, locks, celebration, export/import, network, storage; skipped heading levels. | Lucide icons; headings in order; status text with icons; contrast fixes. |
+| All pages | Navigation hidden below 1280 px; `focus:outline-none` on inputs; slate-400 grey text (2.6:1). | A scrollable compact nav row below 1280 px; one global `:focus-visible` ring; grey text is slate-500 or darker; reduced-motion respected. |
+
+- **Organ images.** `node tools/render-organ-thumbnails.mjs <baseUrl>` loads each stage in `stages.json` into the real anatomy viewer (same models, placement and lighting), renders it once offscreen, and saves `wwwroot/images/organs/<stage>.webp` (640x480, transparent). It adds each file to the `files` list of its source models in `assets.json`, so the images are credited on the Credits page under the model's author and licence. `Components/OrganImage.razor` shows the image for a scenario's `primaryOrganSystem`, with a skeleton while it loads and "Image not installed: <path>" if the file is missing. Nothing is rendered at runtime.
+- **Accessibility.** `node tools/lighthouse-a11y.mjs <baseUrl> [--all]` runs Lighthouse on every route (Edge via Playwright) and fails below 90. Last run: 100 on every page except `/anatomy` (97, because two hotspots sit close together from the default camera).
+- **Smoke test.** `node tools/smoke-polish.mjs <baseUrl>`: the hero and all case images load, the hero comes before the coach, the phone nav works, no route shows emoji, and the focus ring is visible.
+- **Unit tests.** `tests/ClinSim.Tests/PolishTests.cs` covers: no emoji in Razor or C# UI code; every scenario has a credited organ image; `OrganImage` loading, loaded and missing states; case cards and the dashboard hero; and no raw enum text.
+- **Known issue.** The Results page rubric shows fixed cue text with numbers (for example "SpO₂ 97% Achieved"). It is flagged with a TODO for faculty review, not changed (clinical values rule).
+
+### Clinical content review (Phase 17)
+- Every scenario (`data/scenarios/*.json`), glossary entry (`data/glossary.json`) and anatomy entry (`data/anatomy/manifest.json`) has `reviewStatus`, `reviewedBy`, `reviewedOn` (yyyy-mm-dd), `sources[]` and, where a value needs checking, `reviewNotes` ("TODO(faculty): ..."). The old `source` string became `sources[]`; `Scenario.Source` still reads them as one line.
+- `Models/ContentReview.cs`: `IReviewable` and `IsFacultyVerified()`, which is true only with a named reviewer, a valid date and at least one source. `Components/ReviewBadge.razor` shows "Faculty Verified" (reviewer and date in the tooltip, or inline on the briefing) or "Draft content". It is used on the case cards, the briefing, the patient summary card, the anatomy part card, and AI preceptor answers built on unreviewed glossary entries (`AiResponse.IsDraftContent`).
+- No one has reviewed the content yet, so every entry is `draft`. Tests fail if an entry says `reviewed` without a reviewer, date and sources, or has those but still says `draft`.
+- `docs/CLINICAL_REVIEW.md` is generated by `node tools/clinical-review.mjs`. It starts with the flagged values (the COPD oxygen target first), then gives one checklist per case: vitals on arrival, vital targets and the simulated responses, oxygen devices and flows, medications, fluids and doses, objectives, the work-up, sources, and a sign-off line. It ends with the glossary, the anatomy entries, and other clinical text in code. Re-run it after any content change.
+- To record a sign-off: set `reviewStatus` to `reviewed`, fill `reviewedBy`, `reviewedOn` and `sources`, delete `reviewNotes`, then re-run the generator. Clinical values are only changed after the reviewer's corrections (CLAUDE.md).
+
+### Performance and offline (Phase 18)
+- **Stylesheet.** Tailwind is built by the CLI, not loaded from the CDN: `tailwind.config.js` (theme, scales, content globs over Razor, C# and JS) plus `Styles/tailwind.css` (base styles: focus ring, reduced motion, active nav) build `wwwroot/css/tailwind.css` (about 40 KB minified, committed). CI rebuilds it before publishing and warns if the committed copy was stale. Class names must appear whole in source files (no string-built class names); `tools/smoke-routes.mjs` fails if any class on a page has no CSS rule.
+- **Service worker.** `ClinSim.csproj` sets `ServiceWorkerAssetsManifest`. Publish writes `service-worker-assets.js` (every file, its SHA-256 and a build version) and swaps `wwwroot/service-worker.js` (a no-op for development) for `service-worker.published.js`. Caches:
+  - `clinsim-shell-<version>`: the framework, HTML, CSS, JS, JSON and images, precached on install with integrity checks. HTML is checked without integrity because CI rewrites the base path.
+  - `clinsim-lazy-<hash>`: models, HDRI, three.js and audio, cached on first use. It is versioned by those files' hashes, so it survives deploys that do not change them.
+  - `clinsim-fonts-v1`: Google Fonts.
+
+  Old caches are deleted on activate. A new build waits until the learner presses Reload in the update banner (`index.html`). On localhost the worker is removed unless `localStorage["clinsim-sw"] = "on"`.
+- **Low-data mode.** `Services/LowDataModeService.cs` (stored as `lowBandwidthMode` in IndexedDB, toggled on the Progress page). When it is on, `AnatomyViewport` does not import three.js or any model. It shows `OrganImage` for the stage and a "Load 3D model" button. Turning the mode off loads the viewer in place. The bedside viewport is not affected.
+- **Size.** `InvariantGlobalization` drops the ICU data (0.5–1.1 MB per visit). Google Fonts load without blocking rendering, with `display=optional`, so a late font never shifts the layout.
+- **Checks.** `tools/smoke-routes.mjs`: every route renders, the 3D canvases draw (pixel variance), every class has a rule, no console errors, and low-data mode works. `tools/smoke-offline.mjs`: on a published build, the worker installs, the shell is precached, models are cached after first view, and the dashboard, library, a deep link and the viewed 3D system work offline. `tools/lighthouse-a11y.mjs --categories=performance,accessibility,best-practices [--mobile]`. Results are in the README.
+
 ### Testing notes
 - `PhysiologyEngine.Tick()` is `internal` (visible to the test assembly). Tests call it directly instead of waiting on the 1 Hz timer.
 - Scenario tests read the real files in `wwwroot/data/scenarios/`, which are copied to the test output. A new scenario file must also be added to `ScenarioProvider.ScenarioFiles`, or a test fails.
 
 ## Light theme tokens
-Defined in `tailwind.config` in `wwwroot/index.html`.
+Defined in `tailwind.config.js` (built into `wwwroot/css/tailwind.css`).
 
 | Token | Value | Use |
 |---|---|---|
@@ -93,8 +141,20 @@ Defined in `tailwind.config` in `wwwroot/index.html`.
 
 Fonts: Plus Jakarta Sans (UI), JetBrains Mono (data, labels).
 
+### Scales (Phase 16)
+| Scale | Steps | Notes |
+|---|---|---|
+| Type | `text-caption` (11/16 px), `text-xs` 12, `text-sm` 14, `text-base` 16, `text-lg` 18, `text-xl` 20, `text-2xl` 24, `text-3xl` 30, `text-4xl` 36 | `caption` replaces every `text-[10px]` / `text-[11px]`. |
+| Spacing | Tailwind's 4 px scale (`1` = 4 px) | No arbitrary spacing values. |
+| Radius | `rounded-lg` 8, `rounded-xl` 12, `rounded-2xl` 16 (inner tiles), `rounded-card` 24 (cards), `rounded-panel` 32 (large panels), `rounded-full` (pills) | Replaces 22/24/28/32 px one-offs. |
+| Focus | 2 px `#1E60F2` outline on `:focus-visible`, offset 2 px | Set once in `Styles/tailwind.css`; do not add `outline-none`. |
+| Text colour on white | slate-500 or darker; emerald/rose/amber at 700 | Meets WCAG AA 4.5:1. |
+
 ## UI conventions
-- Minimum label size is **11px** (`text-[11px]`); do not use smaller text.
+- Minimum label size is **11px** (`text-caption`); do not use smaller text.
+- Icons are Lucide (`<LucideIcon Name="..." />`, add paths to `Components/LucideIcon.razor`); never emoji. A unit test scans the UI code.
+- Case and hero images come from `<OrganImage Stage="..." />`, never from runtime 3D renders.
+- Every async page has a loading state (skeleton), an empty state with a way out, and an error state.
 - Show enums with `value.ToDisplayName()`, never the raw enum name.
 - Demo or seeded learner statistics must carry `<SampleDataBadge />`.
 - On-screen vitals come from `PhysiologyEngine.CurrentVitals`, never hard-coded.

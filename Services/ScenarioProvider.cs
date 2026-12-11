@@ -7,6 +7,9 @@ namespace ClinSim.Services;
 
 public class ScenarioProvider
 {
+    /// <summary>The case the Simulation page runs (and the dashboard hero shows).</summary>
+    public const string ActiveScenarioId = "respiratory-distress";
+
     private readonly HttpClient _http;
     private List<Scenario>? _cachedScenarios;
 
@@ -87,7 +90,7 @@ public class ScenarioProvider
                 Difficulty = DifficultyLevel.Intermediate,
                 EstimatedDurationMinutes = 10,
                 Source = "Philippine Practice Guidelines for COPD 2021; AHA ACLS 2020",
-                ReviewStatus = "reviewed",
+                ReviewStatus = "draft",
                 CurriculumTags = new() { "CMO 15 s. 2017: Oxygenation Alterations", "PNLE: Physiological Integrity" },
                 Description = "A 58-year-old female presents with severe tachypnea (RR 28), audible wheezes, and room-air hypoxemia (SpO₂ 89%).",
                 Patient = new Patient {
@@ -108,7 +111,7 @@ public class ScenarioProvider
                 Difficulty = DifficultyLevel.Advanced,
                 EstimatedDurationMinutes = 15,
                 Source = "DOH Clinical Practice Guidelines for Dengue (AO 2012-0006)",
-                ReviewStatus = "reviewed",
+                ReviewStatus = "draft",
                 CurriculumTags = new() { "CMO 15 s. 2017: Communicable Diseases", "PNLE: Fluid Imbalance" },
                 Description = "A 21-year-old student on Day 4 of illness with defervescence, severe abdominal pain, and narrow pulse pressure (20 mmHg).",
                 Patient = new Patient {
@@ -150,7 +153,7 @@ public class ScenarioProvider
                 Difficulty = DifficultyLevel.Advanced,
                 EstimatedDurationMinutes = 12,
                 Source = "WHO Recommendations on PPH 2018; DOH BEmONC Manual",
-                ReviewStatus = "reviewed",
+                ReviewStatus = "draft",
                 CurriculumTags = new() { "CMO 15 s. 2017: Maternal & Child Nursing (NCM 107)", "PNLE: Maternal Health" },
                 Description = "A 28-year-old multipara delivers a 4.1 kg infant with sudden persistent bleeding > 700 mL and a boggy fundus.",
                 Patient = new Patient {
@@ -171,7 +174,7 @@ public class ScenarioProvider
                 Difficulty = DifficultyLevel.Intermediate,
                 EstimatedDurationMinutes = 10,
                 Source = "DOH Clinical Practice Guidelines for Leptospirosis 2020",
-                ReviewStatus = "reviewed",
+                ReviewStatus = "draft",
                 CurriculumTags = new() { "CMO 15 s. 2017: Disaster Nursing & Epidemiology", "PNLE: Physiological Integrity" },
                 Description = "A 36-year-old tricycle driver with severe calf pain, conjunctival suffusion, and oliguria 8 days post-flood.",
                 Patient = new Patient {

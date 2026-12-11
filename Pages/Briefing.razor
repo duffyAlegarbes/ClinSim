@@ -6,7 +6,7 @@
 <div class="max-w-4xl mx-auto space-y-6 pb-16">
     @if (scenario == null)
     {
-        <div class="py-20 text-center font-mono text-slate-400 animate-pulse">
+        <div class="py-20 text-center font-mono text-slate-500 animate-pulse">
             Loading scenario briefing...
         </div>
     }
@@ -31,36 +31,46 @@
         <!-- Faculty Audit & Evidence Citation Box (§9 Guardrails) -->
         <div class="bg-blue-50/70 border border-blue-100 rounded-2xl p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-xs">
             <div>
-                <span class="font-bold text-studio-blue block">Clinical Source / Guideline Citation:</span>
-                <span class="text-slate-600">@scenario.Source</span>
+                <span class="font-bold text-studio-blue block">Clinical sources:</span>
+                @if (scenario.Sources.Count == 0)
+                {
+                    <span class="text-slate-600">No sources listed yet.</span>
+                }
+                else
+                {
+                    <ul class="text-slate-600 list-disc pl-4" data-sources>
+                        @foreach (var src in scenario.Sources)
+                        {
+                            <li>@src</li>
+                        }
+                    </ul>
+                }
             </div>
-            <span class="px-3 py-1 rounded-full text-[11px] font-mono font-bold @(scenario.ReviewStatus == "reviewed" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800")">
-                Status: @scenario.ReviewStatus.ToUpperInvariant()
-            </span>
+            <ReviewBadge Content="scenario" ShowReviewer="true" Size="text-caption px-3 py-1" />
         </div>
 
         <!-- Patient Profile Card (Archealth Styling) -->
-        <div class="bg-white border border-studio-border rounded-[28px] p-6 shadow-soft space-y-4">
+        <div class="bg-white border border-studio-border rounded-card p-6 shadow-soft space-y-4">
             <span class="text-xs font-semibold text-slate-600 block">
                 <span class="text-studio-blue font-bold mr-1">•</span> Patient Demographics & Location
             </span>
 
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 font-mono text-xs">
                 <div class="bg-slate-50 p-3 rounded-2xl">
-                    <span class="text-slate-400 block text-[11px]">Patient Name</span>
+                    <span class="text-slate-500 block text-caption">Patient Name</span>
                     <strong class="text-slate-900 text-sm">@scenario.Patient.FullName</strong>
                 </div>
                 <div class="bg-slate-50 p-3 rounded-2xl">
-                    <span class="text-slate-400 block text-[11px]">Age / Gender</span>
+                    <span class="text-slate-500 block text-caption">Age / Gender</span>
                     <strong class="text-slate-900 text-sm">@scenario.Patient.Age / @scenario.Patient.Gender</strong>
                 </div>
                 <div class="bg-slate-50 p-3 rounded-2xl">
-                    <span class="text-slate-400 block text-[11px]">Hospital Bed</span>
+                    <span class="text-slate-500 block text-caption">Hospital Bed</span>
                     <strong class="text-studio-blue text-sm">@scenario.Patient.BedLocation</strong>
                 </div>
                 <div class="bg-slate-50 p-3 rounded-2xl">
-                    <span class="text-slate-400 block text-[11px]">Baseline SpO₂</span>
-                    <strong class="text-rose-600 text-sm">@scenario.Patient.Vitals.OxygenSaturation% (Room Air)</strong>
+                    <span class="text-slate-500 block text-caption">Baseline SpO₂</span>
+                    <strong class="text-rose-700 text-sm">@scenario.Patient.Vitals.OxygenSaturation% (Room Air)</strong>
                 </div>
             </div>
 
@@ -77,7 +87,7 @@
         </div>
 
         <!-- Learning Objectives -->
-        <div class="bg-white border border-studio-border rounded-[28px] p-6 shadow-soft space-y-3">
+        <div class="bg-white border border-studio-border rounded-card p-6 shadow-soft space-y-3">
             <span class="text-xs font-semibold text-slate-600 block">
                 <span class="text-studio-blue font-bold mr-1">•</span> Formative Learning Objectives
             </span>
@@ -85,7 +95,7 @@
                 @foreach (var obj in scenario.Objectives)
                 {
                     <li class="flex items-start gap-2.5">
-                        <span class="text-studio-blue font-bold mt-0.5">✓</span>
+                        <LucideIcon Name="check" Size="14" StrokeWidth="3" Class="text-studio-blue mt-0.5 shrink-0" />
                         <span>@obj</span>
                     </li>
                 }

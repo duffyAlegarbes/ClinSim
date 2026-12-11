@@ -2,7 +2,7 @@
 @using ClinSim.Services
 @inject PhysiologyEngine Sim
 
-<div class="bg-white border border-studio-border rounded-[28px] shadow-soft flex flex-col h-full overflow-hidden">
+<div class="bg-white border border-studio-border rounded-card shadow-soft flex flex-col h-full overflow-hidden">
     
     <!-- Navigation Tabs (SBAR, Interview, Exam, Orders, Differentials) -->
     <div class="flex flex-wrap border-b border-studio-border bg-slate-50/70 text-xs font-mono">
@@ -30,19 +30,19 @@
         {
             <div class="space-y-3">
                 <div class="p-3 bg-blue-50/70 border border-blue-100 rounded-2xl">
-                    <span class="text-studio-blue font-bold font-mono text-[11px] block uppercase">S — Situation</span>
+                    <span class="text-studio-blue font-bold font-mono text-caption block uppercase">S — Situation</span>
                     <p class="text-slate-700 mt-1 leading-relaxed">58-year-old female brought to ED via triage wheelchair in acute respiratory distress, severe orthopnea, and cyanotic perioral tinge.</p>
                 </div>
                 <div class="p-3 bg-slate-50 border border-slate-200/80 rounded-2xl">
-                    <span class="text-slate-600 font-bold font-mono text-[11px] block uppercase">B — Background</span>
+                    <span class="text-slate-600 font-bold font-mono text-caption block uppercase">B — Background</span>
                     <p class="text-slate-700 mt-1 leading-relaxed">Known history of COPD with chronic bronchitis; 25 pack-year smoking history; hypertensive on Amlodipine 5mg OD.</p>
                 </div>
                 <div class="p-3 bg-amber-50/70 border border-amber-200/80 rounded-2xl">
-                    <span class="text-amber-800 font-bold font-mono text-[11px] block uppercase">A — Assessment</span>
+                    <span class="text-amber-800 font-bold font-mono text-caption block uppercase">A — Assessment</span>
                     <p class="text-slate-700 mt-1 leading-relaxed">Tachypneic (RR 28), SpO₂ 89% on ambient air, diffuse bilateral polyphonic wheezes, heart rate 112 bpm.</p>
                 </div>
                 <div class="p-3 bg-emerald-50/70 border border-emerald-200/80 rounded-2xl">
-                    <span class="text-emerald-800 font-bold font-mono text-[11px] block uppercase">R — Recommendation</span>
+                    <span class="text-emerald-800 font-bold font-mono text-caption block uppercase">R — Recommendation</span>
                     <p class="text-slate-700 mt-1 leading-relaxed">Initiate high-flow O₂ therapy via Non-Rebreather (10–15 L/min), obtain STAT ABG, and position patient in High-Fowler's.</p>
                 </div>
             </div>
@@ -51,7 +51,7 @@
         @if (currentTab == "history")
         {
             <div class="space-y-3">
-                <span class="text-slate-500 font-mono text-[11px] block font-bold">Select clinical interview questions:</span>
+                <span class="text-slate-500 font-mono text-caption block font-bold">Select clinical interview questions:</span>
                 
                 @foreach (var q in interviewQuestions)
                 {
@@ -59,21 +59,21 @@
                          @onclick="() => AskQuestion(q)">
                         <div class="flex justify-between items-start">
                             <span class="font-bold text-slate-800 flex items-center gap-2">
-                                <span class="text-studio-blue">💬</span> @q.QuestionText
+                                <LucideIcon Name="message-circle" Size="14" Class="text-studio-blue shrink-0" /> @q.QuestionText
                             </span>
                             @if (q.IsAsked)
                             {
-                                <span class="text-[11px] font-mono text-emerald-600 font-bold">Asked ✓</span>
+                                <span class="text-caption font-mono text-emerald-700 font-bold inline-flex items-center gap-1"><LucideIcon Name="check" Size="12" /> Asked</span>
                             }
                         </div>
 
                         @if (q.IsAsked)
                         {
                             <div class="mt-2.5 pt-2 border-t border-slate-200/70 text-slate-700 leading-relaxed italic">
-                                "Maria: @q.PatientResponse"
+                                "@PatientName: @q.PatientResponse"
                             </div>
-                            <div class="mt-2 text-[11px] font-mono text-studio-blue font-bold">
-                                💡 Revealed Cue: @q.ClinicalCueRevealed
+                            <div class="mt-2 text-caption font-mono text-studio-blue font-bold">
+                                <LucideIcon Name="lightbulb" Size="12" Class="inline -mt-0.5" /> Revealed Cue: @q.ClinicalCueRevealed
                             </div>
                         }
                     </div>
@@ -84,7 +84,7 @@
         @if (currentTab == "exam")
         {
             <div class="space-y-3">
-                <span class="text-slate-500 font-mono text-[11px] block font-bold">Perform targeted physical assessments:</span>
+                <span class="text-slate-500 font-mono text-caption block font-bold">Perform targeted physical assessments:</span>
 
                 @foreach (var exam in examActions)
                 {
@@ -92,17 +92,17 @@
                          @onclick="() => PerformExam(exam)">
                         <div class="flex justify-between items-start">
                             <span class="font-bold text-slate-800 flex items-center gap-2">
-                                <span>🩺</span> @exam.ActionName
+                                <LucideIcon Name="stethoscope" Size="14" Class="text-studio-blue shrink-0" /> @exam.ActionName
                             </span>
                             @if (exam.IsPerformed)
                             {
-                                <span class="text-[11px] font-mono text-emerald-600 font-bold">Evaluated ✓</span>
+                                <span class="text-caption font-mono text-emerald-700 font-bold inline-flex items-center gap-1"><LucideIcon Name="check" Size="12" /> Evaluated</span>
                             }
                         </div>
 
                         @if (exam.IsPerformed)
                         {
-                            <div class="mt-2 pt-2 border-t border-slate-200/70 text-slate-800 leading-relaxed font-mono text-[11px] bg-white p-2 rounded-xl">
+                            <div class="mt-2 pt-2 border-t border-slate-200/70 text-slate-800 leading-relaxed font-mono text-caption bg-white p-2 rounded-xl">
                                 <strong>Assessment Finding:</strong> @exam.FindingRevealed
                             </div>
                         }
@@ -114,7 +114,7 @@
         @if (currentTab == "orders")
         {
             <div class="space-y-3">
-                <span class="text-slate-500 font-mono text-[11px] block font-bold">STAT Laboratory & Imaging Orders:</span>
+                <span class="text-slate-500 font-mono text-caption block font-bold">STAT Laboratory & Imaging Orders:</span>
 
                 @foreach (var order in orders)
                 {
@@ -122,10 +122,10 @@
                          @onclick="() => PlaceOrder(order)">
                         <div class="flex justify-between items-start">
                             <div>
-                                <span class="text-[11px] font-mono text-studio-blue uppercase font-bold block">@order.Category</span>
+                                <span class="text-caption font-mono text-studio-blue uppercase font-bold block">@order.Category</span>
                                 <span class="font-bold text-slate-800">@order.TestName</span>
                             </div>
-                            <span class="text-[11px] font-mono px-2 py-0.5 rounded-full @(order.IsOrdered ? "bg-emerald-50 text-emerald-700 font-bold border border-emerald-200" : "bg-slate-100 text-slate-500")">
+                            <span class="text-caption font-mono px-2 py-0.5 rounded-full @(order.IsOrdered ? "bg-emerald-50 text-emerald-700 font-bold border border-emerald-200" : "bg-slate-100 text-slate-500")">
                                 @(order.IsOrdered ? "Result Available" : "Click to Order")
                             </span>
                         </div>
@@ -133,9 +133,9 @@
                         @if (order.IsOrdered)
                         {
                             <div class="mt-2.5 pt-2 border-t border-slate-200/70 space-y-1 bg-white p-2.5 rounded-xl border border-slate-100">
-                                <span class="text-[11px] font-mono text-slate-400 uppercase font-bold block">Diagnostic Telemetry:</span>
+                                <span class="text-caption font-mono text-slate-500 uppercase font-bold block">Diagnostic Telemetry:</span>
                                 <strong class="text-slate-900 block font-mono">@order.ResultSummary</strong>
-                                <p class="text-slate-600 text-[11px] leading-relaxed">@order.DetailedReport</p>
+                                <p class="text-slate-600 text-caption leading-relaxed">@order.DetailedReport</p>
                             </div>
                         }
                     </div>
@@ -146,7 +146,7 @@
         @if (currentTab == "differential")
         {
             <div class="space-y-3">
-                <span class="text-slate-500 font-mono text-[11px] block font-bold">Select the primary working clinical diagnosis:</span>
+                <span class="text-slate-500 font-mono text-caption block font-bold">Select the primary working clinical diagnosis:</span>
 
                 @foreach (var diff in differentials)
                 {
@@ -157,14 +157,14 @@
                             @if (selectedDifferentialId == diff.Id)
                             {
                                 <span class="text-xs font-mono font-bold @(diff.IsPrimary ? "text-emerald-700" : "text-rose-700")">
-                                    @(diff.IsPrimary ? "✓ Primary Diagnosis" : "✗ Incorrect Differential")
+                                    <LucideIcon Name="@(diff.IsPrimary ? "check" : "x")" Size="12" Class="inline -mt-0.5" /> @(diff.IsPrimary ? "Primary Diagnosis" : "Incorrect Differential")
                                 </span>
                             }
                         </div>
 
                         @if (selectedDifferentialId == diff.Id)
                         {
-                            <div class="mt-2 pt-2 border-t border-slate-200/60 text-[11px] leading-relaxed text-slate-700">
+                            <div class="mt-2 pt-2 border-t border-slate-200/60 text-caption leading-relaxed text-slate-700">
                                 <strong>Clinical Rationale:</strong> @diff.Rationale
                             </div>
                         }
@@ -177,105 +177,18 @@
 </div>
 
 @code {
+    /// <summary>Interview, exam, orders and differentials for this run (shared with the condition cards).</summary>
+    [Parameter, EditorRequired] public CaseWorkup Workup { get; set; } = new();
+    /// <summary>Name shown before the patient's interview answers.</summary>
+    [Parameter] public string PatientName { get; set; } = "Patient";
+
     private string currentTab = "sbar";
     private string selectedDifferentialId = "";
 
-    private List<InterviewQuestion> interviewQuestions = new()
-    {
-        new() {
-            Id = "q1",
-            QuestionText = "Kailan po nagsimula ang matinding hirap sa paghinga?",
-            PatientResponse = "Kaninang umaga lang po pagkatapos magwalis sa labas na maraming usok... biglang sumikip ang dibdib ko.",
-            ClinicalCueRevealed = "Acute onset triggered by biomass smoke exposure; rapidly worsening over 2 hours."
-        },
-        new() {
-            Id = "q2",
-            QuestionText = "May iniinom po ba kayong maintenance na gamot sa baga?",
-            PatientResponse = "May Salbutamol inhaler po ako kaso naubos na noong isang linggo pa... hindi ko na nabili ulit.",
-            ClinicalCueRevealed = "Medication non-adherence due to depleted Salbutamol inhaler."
-        },
-        new() {
-            Id = "q3",
-            QuestionText = "May lagnat, panginginig, o plema po ba kayong napansin?",
-            PatientResponse = "Walang lagnat dok, pero may makapal na madilaw-dilaw na plema na mahirap ilabas.",
-            ClinicalCueRevealed = "Purulent sputum without fever (Anthonisen Type 1 COPD exacerbation)."
-        }
-    };
-
-    private List<ExamAction> examActions = new()
-    {
-        new() {
-            Id = "e1",
-            ActionName = "Auscultate Anterior & Posterior Lung Fields",
-            Technique = "Auscultation",
-            FindingRevealed = "Diffuse bilateral polyphonic expiratory wheezing; markedly prolonged expiratory phase; diminished breath sounds at bases."
-        },
-        new() {
-            Id = "e2",
-            ActionName = "Inspect Work of Breathing & Posture",
-            Technique = "Inspection",
-            FindingRevealed = "Orthopneic tripod position; prominent sternocleidomastoid & scalene accessory muscle retractions; pursed-lip breathing."
-        },
-        new() {
-            Id = "e3",
-            ActionName = "Palpate Lower Extremities for Edema",
-            Technique = "Palpation",
-            FindingRevealed = "No bilateral pitting pedal edema; calf compartments soft, non-tender, negative Homan's sign."
-        }
-    };
-
-    private List<DiagnosticOrder> orders = new()
-    {
-        new() {
-            Id = "o1",
-            TestName = "Arterial Blood Gas (ABG) on Room Air",
-            Category = "Laboratory",
-            ResultSummary = "pH 7.31 • PaCO₂ 52 mmHg • PaO₂ 58 mmHg • HCO₃ 28 mEq/L",
-            DetailedReport = "Acute on chronic respiratory acidosis with moderate-to-severe hypoxemia (PaO₂ 58 mmHg corresponds to SpO₂ 89%)."
-        },
-        new() {
-            Id = "o2",
-            TestName = "Portable Chest Radiograph (AP View)",
-            Category = "Imaging",
-            ResultSummary = "Hyperinflated lung fields, flattened bilateral diaphragms.",
-            DetailedReport = "Increased retrosternal clear space; no focal consolidation, no pneumothorax, no acute pulmonary vascular congestion."
-        },
-        new() {
-            Id = "o3",
-            TestName = "12-Lead Electrocardiogram (ECG)",
-            Category = "Diagnostic",
-            ResultSummary = "Sinus Tachycardia at 112 bpm • P-pulmonale in lead II",
-            DetailedReport = "No ischemic ST-segment elevation or T-wave inversion. P-pulmonale reflects chronic right atrial strain."
-        }
-    };
-
-    private List<DifferentialDiagnosis> differentials = new()
-    {
-        new() {
-            Id = "copd",
-            DiagnosisName = "Acute Exacerbation of COPD with Hypoxemic Respiratory Failure",
-            IsPrimary = true,
-            Rationale = "Fits the clinical triad: smoking history, acute bronchospasm with wheezing, respiratory acidosis (PaCO₂ 52), and prompt response to oxygen therapy."
-        },
-        new() {
-            Id = "pe",
-            DiagnosisName = "Acute Massive Pulmonary Embolism (PE)",
-            IsPrimary = false,
-            Rationale = "Unlikely: patient has bilateral polyphonic wheezes rather than clear lungs, no calf DVT signs, and classic COPD hyperinflation on CXR."
-        },
-        new() {
-            Id = "hf",
-            DiagnosisName = "Cardiogenic Pulmonary Edema / Acute Heart Failure",
-            IsPrimary = false,
-            Rationale = "Unlikely: chest X-ray shows hyperinflation without Kerley B lines or cardiomegaly; no bilateral pedal edema or elevated JVP."
-        },
-        new() {
-            Id = "pneumothorax",
-            DiagnosisName = "Tension Pneumothorax",
-            IsPrimary = false,
-            Rationale = "Contraindicated: breath sounds and wheezes are bilateral and symmetrical; no tracheal deviation or unilateral hyperresonance."
-        }
-    };
+    private List<InterviewQuestion> interviewQuestions => Workup.InterviewQuestions;
+    private List<ExamAction> examActions => Workup.ExamActions;
+    private List<DiagnosticOrder> orders => Workup.Orders;
+    private List<DifferentialDiagnosis> differentials => Workup.Differentials;
 
     private void AskQuestion(InterviewQuestion q)
     {

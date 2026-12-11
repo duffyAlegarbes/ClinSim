@@ -8,7 +8,7 @@
             @foreach (var (value, label) in new[] { ("anterior", "Anterior"), ("posterior", "Posterior") })
             {
                 <button type="button" aria-pressed="@(view == value ? "true" : "false")" @onclick="() => view = value"
-                        class="px-3 py-1 rounded-full text-[11px] font-bold transition @(view == value ? "bg-white text-studio-blue shadow-sm" : "text-slate-500")">
+                        class="px-3 py-1 rounded-full text-caption font-bold transition @(view == value ? "bg-white text-studio-blue shadow-sm" : "text-slate-600")">
                     @label
                 </button>
             }
@@ -30,6 +30,7 @@
             <g role="button" tabindex="0" aria-label="@($"Listen: {p.Label}")" data-point="@p.Id" class="cursor-pointer outline-none group"
                @onclick="() => OnListen.InvokeAsync(p.Id)" @onkeydown="e => KeyAsync(e, p.Id)">
                 <circle cx="@p.X" cy="@p.Y" r="11" fill="transparent" />
+                <circle cx="@p.X" cy="@p.Y" r="10" fill="none" stroke="#1E60F2" stroke-width="2" class="opacity-0 group-focus-visible:opacity-100" aria-hidden="true" />
                 <circle cx="@p.X" cy="@p.Y" r="@(last ? 7 : 5.5)"
                         fill="@(last ? (cardiac ? "#E11D48" : "#1E60F2") : "#FFFFFF")"
                         stroke="@(cardiac ? "#E11D48" : "#1E60F2")" stroke-width="2"
@@ -39,7 +40,7 @@
         }
     </svg>
 
-    <div class="flex flex-wrap gap-3 justify-center text-[11px] font-mono text-slate-500">
+    <div class="flex flex-wrap gap-3 justify-center text-caption font-mono text-slate-500">
         <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full border-2 border-studio-blue"></span> Lung field</span>
         @if (view == "anterior")
         {
@@ -49,13 +50,13 @@
 
     @if (!Enabled)
     {
-        <p class="text-[11px] text-slate-500 text-center">Pick up the stethoscope to listen.</p>
+        <p class="text-caption text-slate-500 text-center">Pick up the stethoscope to listen.</p>
     }
 
     @if (Finding != null)
     {
         <div class="p-3 rounded-2xl bg-blue-50/60 border border-blue-100 space-y-1.5" aria-live="polite" data-finding>
-            <span class="text-[11px] font-bold text-studio-blue font-mono uppercase block">@Finding.Title</span>
+            <span class="text-caption font-bold text-studio-blue font-mono uppercase block">@Finding.Title</span>
             <p class="text-xs text-slate-700 leading-relaxed">@Finding.Text</p>
             @if (!string.IsNullOrEmpty(Finding.Sound))
             {
@@ -63,7 +64,7 @@
             }
             else
             {
-                <p class="text-[11px] text-slate-500 font-mono">No recording installed for this finding.</p>
+                <p class="text-caption text-slate-500 font-mono">No recording installed for this finding.</p>
             }
         </div>
     }

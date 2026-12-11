@@ -3,35 +3,57 @@
     "term": "Non-Rebreather Mask",
     "definition": "High-flow oxygen delivery device with an attached reservoir bag and one-way valves preventing entrainment of room air.",
     "clinicalRationale": "Indicated in severe hypoxemic respiratory distress (SpO₂ < 90%, RR > 25). Delivers FiO₂ of 80% to 95% at 10–15 L/min flow rate. Reservoir bag must be pre-inflated before applying to patient.",
-    "source": "British Thoracic Society Guideline for Oxygen Use in Adults 2017",
-    "reviewStatus": "reviewed"
+    "reviewStatus": "draft",
+    "reviewedBy": null,
+    "reviewedOn": null,
+    "sources": [
+      "British Thoracic Society Guideline for Oxygen Use in Adults 2017"
+    ],
+    "reviewNotes": "TODO(faculty): The AI preceptor quotes this entry for the COPD case. For COPD with CO2 retention, GOLD/BTS target SpO2 88-92% with controlled oxygen rather than a non-rebreather; confirm how this entry should be worded for that case."
   },
   {
     "term": "Dengue Defervescence & Warning Signs",
     "definition": "The transition period (Days 3–7 of illness) when high fever drops to normal (37.5°C or below), marking the onset of the Critical Phase.",
     "clinicalRationale": "Severe plasma leakage, hemoconcentration, and mucosal bleeding occur during defervescence. A narrowed pulse pressure (≤ 20 mmHg) indicates impending Dengue Shock Syndrome requiring rapid isotonic crystalloids.",
-    "source": "DOH Administrative Order 2012-0006 Dengue Clinical Practice Guidelines",
-    "reviewStatus": "reviewed"
+    "reviewStatus": "draft",
+    "reviewedBy": null,
+    "reviewedOn": null,
+    "sources": [
+      "DOH Administrative Order 2012-0006 Dengue Clinical Practice Guidelines"
+    ]
   },
   {
     "term": "Respiratory Acidosis in COPD",
     "definition": "Acid-base imbalance characterized by arterial pH < 7.35 and PaCO₂ > 45 mmHg.",
     "clinicalRationale": "In chronic COPD, kidneys retain bicarbonate (HCO₃ > 26 mEq/L) as compensation. Acute deterioration presents with acute-on-chronic respiratory acidosis when respiratory muscle exhaustion prevents adequate CO₂ clearance.",
-    "source": "GOLD Global Strategy for COPD Diagnosis and Management 2023",
-    "reviewStatus": "reviewed"
+    "reviewStatus": "draft",
+    "reviewedBy": null,
+    "reviewedOn": null,
+    "sources": [
+      "GOLD Global Strategy for COPD Diagnosis and Management 2023"
+    ]
   },
   {
     "term": "Postpartum Uterine Atony",
     "definition": "Failure of the myometrium to contract effectively following delivery of the placenta, causing severe maternal hemorrhage.",
     "clinicalRationale": "The most common cause of primary PPH (the 'Tone' of the 4 Ts). Immediate management requires vigorous bimanual fundal massage, bladder catheterization, and IV Oxytocin 20–40 IU infusion.",
-    "source": "WHO Guidelines for the Management of Postpartum Haemorrhage; DOH BEmONC",
-    "reviewStatus": "reviewed"
+    "reviewStatus": "draft",
+    "reviewedBy": null,
+    "reviewedOn": null,
+    "sources": [
+      "WHO Guidelines for the Management of Postpartum Haemorrhage",
+      "DOH BEmONC"
+    ]
   },
   {
     "term": "Airborne Precautions & GeneXpert",
     "definition": "Infection control measures for pathogens transmitted via droplet nuclei (< 5 μm), specifically Mycobacterium tuberculosis.",
     "clinicalRationale": "Requires negative-pressure isolation room (minimum 12 air changes/hour) and N95 particulate respirator mask with user seal check before room entry. GeneXpert MTB/RIF provides rapid molecular confirmation within 2 hours.",
-    "source": "Philippine National Tuberculosis Control Program (NTP) Manual 6th Edition",
-    "reviewStatus": "reviewed"
+    "reviewStatus": "draft",
+    "reviewedBy": null,
+    "reviewedOn": null,
+    "sources": [
+      "Philippine National Tuberculosis Control Program (NTP) Manual 6th Edition"
+    ]
   }
 ]

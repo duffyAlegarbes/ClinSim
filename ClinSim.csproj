@@ -5,7 +5,22 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <!-- Static hosting (GitHub Pages, Netlify, Cloudflare Pages): index.html loads blazor.webassembly.js by
+         its plain name, and its own import map (three.js) stops the SDK writing one for dotnet.js, so the
+         framework files keep plain names. The dev server hides this; a published build 404s without it. -->
+    <BlazorFingerprintBlazorJs>false</BlazorFingerprintBlazorJs>
+    <WasmFingerprintAssets>false</WasmFingerprintAssets>
+    <!-- Offline (Phase 18): publish writes service-worker-assets.js (every file with its hash and a build
+         version) and swaps in service-worker.published.js, which precaches the shell and caches models lazily. -->
+    <ServiceWorkerAssetsManifest>service-worker-assets.js</ServiceWorkerAssetsManifest>
+    <!-- English-only UI: skip the ICU culture data (0.5-1.1 MB per visit, 2.6 MB precached). Dates and
+         numbers use invariant (English) formatting. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
+
+  <ItemGroup>
+    <ServiceWorker Include="wwwroot\service-worker.js" PublishedContent="wwwroot\service-worker.published.js" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.12" />

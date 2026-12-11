@@ -1,0 +1,16 @@
+@* Top bar of a bottom sheet on phones: grab handle, title and close button. Hidden on large screens. *@
+<div class="lg:hidden sticky top-0 z-10 -mx-4 mb-3 px-4 pt-1 pb-2 bg-studio-bg">
+    <div class="mx-auto mb-2 h-1.5 w-10 rounded-full bg-slate-300" aria-hidden="true"></div>
+    <div class="flex items-center justify-between gap-3">
+        <h2 class="text-base font-bold text-slate-900">@Title</h2>
+        <button type="button" @onclick="OnClose" aria-label="@($"Close {Title}")" data-close-sheet
+                class="w-9 h-9 flex items-center justify-center rounded-full bg-white border border-studio-border text-slate-600">
+            <LucideIcon Name="x" Size="16" />
+        </button>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public EventCallback OnClose { get; set; }
+}

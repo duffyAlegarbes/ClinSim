@@ -1,7 +1,7 @@
 @* Dissection controls for an AnatomyViewport: selection actions, exploded view,
    cut plane (axis + position) and hotspot labels. *@
 
-<div class="bg-white border border-studio-border rounded-[28px] p-5 shadow-soft space-y-4">
+<div class="bg-white border border-studio-border rounded-card p-5 shadow-soft space-y-4">
     <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-100 pb-3">
         <div class="min-w-0">
             <span class="text-xs font-bold text-slate-800 uppercase font-mono block">Dissection tools</span>
@@ -54,7 +54,7 @@
             <div class="flex justify-between items-center text-xs font-mono">
                 <span class="text-slate-600 font-bold">Cut plane</span>
                 <button type="button" aria-pressed="@(clipOn ? "true" : "false")" @onclick="ToggleClipAsync"
-                        class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-xs font-bold transition @(clipOn ? "bg-rose-50 text-rose-600 border-rose-200" : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100")">
+                        class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-xs font-bold transition @(clipOn ? "bg-rose-50 text-rose-700 border-rose-200" : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100")">
                     <LucideIcon Name="scissors" Size="13" /> @(clipOn ? "On" : "Off")
                 </button>
             </div>

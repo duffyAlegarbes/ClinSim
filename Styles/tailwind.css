@@ -1,0 +1,22 @@
+/*! tailwindcss v3.4.19 | MIT License | https://tailwindcss.com */
+/* Source for wwwroot/css/tailwind.css (built by the Tailwind CLI, see tailwind.config.js). */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #F8FAFC; }
+
+    /* WCAG 2.4.7: one visible focus ring for keyboard users everywhere. */
+    :focus-visible { outline: 2px solid #1E60F2; outline-offset: 2px; }
+    input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offset: 0; }
+
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    }
+}
+
+@layer components {
+    /* !important: wins over the link's own text-slate-600 / hover utilities. */
+    .archealth-nav.active { color: #0F172A !important; font-weight: 700 !important; border-bottom: 2px solid #0F172A !important; }
+}

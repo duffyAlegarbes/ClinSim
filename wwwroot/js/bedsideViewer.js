@@ -518,6 +518,11 @@ export class BedsideViewer {
         if (finger.n) anchors.rightIndexTip = { position: mean(finger), quaternion: frame(boneAxis('finger2-1R', 'finger2-3R')) };
         if (upperArm.n) anchors.leftUpperArm = { position: mean(upperArm), quaternion: frame(boneAxis('upperarm01L', 'lowerarm01L')) };
         if (forearm.n) anchors.rightForearm = { position: mean(forearm), quaternion: frame(boneAxis('lowerarm01R', 'wristR')) };
+        // Each anchor in its bone's space, so projectRegion can follow the bone when the clavicles lift.
+        for (const [key, a] of Object.entries(anchors)) {
+            const bone = this.bones.get(ANCHOR_BONES[key]);
+            if (bone) a.boneLocal = bone.worldToLocal(this.patientRoot.localToWorld(a.position.clone()));
+        }
         return anchors;
     }
 
@@ -897,13 +902,17 @@ export class BedsideViewer {
         return out;
     }
 
-    /** Client point of a region's anchor (for tests that click on the canvas). */
+    /** Client point of a region's anchor in the current pose (for tests that click on the canvas). */
     projectRegion(region) {
         const key = { face: 'mouth', 'upper-arm': 'leftUpperArm', finger: 'rightIndexTip', forearm: 'rightForearm' }[region];
-        let p = key && this.anchors[key]?.position.clone();
-        if (region === 'chest' && this.bones.get('spine02')) p = this.patientRoot.worldToLocal(this.bones.get('spine02').getWorldPosition(new THREE.Vector3())).add(new THREE.Vector3(0, 0, 0.12));
+        const anchor = key && this.anchors[key];
+        const bone = key && this.bones.get(ANCHOR_BONES[key]);
+        let p = null; // world space
+        if (anchor?.boneLocal && bone) p = bone.localToWorld(anchor.boneLocal.clone());
+        else if (anchor) p = this.patientRoot.localToWorld(anchor.position.clone());
+        if (region === 'chest' && this.bones.get('spine02')) p = this.patientRoot.localToWorld(this.patientRoot.worldToLocal(this.bones.get('spine02').getWorldPosition(new THREE.Vector3())).add(new THREE.Vector3(0, 0, 0.12)));
         if (!p) return null;
-        this.patientRoot.localToWorld(p).project(this.camera);
+        p.project(this.camera);
         const rect = this.renderer.domElement.getBoundingClientRect();
         return { x: rect.left + ((p.x + 1) / 2) * rect.width, y: rect.top + ((1 - p.y) / 2) * rect.height };
     }

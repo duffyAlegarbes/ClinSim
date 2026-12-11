@@ -6,49 +6,63 @@
 @implements IDisposable
 @inject ILearnerModel LearnerModel
 @inject ScenarioProvider Scenarios
+@inject AnatomyStageService Stages
 
-<div class="space-y-6 pb-16">
+@*
+    Layout (Phase 15).
+    Desktop: header, then the bedside monitor row, then the 3D stage column (about 60%) beside the
+    right rail (patient summary, work-up tabs, event log).
+    Phones: the stage comes first, the monitor row scrolls sideways, and the rail becomes two bottom
+    sheets opened from a bar at the bottom of the screen. The stage column uses display: contents on
+    phones so its parts can be ordered around the monitor row.
+*@
+<div class="flex flex-col gap-6 pb-24 lg:pb-16 lg:grid lg:grid-cols-12 lg:items-start" data-simulation-layout>
 
-    <!-- Editorial Header (Image 1 Style) -->
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-            <div class="flex items-center gap-3">
-                <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-                    General indicators <span class="text-slate-500 font-medium">of the</span> <span class="text-slate-900">Heart</span>
+    <header class="order-1 lg:col-span-12 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-3">
+                <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight" data-page-title>
+                    General indicators <span class="text-slate-500 font-medium">of the</span> <span class="text-slate-900">@OrganTitle</span>
                 </h1>
                 <span class="px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-xs font-bold text-studio-blue flex items-center gap-1.5 shadow-sm font-mono">
-                    🫀 Live Telemetry • @FormatTimer(Sim.ElapsedSeconds)
+                    <LucideIcon Name="activity" Size="14" /> Live telemetry · @FormatTimer(Sim.ElapsedSeconds)
                 </span>
             </div>
-            <p class="text-xs text-slate-400 mt-1 font-mono">ED Bed 03 • Maria Santos, 58 F • Deterministic 1Hz Physiology Loop</p>
+            @if (scenario != null)
+            {
+                <p class="text-sm text-slate-500 mt-1">
+                    @scenario.Patient.BedLocation · @scenario.Patient.FullName, @scenario.Patient.Age @SexInitial(scenario.Patient.Gender) · @scenario.Title
+                </p>
+            }
         </div>
 
-       <button @onclick="EndSimulation" class="bg-studio-blue hover:bg-blue-600 text-white font-semibold text-xs px-5 py-2.5 rounded-full transition shadow-floating">
-            End Simulation & Debrief &rarr;
+        <button @onclick="EndSimulation" class="shrink-0 inline-flex items-center gap-1.5 bg-studio-blue hover:bg-blue-600 text-white font-semibold text-sm px-5 py-2.5 rounded-full transition shadow-floating">
+            End simulation and debrief <LucideIcon Name="arrow-right" Size="16" />
         </button>
-    </div>
+    </header>
 
     <!-- Bedside monitor: numbers and traces both come from the physiology engine -->
-    <VitalsMonitor Vitals="Sim.CurrentVitals" />
+    <div class="order-3 lg:order-2 lg:col-span-12 min-w-0">
+        <VitalsMonitor Vitals="Sim.CurrentVitals" />
+    </div>
 
-    <!-- Main Grid: Left Stage & Parameters | Right Patient Panel & Live Event Log -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        
-        <!-- Left & Center (8 cols) -->
-        <div class="lg:col-span-8 space-y-5">
+    <!-- Stage column. On phones its children join the page flow (display: contents). -->
+    <div class="contents lg:order-3 lg:col-span-7 lg:flex lg:flex-col lg:gap-5 min-w-0">
+
+        <section class="order-2 lg:order-none space-y-3 min-w-0" aria-label="3D stage" data-stage>
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="inline-flex p-1 rounded-full bg-slate-100 border border-studio-border" role="group" aria-label="3D view mode">
                     <button type="button" aria-pressed="@(!dissectMode ? "true" : "false")" @onclick="() => dissectMode = false"
-                            class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold transition @(!dissectMode ? "bg-white text-studio-blue shadow-sm" : "text-slate-500 hover:text-slate-800")">
+                            class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold transition @(!dissectMode ? "bg-white text-studio-blue shadow-sm" : "text-slate-600 hover:text-slate-900")">
                         <LucideIcon Name="scan" Size="14" /> Overview
                     </button>
                     <button type="button" aria-pressed="@(dissectMode ? "true" : "false")" @onclick="() => dissectMode = true"
-                            class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold transition @(dissectMode ? "bg-white text-studio-blue shadow-sm" : "text-slate-500 hover:text-slate-800")">
+                            class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold transition @(dissectMode ? "bg-white text-studio-blue shadow-sm" : "text-slate-600 hover:text-slate-900")">
                         <LucideIcon Name="scissors" Size="14" /> Dissect
                     </button>
                 </div>
-                <span class="text-[11px] font-mono text-slate-500">
-                    @(dissectMode ? "Heart and lungs together: pick, hide, isolate, explode or cut any part" : "Organ system for this scenario, moving with the live vitals")
+                <span class="text-xs text-slate-500">
+                    @(dissectMode ? "Heart and lungs together: pick, hide, isolate, explode or cut any part" : "Moving with the live vitals")
                 </span>
             </div>
 
@@ -58,68 +72,87 @@
             }
             else if (stageId != null)
             {
-                <AnatomyViewport StageId="@stageId" Physiology="@ViewerPhysiology.FromVitals(Sim.CurrentVitals)" />
+                <AnatomyViewport StageId="@stageId" HeightClass="h-[360px] sm:h-[480px] xl:h-[520px]" Physiology="@ViewerPhysiology.FromVitals(Sim.CurrentVitals)" />
             }
             else
             {
-                <div class="w-full h-[520px] rounded-[32px] bg-slate-100 animate-pulse border border-studio-border"></div>
+                <div class="w-full h-[360px] sm:h-[480px] xl:h-[520px] rounded-panel bg-slate-100 animate-pulse border border-studio-border"></div>
             }
+        </section>
 
-            <!-- • Real-Time Physiological Parameters Row (From Image 1) -->
-            <div class="bg-white border border-studio-border rounded-[28px] p-5 shadow-soft">
-                <span class="text-xs font-semibold text-slate-600 block mb-3">
-                    <span class="text-studio-blue font-bold mr-1">•</span> Live Physiological Response (1s Tick Engine)
-                </span>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div class="bg-slate-50/80 p-3.5 rounded-2xl border border-slate-100 font-mono">
-                        <span class="text-[11px] text-slate-400 block font-medium">Temperature</span>
-                        <span class="text-base font-bold text-slate-900">@Sim.CurrentVitals.TemperatureCelsius°C</span>
-                    </div>
-                    <div class="bg-slate-50/80 p-3.5 rounded-2xl border border-slate-100 font-mono">
-                        <span class="text-[11px] text-slate-400 block font-medium">Pulse Rate</span>
-                        <span class="text-base font-bold @(Sim.CurrentVitals.HeartRate > 100 ? "text-amber-600" : "text-emerald-600")">
-                            @Sim.CurrentVitals.HeartRate <span class="text-xs font-normal text-slate-400">bpm</span>
-                        </span>
-                    </div>
-                    <div class="bg-slate-50/80 p-3.5 rounded-2xl border border-slate-100 font-mono">
-                        <span class="text-[11px] text-slate-400 block font-medium">Blood Pressure</span>
-                        <span class="text-base font-bold text-slate-900">@Sim.CurrentVitals.BloodPressureSystolic/@Sim.CurrentVitals.BloodPressureDiastolic</span>
-                    </div>
-                    <div class="bg-slate-50/80 p-3.5 rounded-2xl border border-slate-100 font-mono">
-                        <span class="text-[11px] text-slate-400 block font-medium">SpO₂ Saturation</span>
-                        <span class="text-base font-bold @(Sim.CurrentVitals.OxygenSaturation < 92 ? "text-rose-600" : "text-emerald-600")">
-                            @Sim.CurrentVitals.OxygenSaturation%
-                        </span>
-                    </div>
-                </div>
-            </div>
+        <div class="order-4 lg:order-none space-y-5 min-w-0">
+            <OrganStatusPanel Vitals="Sim.CurrentVitals" Organ="@stage?.Organ" />
+            <ConditionCards Workup="workup" Vitals="Sim.CurrentVitals" />
+        </div>
 
-            <!-- Bedside: patient, hands HUD and equipment tray (Phase 14) -->
+        <!-- Bedside: patient, hands HUD and equipment tray (Phase 14) -->
+        <div class="order-5 lg:order-none min-w-0">
             <BedsidePanel ScenarioId="@ScenarioId" Vitals="Sim.CurrentVitals" />
         </div>
+    </div>
 
-        <!-- Right: Diagnostic Workstation (SBAR, Interview, Exam, Orders, Differentials) -->
-        <div class="lg:col-span-4 space-y-5">
-            <PatientContextPanel />
-            <EventLogTimeline Events="Sim.EventLog" />
+    <!-- Right rail. On phones each part is a bottom sheet. -->
+    <div class="order-6 lg:order-4 lg:col-span-5 lg:flex lg:flex-col lg:gap-5 min-w-0">
+        <div class="@SheetClass(Sheet.Case)" role="@(openSheet == Sheet.Case ? "dialog" : null)" aria-label="Patient and work-up" data-sheet="case">
+            <SheetHandle Title="Patient and work-up" OnClose="CloseSheet" />
+            <div class="space-y-5">
+                @if (scenario != null)
+                {
+                    <PatientSummaryCard Patient="scenario.Patient" Vitals="Sim.CurrentVitals" Review="scenario" />
+                }
+                <PatientContextPanel Workup="workup" PatientName="@FirstName" />
+            </div>
         </div>
 
+        <div class="@SheetClass(Sheet.Log)" role="@(openSheet == Sheet.Log ? "dialog" : null)" aria-label="Event log" data-sheet="log">
+            <SheetHandle Title="Event log" OnClose="CloseSheet" />
+            <EventLogTimeline Events="Sim.EventLog" />
+        </div>
     </div>
 </div>
 
+<!-- Phones: backdrop and the bar that opens the sheets -->
+@if (openSheet != Sheet.None)
+{
+    <div class="lg:hidden fixed inset-0 z-[60] bg-slate-900/30" @onclick="CloseSheet" aria-hidden="true" data-sheet-backdrop></div>
+}
+<nav class="lg:hidden fixed inset-x-0 bottom-0 z-30 border-t border-studio-border bg-white/95 backdrop-blur px-4 py-2.5 flex gap-2" aria-label="Simulation panels" data-sheet-bar>
+    <button type="button" @onclick="() => OpenSheet(Sheet.Case)" aria-expanded="@(openSheet == Sheet.Case ? "true" : "false")" data-open-sheet="case"
+            class="flex-1 inline-flex items-center justify-center gap-2 rounded-full border border-studio-border bg-white py-2.5 text-sm font-semibold text-slate-800">
+        <LucideIcon Name="clipboard-list" Size="16" /> Patient and work-up
+    </button>
+    <button type="button" @onclick="() => OpenSheet(Sheet.Log)" aria-expanded="@(openSheet == Sheet.Log ? "true" : "false")" data-open-sheet="log"
+            class="flex-1 inline-flex items-center justify-center gap-2 rounded-full border border-studio-border bg-white py-2.5 text-sm font-semibold text-slate-800">
+        <LucideIcon Name="list" Size="16" /> Event log (@Sim.EventLog.Count)
+    </button>
+</nav>
+
 @code {
 
-    // The simulation currently always runs the respiratory distress case (see InitializeScenario below).
-    private const string ScenarioId = "respiratory-distress";
+    // The simulation currently always runs the respiratory distress case (see OnInitialized below).
+    private const string ScenarioId = ScenarioProvider.ActiveScenarioId;
     private string? stageId;
+    private AnatomyStage? stage;
+    private Scenario? scenario;
+    /// <summary>Interview, exam, orders and differentials for this run (tabs and condition cards share it).</summary>
+    private readonly CaseWorkup workup = CaseWorkup.RespiratoryDistress();
     /// <summary>Dissect mode swaps in the combined heart-and-lungs stage with the dissection tools.</summary>
     private bool dissectMode;
     private const string DissectStageId = "thorax";
 
+    private enum Sheet { None, Case, Log }
+    private Sheet openSheet = Sheet.None;
+
+    /// <summary>Organ word in the title, from stages.json ("organ", else "label").</summary>
+    private string OrganTitle => stage == null ? "" : string.IsNullOrWhiteSpace(stage.Organ) ? stage.Label : stage.Organ;
+
+    private string FirstName => scenario?.Patient.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "Patient";
+
     protected override async Task OnInitializedAsync()
     {
-        var scenario = await Scenarios.GetScenarioByIdAsync(ScenarioId);
+        scenario = await Scenarios.GetScenarioByIdAsync(ScenarioId);
         stageId = string.IsNullOrWhiteSpace(scenario?.PrimaryOrganSystem) ? "respiratory" : scenario.PrimaryOrganSystem;
+        stage = await Stages.GetStageAsync(stageId);
     }
 
     protected override void OnInitialized()
@@ -150,6 +183,23 @@
     private void HandleEventLogged(SimEvent e) => InvokeAsync(StateHasChanged);
 
     private string FormatTimer(int sec) => $"{sec / 60:D2}:{sec % 60:D2}";
+
+    private static string SexInitial(string gender) => gender switch
+    {
+        "Female" => "F",
+        "Male" => "M",
+        _ => "",
+    };
+
+    private void OpenSheet(Sheet s) => openSheet = s;
+    private void CloseSheet() => openSheet = Sheet.None;
+
+    // Phones: a sheet that slides up from the bottom, above the site header (z-50) and its backdrop (z-60).
+    // Large screens: a normal block in the rail.
+    private string SheetClass(Sheet s) =>
+        "fixed inset-x-0 bottom-0 z-[70] max-h-[85vh] overflow-y-auto rounded-t-[28px] bg-studio-bg p-4 pt-2 shadow-2xl transition-transform duration-200 "
+        + (openSheet == s ? "translate-y-0 " : "translate-y-full invisible ")
+        + "lg:static lg:z-auto lg:max-h-none lg:overflow-visible lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none lg:translate-y-0 lg:visible lg:transition-none";
 
     public void Dispose()
     {

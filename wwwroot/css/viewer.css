@@ -8,16 +8,25 @@
     background: none;
     border: 0;
     cursor: pointer;
-    transform: translate(-9px, 0); /* centre the dot on the anchor */
+    transform: translate(-12px, 0); /* centre the dot on the anchor */
 }
+/* 24 px hit area (WCAG 2.5.8 target size) around the 18 px visible dot drawn by ::before. */
 .viewer-hotspot-dot {
-    width: 18px;
-    height: 18px;
+    position: relative;
+    width: 24px;
+    height: 24px;
+    flex: none;
+    transition: transform 150ms ease;
+}
+.viewer-hotspot-dot::before {
+    content: "";
+    position: absolute;
+    inset: 3px;
     border-radius: 9999px;
     background: #fff;
     border: 2px solid #38bdf8;
     box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.25), 0 2px 6px rgba(15, 23, 42, 0.2);
-    transition: transform 150ms ease, box-shadow 150ms ease;
+    transition: box-shadow 150ms ease;
 }
 .viewer-hotspot-label {
     font: 600 11px/1 "JetBrains Mono", monospace;
@@ -35,6 +44,10 @@
 .viewer-hotspot:focus-visible .viewer-hotspot-dot,
 .viewer-hotspot.is-active .viewer-hotspot-dot {
     transform: scale(1.15);
+}
+.viewer-hotspot:hover .viewer-hotspot-dot::before,
+.viewer-hotspot:focus-visible .viewer-hotspot-dot::before,
+.viewer-hotspot.is-active .viewer-hotspot-dot::before {
     box-shadow: 0 0 0 6px rgba(56, 189, 248, 0.35), 0 2px 6px rgba(15, 23, 42, 0.2);
 }
 .viewer-hotspot:hover .viewer-hotspot-label,
@@ -44,12 +57,12 @@
     transform: none;
 }
 .viewer-hotspot:focus-visible { outline: none; }
-.viewer-hotspot:focus-visible .viewer-hotspot-dot { outline: 2px solid #1e60f2; outline-offset: 3px; }
+.viewer-hotspot:focus-visible .viewer-hotspot-dot { outline: 2px solid #1e60f2; outline-offset: 0; border-radius: 9999px; }
 @media (prefers-reduced-motion: reduce) {
-    .viewer-hotspot-dot, .viewer-hotspot-label { transition: none; }
+    .viewer-hotspot-dot, .viewer-hotspot-dot::before, .viewer-hotspot-label { transition: none; }
 }
 /* Marker sits behind other tissue from this viewpoint: fade it, keep it clickable. */
-.viewer-hotspot.is-occluded:not(:hover):not(:focus-visible):not(.is-active) .viewer-hotspot-dot {
+.viewer-hotspot.is-occluded:not(:hover):not(:focus-visible):not(.is-active) .viewer-hotspot-dot::before {
     opacity: 0.35;
     box-shadow: none;
 }

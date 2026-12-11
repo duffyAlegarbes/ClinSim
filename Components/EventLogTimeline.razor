@@ -1,18 +1,18 @@
 @using ClinSim.Models
 
-<div class="bg-white border border-studio-border rounded-[28px] p-5 shadow-soft space-y-3 font-mono text-xs">
+<div class="bg-white border border-studio-border rounded-card p-5 shadow-soft space-y-3 font-mono text-xs">
     <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
-        <span class="font-bold text-slate-800 uppercase text-[11px] flex items-center gap-2">
+        <span class="font-bold text-slate-800 uppercase text-caption flex items-center gap-2">
             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
             Live Clinical Event Log
         </span>
-        <span class="text-[11px] text-slate-400">@Events.Count events recorded</span>
+        <span class="text-caption text-slate-500">@Events.Count events recorded</span>
     </div>
 
     <div class="space-y-2 max-h-56 overflow-y-auto pr-1">
         @if (!Events.Any())
         {
-            <div class="py-6 text-center text-slate-400 font-sans text-xs">
+            <div class="py-6 text-center text-slate-500 font-sans text-xs">
                 Awaiting initial clinician actions...
             </div>
         }
@@ -20,10 +20,10 @@
         {
             @foreach (var ev in Events)
             {
-                <div class="p-2.5 rounded-xl border text-[11px] leading-relaxed transition flex items-start gap-2.5 @GetSeverityStyle(ev.Severity)">
-                    <span class="font-bold text-[11px] text-slate-500 shrink-0 mt-0.5">[@ev.FormattedTime]</span>
+                <div class="p-2.5 rounded-xl border text-caption leading-relaxed transition flex items-start gap-2.5 @GetSeverityStyle(ev.Severity)">
+                    <span class="font-bold text-caption text-slate-500 shrink-0 mt-0.5">[@ev.FormattedTime]</span>
                     <div>
-                        <span class="font-bold block text-[11px] uppercase text-slate-700">@ev.SourceEntity:</span>
+                        <span class="font-bold block text-caption uppercase text-slate-700">@ev.SourceEntity:</span>
                         <p class="text-slate-800">@ev.Description</p>
                     </div>
                 </div>

@@ -7,18 +7,18 @@
     var profile = LearnerModel.GetCurrentProfile();
 }
 
-<div class="bg-gradient-to-r from-blue-900/5 via-slate-50 to-white border border-studio-border rounded-[32px] p-7 shadow-soft space-y-6">
+<div class="bg-gradient-to-r from-blue-900/5 via-slate-50 to-white border border-studio-border rounded-panel p-7 shadow-soft space-y-6">
     
     <!-- Coach Header -->
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-200/70 pb-4">
         <div class="flex items-center gap-3.5">
             <div class="w-12 h-12 rounded-2xl bg-studio-blue text-white flex items-center justify-center text-xl shadow-floating font-bold">
-                🩺
+                <LucideIcon Name="stethoscope" Size="24" />
             </div>
             <div>
                 <div class="flex items-center gap-2">
                     <span class="text-xs font-mono font-bold text-studio-blue uppercase">Clinical AI Preceptor</span>
-                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-mono font-bold">
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-caption font-mono font-bold">
                         Rule Engine Active
                     </span>
                 </div>
@@ -26,7 +26,7 @@
             </div>
         </div>
 
-        <span class="text-xs font-mono text-slate-400 flex items-center gap-2">
+        <span class="text-xs font-mono text-slate-500 flex items-center gap-2">
             <SampleDataBadge />
             Analyzed: <strong>@profile.CompletedSimulationsCount simulations</strong> • @profile.TotalSimTimeMinutes mins logged
         </span>
@@ -34,7 +34,7 @@
 
     <!-- Diagnostic Summary Message -->
     <div class="bg-white border border-slate-200/80 rounded-2xl p-4 text-xs leading-relaxed text-slate-700 shadow-sm flex items-start gap-3">
-        <span class="text-2xl mt-0.5">💡</span>
+        <LucideIcon Name="lightbulb" Size="24" Class="text-amber-500 mt-0.5 shrink-0" />
         <div>
             <strong class="text-slate-900 block font-bold text-sm mb-0.5">Preceptor Observation Summary:</strong>
             <p>
@@ -49,7 +49,7 @@
         <!-- Left: Identified Weak Areas (Extracted directly from Simulation Action Logs!) -->
         <div class="space-y-3">
             <span class="text-xs font-bold text-slate-900 font-mono uppercase block flex items-center gap-1.5">
-                <span class="text-rose-600 font-bold">•</span> Identified Clinical Vulnerabilities (@profile.IdentifiedWeakAreas.Count)
+                <span class="text-rose-700 font-bold">•</span> Identified Clinical Vulnerabilities (@profile.IdentifiedWeakAreas.Count)
             </span>
 
             <div class="space-y-2.5">
@@ -58,21 +58,21 @@
                     <div class="p-4 bg-white border border-studio-border rounded-2xl shadow-sm space-y-1.5 hover:border-slate-300 transition">
                         <div class="flex justify-between items-start">
                             <strong class="text-xs font-bold text-slate-900">@weak.Description</strong>
-                            <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full @(weak.Severity == "High" ? "bg-rose-50 text-rose-700 border border-rose-200" : "bg-amber-50 text-amber-700 border border-amber-200")">
+                            <span class="text-caption font-mono font-bold px-2 py-0.5 rounded-full @(weak.Severity == "High" ? "bg-rose-50 text-rose-700 border border-rose-200" : "bg-amber-50 text-amber-700 border border-amber-200")">
                                 @weak.Severity Severity
                             </span>
                         </div>
 
-                        <p class="text-[11px] text-slate-500 font-mono">
-                            <span class="text-slate-400">Logged in:</span> @weak.SourceCase
+                        <p class="text-caption text-slate-500 font-mono">
+                            <span class="text-slate-500">Logged in:</span> @weak.SourceCase
                         </p>
 
-                        <div class="text-[11px] text-slate-600 leading-relaxed bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-                            <span class="font-bold text-slate-800 block text-[11px] uppercase font-mono">Event Log Pattern:</span>
+                        <div class="text-caption text-slate-600 leading-relaxed bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                            <span class="font-bold text-slate-800 block text-caption uppercase font-mono">Event Log Pattern:</span>
                             @weak.ErrorPatternObserved
                         </div>
 
-                        <p class="text-[11px] text-slate-500 italic mt-1">
+                        <p class="text-caption text-slate-500 italic mt-1">
                             Rationale: @weak.ClinicalRationale
                         </p>
                     </div>
@@ -92,13 +92,13 @@
                     <div class="p-4 bg-white border border-studio-border rounded-2xl shadow-sm flex flex-col justify-between space-y-3 hover:border-studio-blue transition group">
                         <div class="space-y-1">
                             <div class="flex justify-between items-start">
-                                <span class="text-[11px] font-mono text-studio-blue font-bold uppercase tracking-wider">@act.ActionType • @act.EstimatedTime</span>
-                                <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-blue-50 text-studio-blue border border-blue-200">
+                                <span class="text-caption font-mono text-studio-blue font-bold uppercase tracking-wider">@act.ActionType • @act.EstimatedTime</span>
+                                <span class="text-caption font-mono font-bold px-2 py-0.5 rounded-full bg-blue-50 text-studio-blue border border-blue-200">
                                     @act.PriorityBadge
                                 </span>
                             </div>
-                            <h4 class="text-sm font-bold text-slate-900 group-hover:text-studio-blue transition">@act.Title</h4>
-                            <p class="text-[11px] text-slate-500 leading-relaxed">@act.Justification</p>
+                            <h3 class="text-sm font-bold text-slate-900 group-hover:text-studio-blue transition">@act.Title</h3>
+                            <p class="text-caption text-slate-500 leading-relaxed">@act.Justification</p>
                         </div>
 
                         <div class="pt-2 border-t border-slate-100 flex justify-end">
