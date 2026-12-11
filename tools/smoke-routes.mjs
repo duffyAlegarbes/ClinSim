@@ -12,7 +12,7 @@ const base = (process.argv[2] ?? 'http://localhost:5086').replace(/\/$/, '');
 const channel = process.env.BROWSER_CHANNEL ?? 'msedge';
 export const ROUTES = ['', 'dashboard', 'scenarios', 'briefing/respiratory-distress', 'briefing/dengue-warning-signs', 'simulation',
   'simulation/respiratory-distress', 'simulation/dengue-warning-signs', 'anatomy', 'pnle', 'review', 'review/pnle', 'review/challenges',
-  'challenges', 'progress', 'results', 'credits'];
+  'challenges', 'progress', 'debrief', 'credits'];
 // The canvas each 3D route must draw (the Simulation stage opens on the bedside since Phase 19).
 const VIEWER_ROUTES = new Map([
   ['simulation', '[data-bedside-viewport] canvas'],

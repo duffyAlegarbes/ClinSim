@@ -8,7 +8,7 @@ import { chromium } from 'playwright-core';
 
 const base = (process.argv[2] ?? 'http://localhost:5086').replace(/\/$/, '');
 const channel = process.env.BROWSER_CHANNEL ?? 'msedge';
-const ROUTES = ['', 'scenarios', 'briefing/respiratory-distress', 'simulation', 'anatomy', 'pnle', 'review', 'challenges', 'progress', 'results', 'credits'];
+const ROUTES = ['', 'scenarios', 'briefing/respiratory-distress', 'simulation', 'anatomy', 'pnle', 'review', 'challenges', 'progress', 'debrief', 'credits'];
 const EMOJI = /[☀-➿⭐↺⏰-⏺]|\p{Extended_Pictographic}/u;
 
 const browser = await chromium.launch({ channel, headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
