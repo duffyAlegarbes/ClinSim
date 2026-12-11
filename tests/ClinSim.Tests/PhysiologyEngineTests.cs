@@ -208,7 +208,7 @@ public class PhysiologyEngineTests : IDisposable
         Assert.Equal(5, vitalsUpdates);
     }
 
-    [Fact(Skip = "Known bug (reported, not fixed): the de-dup check looks for \"stabilized\" but the message says \"Target saturation achieved\", so the milestone is logged on every tick once SpO2 >= 95.")]
+    [Fact] // fixed by engine v2 (Phase 21)
     public void Target_saturation_milestone_is_logged_once()
     {
         StartPaused(CopdBaseline());
@@ -218,7 +218,7 @@ public class PhysiologyEngineTests : IDisposable
         Assert.Single(_engine.EventLog, e => e.Description.StartsWith("Target saturation achieved"));
     }
 
-    [Fact(Skip = "Known bug (reported, not fixed): RR and systolic BP only ever decrease, so after oxygen is removed they stay at the treated values instead of returning toward baseline.")]
+    [Fact] // fixed by engine v2 (Phase 21)
     public void Removing_oxygen_returns_rr_and_bp_toward_baseline()
     {
         StartPaused(CopdBaseline());
