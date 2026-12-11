@@ -45,6 +45,43 @@ const trianglesDrawn = (page) => viewer(page, () => {
   return v.renderer.info.render.triangles;
 });
 
+// 0. Background download: after the bones, the other systems download quietly (not into the scene);
+//    low-data mode downloads nothing extra. Fresh contexts, so nothing is cached yet.
+const bodyGlbs = (page) => {
+  const seen = new Set();
+  page.on('request', (r) => { const u = new URL(r.url()).pathname; if (u.includes('/models/zanatomy/body/') && u.endsWith('.glb')) seen.add(u.split('/').pop().replace('.glb', '')); });
+  return seen;
+};
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const page = await ctx.newPage();
+  page.on('console', (m) => m.type() === 'error' && errors.push(`prefetch: ${m.text()}`));
+  const seen = bodyGlbs(page);
+  await page.goto(`${base}/anatomy`, { waitUntil: 'networkidle' });
+  await page.waitForFunction(() => document.querySelector('[data-system=skeletal] button')?.disabled === false, null, { timeout: 120000 });
+  const t0 = Date.now();
+  while (seen.size < 7 && Date.now() - t0 < 120000) await page.waitForTimeout(500);
+  const roles = await info(page);
+  check('the other systems download in the background', seen.size === 7, [...seen].join(', '));
+  check('background downloads stay out of the scene', roles.roles.join() === 'skeletal', roles.roles.join());
+  check('no download size or spinner while systems are off', !(await page.textContent('[data-body-systems]')).includes('MB') && !(await page.$('[data-system-loading]')));
+  await ctx.close();
+}
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const page = await ctx.newPage();
+  await page.goto(`${base}/progress`, { waitUntil: 'networkidle' });
+  await page.click('[data-low-data-toggle]');
+  await page.waitForFunction(() => document.querySelector('[data-low-data-toggle]')?.getAttribute('aria-checked') === 'true');
+  const seen = bodyGlbs(page);
+  await page.getByRole('link', { name: 'Learn' }).first().click();
+  await page.click('[data-load-3d]', { timeout: 60000 });
+  await page.waitForFunction(() => document.querySelector('[data-system=skeletal] button')?.disabled === false, null, { timeout: 120000 });
+  await page.waitForTimeout(5000);
+  check('low-data mode: no background downloads', [...seen].join() === 'skeletal', [...seen].join(', '));
+  await ctx.close();
+}
+
 // 1. Whole body with the bones, then every system on demand
 {
   const page = await open('anatomy');
@@ -57,7 +94,7 @@ const trianglesDrawn = (page) => viewer(page, () => {
     const t0 = Date.now();
     await page.click(`[data-system=${id}] button`);
     await page.waitForFunction((s) => document.querySelector(`[data-system=${s}] button`)?.getAttribute('aria-pressed') === 'true'
-      && !document.querySelector(`[data-system=${s}]`).innerText.includes('Loading'), id, { timeout: 180000 }).catch(() => {});
+      && !document.querySelector(`[data-system=${s}] [data-system-loading]`), id, { timeout: 180000 }).catch(() => {});
     const seconds = (Date.now() - t0) / 1000;
     const roles = (await info(page)).roles;
     check(`${id}: loads on demand`, roles.includes(id), `${seconds.toFixed(1)} s`);

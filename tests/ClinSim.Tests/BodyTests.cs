@@ -171,9 +171,11 @@ public class BodyTests : BunitContext
         var cut = Render<BodyWorkspace>();
         cut.WaitForAssertion(() => Assert.Equal(7, cut.FindAll("[data-system]").Count), TimeSpan.FromSeconds(5));
         Assert.Equal(7, cut.FindAll("[data-region]").Count);
-        // Bones are on by default; the rest show their download size.
+        // Bones are on by default; the rest are off, with no download size or spinner until they are shown.
         Assert.Equal("true", cut.Find("[data-system=skeletal] button").GetAttribute("aria-pressed"));
-        Assert.Contains("MB", cut.Find("[data-system=muscular]").TextContent);
+        Assert.Equal("false", cut.Find("[data-system=muscular] button").GetAttribute("aria-pressed"));
+        Assert.DoesNotContain("MB", cut.Find("[data-system=muscular]").TextContent);
+        Assert.Empty(cut.FindAll("[data-system-loading]"));
 
         cut.Find("[data-body-search]").Input("fem");
         cut.WaitForAssertion(() => Assert.Equal("Femur.l", cut.FindAll("[data-result]")[0].GetAttribute("data-result")));
