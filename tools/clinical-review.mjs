@@ -2,7 +2,7 @@
 // Generate docs/CLINICAL_REVIEW.md, the faculty sign-off checklist (Phase 17), from the app's data:
 //   node tools/clinical-review.mjs
 // Reads wwwroot/data/scenarios/*.json, data/bedside/*.json, data/glossary.json,
-// data/anatomy/manifest.json, Models/CaseWorkup.cs and every TODO(faculty) note in the code.
+// data/anatomy/manifest.json, data/cases/*.json (case engine v2) and every TODO(faculty) note in the code.
 // Flagged values are listed first. Nothing in the data is changed. Re-run after any content edit.
 
 import fs from 'node:fs';
@@ -35,15 +35,66 @@ const OXYGEN = /\boxygen\b|FiO₂|nasal cannula|non-rebreather|venturi|\bL\/min/
 const DRUG = /\bIV (?!Infusion Set|Cannula|lines)|\bORS\b|Dextrose|Oxytocin|Inhaler|Salbutamol|Ipratropium|Prednisolone|antibiotic|crystalloid|antihypertensive|Penicillin|Ceftriaxone/i;
 const TARGET = /target|maintain|SpO₂\s*[<>≤≥]|SpO₂ > |MAP|reduction|≤|≥|< ?\d|> ?\d/i;
 
-// Work-up for the respiratory-distress case lives in code (Models/CaseWorkup.cs).
-function caseWorkup() {
-  const src = fs.readFileSync(path.join(ROOT, 'Models', 'CaseWorkup.cs'), 'utf8');
-  const grab = (label, value) => [...src.matchAll(new RegExp(`${label} = "([^"]+)",[\\s\\S]*?${value} = "([^"]+)"`, 'g'))].map(m => [m[1], m[2]]);
-  return {
-    exam: grab('ActionName', 'FindingRevealed'),
-    orders: grab('TestName', 'ResultSummary'),
-    differentials: grab('DiagnosisName', 'Rationale'),
-  };
+// Case engine v2 (Phase 21): states, transitions, findings, actions, questions and scoring per case.
+const caseFiles = Object.fromEntries(fs.readdirSync(path.join(DATA, 'cases'))
+  .filter(f => f.endsWith('.json') && f !== 'actions.json' && f !== 'case.schema.json')
+  .map(f => [f.replace(/\.json$/, ''), { file: `wwwroot/data/cases/${f}`, ...read(path.join(DATA, 'cases', f)) }]));
+const actionCatalog = read(path.join(DATA, 'cases', 'actions.json'));
+
+function caseSection(c) {
+  const out = [];
+  const target = t => typeof t === 'number' ? `${t}` : `${t.value} (rate ${t.rate}/s)`;
+  const trigger = w => [
+    w.action && `after "${w.action}"`,
+    w.allActions && `after all of ${w.allActions.join(', ')}`,
+    w.noneActive && `when none of ${w.noneActive.join(', ')} is running`,
+    w.afterSeconds != null && `${w.afterSeconds} s in the state`,
+    w.param && `${w.param}${w.below != null ? ` below ${w.below}` : ''}${w.above != null ? ` above ${w.above}` : ''}`,
+  ].filter(Boolean).join(', ');
+  out.push(`### Simulation states and responses (\`${c.file}\`)`, '');
+  if (Object.keys(c.baseline ?? {}).length) out.push(box(`Starting values: ${Object.entries(c.baseline).map(([k, v]) => `${k} ${v}`).join(', ')}`));
+  for (const st of c.states) {
+    const t = Object.entries(st.targets ?? {}).map(([k, v]) => `${k} → ${target(v)}`).join(', ');
+    const f = Object.entries(st.flows ?? {}).map(([k, v]) => `${k} ${v > 0 ? '+' : ''}${v}/s`).join(', ');
+    out.push(box(`State "${st.label}" (${st.kind})${t ? `: ${t}` : ''}${f ? `; flows ${f}` : ''}${st.timeLimitSeconds ? `; time limit ${st.timeLimitSeconds} s` : ''}${st.presentation ? `. Appearance: ${st.presentation}` : ''}`));
+  }
+  for (const tr of c.transitions) out.push(box(`${tr.from} → ${tr.to}: ${trigger(tr.when)}${tr.message ? ` ("${tr.message}")` : ''}`));
+  out.push('');
+
+  out.push('### Findings revealed by actions', '');
+  for (const f of c.findings ?? []) {
+    const by = Object.entries(f.byState ?? {}).map(([k, v]) => `[${k}] ${v}`).join(' ');
+    out.push(box(`${f.label}: ${f.text ?? ''}${by ? ` ${by}` : ''}${f.detail ? ` (${f.detail})` : ''}${f.sound ? ` Sound: ${f.sound.type} ${f.sound.pattern ?? f.sound.area ?? ''}` : ''}`));
+  }
+  out.push('');
+
+  out.push('### Actions, effects and questions', '');
+  for (const a of c.actions) {
+    const from = a.use ? actionCatalog.actions.find(x => x.id === a.use) ?? {} : {};
+    const label = a.label ?? from.label ?? a.id;
+    const fx = (a.effects ?? []).map(e => `${e.param} ${e.change != null ? (e.change > 0 ? '+' : '') + e.change : e.target != null ? '→ ' + e.target : 'flow ' + e.flow}`).join(', ');
+    const med = a.medication ? ` Order: ${a.medication.drug}, ${a.medication.dose}, ${a.medication.route}, ${a.medication.frequency}; ${a.medication.indication}.` : '';
+    const notes = [fx && `effects ${fx}`, a.priority != null && `priority ${a.priority}`, (a.distractor || from.distractor) && 'distractor (not indicated)'].filter(Boolean).join('; ');
+    const fb = a.feedback ?? from.feedback;
+    if (!fx && !med && !(a.choices ?? []).length && !a.distractor && !from.distractor && !a.feedback) continue;
+    out.push(box(`**${label}**${notes ? ` (${notes})` : ''}.${med}${fb ? ` Feedback: ${fb}` : ''}`));
+    for (const q of a.choices ?? []) {
+      const right = q.options.find(o => o.correct)?.text ?? '(no correct answer)';
+      const wrong = q.options.filter(o => !o.correct).map(o => `"${o.text}"${o.why ? ` (${o.why})` : ''}`).join('; ');
+      out.push(`  - [ ] ${q.prompt}${q.critical ? ' [critical]' : ''} Correct: "${right}". Wrong: ${wrong}`);
+    }
+  }
+  out.push('');
+
+  out.push('### Critical actions and scoring', '');
+  for (const k of c.criticalActions ?? []) {
+    const ids = k.anyOf?.length ? k.anyOf.join(' or ') : k.action;
+    out.push(box(`${k.kind === 'must-do' ? 'Must do' : 'Must not do'} ${ids}${k.withinSeconds ? ` within ${k.withinSeconds} s` : ''}: ${k.reason}`));
+  }
+  for (const o of c.objectives ?? []) out.push(box(`Objective met by ${o.evidence.join(' + ')}${o.withinSeconds ? ` within ${o.withinSeconds} s` : ''}${o.afterAny?.length ? ` after ${o.afterAny.join(' or ')}` : ''} (Lasater: ${o.rubric}): ${o.text}`));
+  for (const t of c.debrief?.takeaways ?? []) out.push(box(`Debrief take-home point: ${t}`));
+  out.push('');
+  return out;
 }
 
 // TODO(faculty) notes in code and data.
@@ -95,13 +146,13 @@ let n = 0;
 // The active COPD case first: its oxygen target is the known conflict (GOLD/BTS 88-92%).
 const flagged = [...scenarios].sort((a, b) => (b.id === 'respiratory-distress') - (a.id === 'respiratory-distress'));
 for (const s of flagged) if (s.reviewNotes) L.push(`${++n}. **${s.title}** (\`${s.file}\`): ${s.reviewNotes.replace(/^TODO\(faculty\):\s*/, '')}`);
+for (const s of flagged) { const c = caseFiles[s.id]; if (c?.reviewNotes) L.push(`${++n}. **Case engine, ${s.title}** (\`${c.file}\`): ${c.reviewNotes.replace(/^TODO\(faculty\):\s*/, '')}`); }
 for (const b of Object.values(bedside)) if (b.reviewNotes) L.push(`${++n}. **Bedside responses, ${b.scenarioId}** (\`${b.file}\`): ${b.reviewNotes.replace(/^TODO\(faculty\):\s*/, '')}`);
 if (presentation.reviewNotes) L.push(`${++n}. **Patient appearance** (\`wwwroot/data/bedside/presentation.json\`): ${presentation.reviewNotes.replace(/^TODO\(faculty\):\s*/, '')}`);
 for (const g of glossary) if (g.reviewNotes) L.push(`${++n}. **Glossary: ${g.term}** (\`wwwroot/data/glossary.json\`): ${g.reviewNotes.replace(/^TODO\(faculty\):\s*/, '')}`);
 for (const t of codeTodos()) L.push(`${++n}. ${t.replace('TODO(faculty): ', '')}`);
 L.push('');
 
-const workup = caseWorkup();
 for (const s of scenarios) {
   const p = s.patient, v = p.vitals;
   const eq = e => `${e.name}: ${e.description}`;
@@ -151,12 +202,10 @@ for (const s of scenarios) {
   for (const o of s.objectives) L.push(box(o));
   L.push('');
 
-  if (s.id === 'respiratory-distress') {
-    L.push('### Work-up shown in the simulation (`Models/CaseWorkup.cs`)', '');
-    for (const [a, f] of workup.exam) L.push(box(`Exam, ${a}: ${f}`));
-    for (const [t, r] of workup.orders) L.push(box(`Order, ${t}: ${r}`));
-    for (const [d, r] of workup.differentials) L.push(box(`Differential, ${d}: ${r}`));
-    if (b?.auscultation) {
+  if (caseFiles[s.id]) L.push(...caseSection(caseFiles[s.id]));
+  if (b?.auscultation) {
+    L.push('### Bedside auscultation points', '');
+    {
       const findings = [...new Set(b.auscultation.map(a => a.finding))];
       for (const f of findings) L.push(box(`Auscultation: ${f} (${b.auscultation.filter(a => a.finding === f).map(a => a.label).join(', ')})`));
     }
@@ -197,7 +246,10 @@ L.push('Not covered by the per-case checklists above; please skim these too:', '
 L.push(box('PNLE practice questions and rationales: `Services/PnleService.cs` (original questions, not taken from review books)'));
 L.push(box('Challenges (escape room, branching, triage): `Pages/GamifiedHub.razor`'));
 L.push(box('AI preceptor canned answers: `Services/CurriculumGroundedAiCompanion.cs`'));
-L.push(box('Results page rubric cue text: `Pages/Results.razor`'));
+L.push(box('Shared case actions, reading templates and the right-patient check: `wwwroot/data/cases/actions.json`'));
+L.push(box('Debrief rubric levels and pass rule (Lasater; draft cut-offs): `Services/CaseScorer.cs`'));
+L.push(box('Physiology parameter ranges, rates and the GCS to AVPU mapping: `Models/CaseRun.cs`'));
+L.push(box('Synthesised lung sounds (teaching approximations): `wwwroot/js/auscultation.js`'));
 L.push(box('Monitor alarm thresholds (HR > 100, RR > 20, SpO₂ < 92): `Services/VitalStatus.cs`'));
 L.push('');
 
