@@ -132,7 +132,10 @@ for (const id of ids) {
     const card = await page.$('[data-make-card]');
     if (card) {
       await card.click();
-      check('make a flashcard adds the card', (await card.textContent()).includes('added'));
+      await page.waitForSelector('[data-card-dialog] [data-save]', { timeout: 5000 }).catch(() => {});
+      await page.click('[data-card-dialog] [data-save]').catch(() => {});
+      await page.waitForFunction(() => document.querySelector('[data-make-card]')?.textContent.includes('added'), null, { timeout: 5000 }).catch(() => {});
+      check('make a flashcard opens the editor and adds the card', (await card.textContent()).includes('added'));
     }
     await shot('debrief-respiratory');
   }
