@@ -228,6 +228,15 @@ public class CaseUiTests : BunitContext
     }
 
     [Fact]
+    public void Bedside_case_list_matches_the_bedside_files()
+    {
+        var shared = new[] { "equipment", "installed-models", "presentation", "scene" };
+        var files = Directory.GetFiles(Path.Combine(TestPaths.Wwwroot, "data", "bedside"), "*.json")
+            .Select(Path.GetFileNameWithoutExtension).Where(n => !shared.Contains(n)).OrderBy(n => n);
+        Assert.Equal(files, BedsideDataService.CaseIds.OrderBy(n => n));
+    }
+
+    [Fact]
     public void Every_scenario_is_playable()
     {
         Assert.All(CaseService.CaseIds, id => Assert.True(ScenarioProvider.IsPlayable(id), id));

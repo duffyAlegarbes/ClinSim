@@ -10,7 +10,6 @@
 @inject AnatomyStageService Stages
 @inject OfflineStorageService Storage
 @inject CaseService Cases
-@inject BedsideDataService BedsideData
 
 @*
     Layout (Phase 15).
@@ -233,7 +232,7 @@ else
         scenario = await Scenarios.GetScenarioByIdAsync(ScenarioId);
         if (!playable) return;
         await Storage.SaveSettingAsync(OfflineStorageService.LastCaseKey, ScenarioId);
-        hasBedside = await BedsideData.GetCaseAsync(ScenarioId) != null;
+        hasBedside = BedsideDataService.HasCase(ScenarioId);
         if (!hasBedside) stageMode = StageMode.Body;
 
         // Keep a case that is already running (coming back from another page); otherwise start this one.
@@ -283,8 +282,8 @@ else
     // Large screens: a normal block in the rail.
     private string SheetClass(Sheet s) =>
         "fixed inset-x-0 bottom-0 z-[70] max-h-[85vh] overflow-y-auto rounded-t-[28px] bg-studio-bg p-4 pt-2 shadow-2xl transition-transform duration-200 "
-        + (openSheet == s ? "translate-y-0 " : "translate-y-full invisible ")
-        + "lg:static lg:z-auto lg:max-h-none lg:overflow-visible lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none lg:translate-y-0 lg:visible lg:transition-none";
+        + (openSheet == s ? "transform-none " : "translate-y-full invisible ")
+        + "lg:static lg:z-auto lg:max-h-none lg:overflow-visible lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none lg:transform-none lg:visible lg:transition-none";
 
     public void Dispose()
     {
