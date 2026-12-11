@@ -1,8 +1,10 @@
+@page "/review/challenges"
 @page "/challenges"
 @using ClinSim.Models
 @inject NavigationManager Nav
 
 <div class="max-w-4xl mx-auto space-y-6 pb-20">
+    <ReviewTabs />
     
     <!-- Top Header -->
     <div class="flex items-center justify-between border-b border-studio-border pb-4">
@@ -15,9 +17,6 @@
             <p class="text-xs text-slate-500">Practice escape room cases, branching decisions, and multi-patient ward triage</p>
         </div>
 
-        <button @onclick="@(() => Nav.NavigateTo("simulation"))" class="text-xs text-slate-500 hover:text-slate-900 font-semibold font-mono">
-            &larr; Back to Sim
-        </button>
     </div>
 
     <!-- Mode Selector Pills -->
