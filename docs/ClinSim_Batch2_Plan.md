@@ -1,12 +1,12 @@
 # ClinSim Batch 2: Panel Critique and Improvement Plan (Phases 19–27)
 
-Date: 2026-12-11. This plan replaces runbook sessions S9–S12 (Phases 15–18). That work is folded into the phases below.
+Date: 2026-12-11. Batch 1 (Phases 11–18, runbook S0–S12) is complete; this plan follows it.
 
 ---
 
 ## Part A. Panel critique
 
-This is written as a Clinical Instructor and CHED evaluation panel for an allied-health program would review the app. It is based on the repository as of commit `6dc6889`.
+This is written as a Clinical Instructor and CHED evaluation panel for an allied-health program would review the app. It is based on the repository as of commit `ebb7222`, after Phases 15–18.
 
 ### A1. What the panel would credit
 
@@ -16,6 +16,8 @@ This is written as a Clinical Instructor and CHED evaluation panel for an allied
 - **Live physiology.** Vitals change over time and respond to oxygen therapy. The monitor, waveforms and the 3D patient's signs (work of breathing, cyanosis) all come from the same engine.
 - **Visual fidelity.** There is a 3D bedside with a real patient model, equipment placed on the body, and five skin tones.
 - **Attribution discipline.** Every asset has a source, a licence and a credit.
+- **Honest review status.** Phase 17 added `reviewedBy`, `reviewedOn` and `sources`. Every case is now `draft`, and "Faculty Verified" appears only with a named reviewer.
+- **Accessibility.** Lighthouse accessibility is 97–100 on every route.
 - **Offline-first design.** This suits students with unreliable data connections.
 
 ### A2. Findings
@@ -56,7 +58,7 @@ Severity:
 
 | # | Severity | Finding |
 |---|---|---|
-| G1 | Major | **8 of 10 cases are marked `reviewStatus: reviewed` without a named reviewer, date or sources.** No content may be called "reviewed" until a licensed faculty member signs it off. Until then these cases should show as Draft. (Clinical values are not changed by this plan.) |
+| G1 | Moderate | **No case has faculty sign-off yet.** The review fields and the Draft label are in place (Phase 17), but all 10 cases are draft. A panel will want at least the cases used in the defense signed off by a licensed nurse educator. (Clinical values are not changed by this plan.) |
 | G2 | Moderate | **The physiology engine models only oxygen therapy.** Fluids, blood loss, glucose, blood-pressure medicines, temperature, consciousness (AVPU/GCS), urine output and pain are not modelled. Most cases depend on them. |
 | G3 | Minor | **Fixed equipment lists.** Each case offers only a couple of items. Real wards present distractors, and choosing correctly is part of the skill. |
 
@@ -66,8 +68,8 @@ Severity:
 |---|---|---|
 | U1 | Major | **No clear first step.** The header has 8 links (Overview, Simulation, Case Library, 3D Anatomy, PNLE Practice, Review Deck, Challenges, Progress) plus a Launch Sim button. A first-year student who opens the app does not know where to begin, and Simulation and Case Library overlap. |
 | U2 | Moderate | **Fake identity.** "J. Doe, SN, BSN Level 3 #2401" is hard-coded in the header. A panel will read this as a demo, not a working system. |
-| U3 | Moderate | **Clutter on the Simulation page.** The 3D organ stage, the bedside, waveforms, tabs, the coach and the event log all compete for attention at once. |
-| U4 | Moderate | **Incomplete anatomy.** The 3D Anatomy page shows only the cardiovascular system. Six other system models are credited in `assets.json`, but their files were never installed. |
+| U3 | Moderate | **Clutter on the Simulation page.** Phase 15 matched the reference layout, which puts the organ stage, the bedside, four waveforms, the patient summary, organ status, condition cards, tabs, the coach and the event log on one page. A student does not know where to look first. |
+| U4 | Moderate | **No complete body.** The seven Z-Anatomy system models (skeletal, muscular, nervous, visceral, lymphatic, joints, cardiovascular) are installed in `wwwroot/models/zanatomy/`, but nothing loads them. The app shows one organ stage at a time, and the structure catalogue (`manifest.json`) describes only 6 cardiovascular parts. |
 
 #### Platform, data and ethics
 
@@ -129,16 +131,15 @@ Order: the student-side simulator comes first and works with no server. The plat
   - The right rail has the tabs Assess, Act, Chart and Event log.
   - The coach is collapsed by default.
 - **Remove the fake identity** and the alignment badge. The badge comes back as a link to the mapping matrix (Phase 26).
-- **Typography, spacing, contrast and states** (the old Phase 16): WCAG 2.2 AA, plus empty, loading and error states on every page.
 - **Acceptance:**
   - A new user reaches a running case in 2 clicks or fewer.
   - The header has 4 or fewer items.
-  - Lighthouse accessibility is 90 or higher.
+  - Lighthouse accessibility stays at 97 or higher.
   - The smoke tests pass.
 
 ### Phase 20: Complete body
 
-- **Install the six missing Z-Anatomy system models** (skeletal, muscular, nervous, visceral, lymphatic, joints) from `nqwrc/3d-anatomy`, the same commit and licence already credited. I can fetch them; no account is needed.
+- **Use the installed Z-Anatomy system models** (`wwwroot/models/zanatomy/*.glb`, already credited). No download is needed. Build the structure catalogue from their node names (`extras.za_name`) with a script in `tools/`, instead of the hand-written 6 entries.
 - **One body viewer with system layers.**
   - Skin (the MakeHuman patient) and the systems, each with toggles and opacity.
   - Search by structure name, then isolate it.
@@ -246,7 +247,7 @@ It also has:
 - Tags: NP I–V area, competency, Key Area of Responsibility and difficulty.
 - Import of Moodle GIFT/Aiken formats and CSV, so existing review materials the instructor owns can be loaded.
 
-**Content status:** draft → in review → published. Publishing records the reviewer's name, licence number (optional), date and sources. This makes the "Faculty verified" badge truthful (the old Phase 17).
+**Content status:** draft → in review → published. Publishing fills the Phase 17 fields (`reviewedBy`, `reviewedOn`, `sources`) from the reviewer's account, plus an optional licence number, so instructor-made content gets the same Faculty Verified rule as the built-in cases.
 
 **Acceptance:**
 - An instructor builds a 3-state case and a 20-item quiz without touching JSON.
@@ -287,7 +288,7 @@ It also has:
 - **Facilitator view** (stretch): watch a student's attempt timeline live or on replay, and inject an event such as "patient desaturates".
 - **Acceptance:** every published case appears in the matrix, and a faculty reviewer signs off at least 3 cases.
 
-### Phase 27: Assets, bedside finish, performance and offline QA (old Phase 18)
+### Phase 27: Assets, bedside finish and field testing
 
 - **Bedside fixes:**
   - a bed with a raised backrest;
@@ -298,12 +299,11 @@ It also has:
   - a glucometer;
   - a urine bag.
 - **More patients:** a MakeHuman (CC0) pediatric patient for the asthma case and an older adult.
-- **Performance:**
-  - service worker caching per system;
-  - low-data mode;
-  - a production Tailwind build;
-  - a mid-range Android test with recorded load times.
-- **Acceptance:** works offline after first load; the shell is interactive in under 3 s on the test phone.
+- **Performance:** the service worker, low-data mode and built stylesheet are done (Phase 18). Still open:
+  - the real mid-range Android test the README lists as outstanding;
+  - caching for the new body systems and the case and deck content from the server.
+- **Field test:** one class section uses ClinSim for one case and one quiz; collect a usability survey (SUS) and the instructor's feedback.
+- **Acceptance:** the shell is interactive in under 3 s on the test phone; the SUS score and the feedback are written up in the README.
 
 ---
 
@@ -313,7 +313,7 @@ Every source below needs its licence re-checked at download, and every asset get
 
 | Need | Source | Licence | Notes |
 |---|---|---|---|
-| Remaining body systems | `github.com/nqwrc/3d-anatomy` (Z-Anatomy + BodyParts3D) | CC BY-NC-SA 4.0 | Already credited, never installed. Phase 20. |
+| Body systems | `github.com/nqwrc/3d-anatomy` (Z-Anatomy + BodyParts3D) | CC BY-NC-SA 4.0 | Already installed and credited, not yet used. Phase 20. |
 | Body with no NC restriction | `github.com/Z-Anatomy/Models-of-human-anatomy` (`.blend`, about 630 MB) | CC BY-SA 4.0 | Exported by our Blender script without the NC parts. |
 | Extra organs (kidneys, large intestine, eye and others) | NIH 3D / HuBMAP CCF 3D Reference Object Library | CC BY 4.0 | GLB downloads, no account. |
 | Heart sounds (normal, murmurs) | PhysioNet CirCor DigiScope | ODC-BY 1.0 | Pick short, clean clips. Cite the dataset and the paper. |

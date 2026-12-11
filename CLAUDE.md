@@ -5,7 +5,7 @@ Blazor WASM (net10.0) clinical simulator for Philippine nursing students. Educat
 - docs/ClinSim_Improvement_Plan.md (Phases 11–18)
 - docs/ClinSim_Free_Assets_and_Viewer_Plan.md (replaces Phases 12–13; assets, viewer, waveforms, design rules)
 - docs/ClinSim_Claude_Code_Runbook.md (session order)
-- docs/ClinSim_Batch2_Plan.md (Batch 2, Phases 19–27; replaces runbook S9–S12)
+- docs/ClinSim_Batch2_Plan.md (Batch 2, Phases 19–27; follows the completed runbook)
 Work on one phase at a time. Do not start the next phase unless asked.
 
 ## Hard rules
