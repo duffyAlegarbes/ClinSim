@@ -14,6 +14,7 @@ builder.Services.AddScoped<ScenarioProvider>();
 builder.Services.AddScoped<AnatomyCatalogService>();
 
 builder.Services.AddScoped<AnatomyStageService>();
+builder.Services.AddScoped<BodyService>();
 
 builder.Services.AddScoped<BedsideDataService>();
 

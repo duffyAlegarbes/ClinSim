@@ -46,6 +46,9 @@ public class SpacedRepetitionService
         });
     }
 
+    /// <summary>Every card in the deck (due or not).</summary>
+    public IReadOnlyList<Flashcard> GetAllCards() => _deck;
+
     public List<Flashcard> GetDueCards() => _deck.Where(c => c.IsDue).ToList();
 
     public int GetDueCount() => _deck.Count(c => c.IsDue);
