@@ -64,6 +64,37 @@
       "notes": "Shared alike under the same license as the source. kidneys.glb contains the CC BY-NC kidney mesh."
     },
     {
+      "id": "zanatomy-body",
+      "category": "3D model",
+      "title": "Z-Anatomy whole body (simplified body systems)",
+      "files": [
+        "models/zanatomy/body/skeletal.glb",
+        "models/zanatomy/body/muscular.glb",
+        "models/zanatomy/body/nervous.glb",
+        "models/zanatomy/body/cardiovascular.glb",
+        "models/zanatomy/body/visceral.glb",
+        "models/zanatomy/body/lymphatic.glb",
+        "models/zanatomy/body/joints.glb",
+        "images/organs/body.webp"
+      ],
+      "source": "Derived from nqwrc/3d-anatomy body system files (commit 8ca3b74)",
+      "url": "https://github.com/nqwrc/3d-anatomy",
+      "license": "CC BY-NC-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+      "author": "nqwrc (web export); Z-Anatomy; BodyParts3D, The Database Center for Life Science",
+      "attribution": [
+        "BodyParts3D - The Database Center for Life Science - CC-BY-SA 2.1 Japan",
+        "Z-Anatomy - The open source atlas of anatomy - CC-BY-SA 4.0",
+        "\"Brainder\" and \"White matter\" from the University of Washington",
+        "Cranial Nerves and Foramina - by University of Dundee, CAHID - CC-BY 4.0",
+        "Anatomy of the Inner Ear - by University of Dundee School of Medicine - CC-BY-NC-SA 4.0",
+        "Kidney - by lissiecowley - CC-BY-NC 4.0"
+      ],
+      "retrievedOn": "2026-12-08",
+      "modified": "Simplified for whole-body viewing with tools/build-body.mjs (meshoptimizer, 10-70% of triangles per system, node names kept) and re-compressed with Draco.",
+      "notes": "Shared alike under the same license as the source. Non-commercial because the inner ear (nervous) and kidney (visceral) meshes are NC-licensed."
+    },
+    {
       "id": "nih-hra-heart-male",
       "category": "3D model",
       "title": "Heart, male (Human Reference Atlas, VH_M)",

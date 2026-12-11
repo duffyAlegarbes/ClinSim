@@ -37,6 +37,23 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
   - Z-Anatomy - The open source atlas of anatomy - CC-BY-SA 4.0
   - Kidney - by lissiecowley - CC-BY-NC 4.0
 
+### Z-Anatomy whole body (simplified body systems)
+
+- Author: nqwrc (web export); Z-Anatomy; BodyParts3D, The Database Center for Life Science
+- Source: [Derived from nqwrc/3d-anatomy body system files (commit 8ca3b74)](https://github.com/nqwrc/3d-anatomy)
+- License: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+- Retrieved: 2026-12-08
+- Changes: Simplified for whole-body viewing with tools/build-body.mjs (meshoptimizer, 10-70% of triangles per system, node names kept) and re-compressed with Draco.
+- Files: `wwwroot/models/zanatomy/body/skeletal.glb`, `wwwroot/models/zanatomy/body/muscular.glb`, `wwwroot/models/zanatomy/body/nervous.glb`, `wwwroot/models/zanatomy/body/cardiovascular.glb`, `wwwroot/models/zanatomy/body/visceral.glb`, `wwwroot/models/zanatomy/body/lymphatic.glb`, `wwwroot/models/zanatomy/body/joints.glb`
+- Notes: Shared alike under the same license as the source. Non-commercial because the inner ear (nervous) and kidney (visceral) meshes are NC-licensed.
+- Required attribution:
+  - BodyParts3D - The Database Center for Life Science - CC-BY-SA 2.1 Japan
+  - Z-Anatomy - The open source atlas of anatomy - CC-BY-SA 4.0
+  - "Brainder" and "White matter" from the University of Washington
+  - Cranial Nerves and Foramina - by University of Dundee, CAHID - CC-BY 4.0
+  - Anatomy of the Inner Ear - by University of Dundee School of Medicine - CC-BY-NC-SA 4.0
+  - Kidney - by lissiecowley - CC-BY-NC 4.0
+
 ### Heart, male (Human Reference Atlas, VH_M)
 
 - Author: Human Reference Atlas (HuBMAP / HRA) via NIH 3D
