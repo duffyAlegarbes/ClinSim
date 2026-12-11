@@ -9,13 +9,17 @@
 @inject ScenarioProvider Scenarios
 @inject AnatomyStageService Stages
 @inject OfflineStorageService Storage
+@inject CaseService Cases
+@inject BedsideDataService BedsideData
 
 @*
     Layout (Phase 15).
     Desktop: header, then the bedside monitor row, then the 3D stage column (about 60%) beside the
     right rail (patient summary, work-up tabs, event log).
-    Phase 19: the stage shows one thing at a time, Bedside (default) or Body (3D organs, organ status,
-    condition cards). Cases without a built simulation show a notice instead of a different case.
+    Phase 19: the stage shows one thing at a time, Bedside or Body (3D organs, organ status,
+    condition cards). Phase 21: every case runs on case engine v2 (data/cases/<id>.json); the rail holds
+    the case actions (Assess, Analyse, Act, Medicate, Report). Cases without bedside data start on Body.
+    Unknown ids show a notice instead of a different case.
     Phones: the stage comes first, the monitor row scrolls sideways, and the rail becomes two bottom
     sheets opened from a bar at the bottom of the screen. The stage column uses display: contents on
     phones so its parts can be ordered around the monitor row.
@@ -24,13 +28,10 @@
 {
     <section class="max-w-2xl mx-auto bg-white border border-studio-border rounded-panel p-8 shadow-soft space-y-4" role="status" data-not-playable>
         <LucideIcon Name="lock" Size="28" Class="text-slate-500" />
-        <h1 class="text-2xl font-extrabold text-slate-900">This case's simulation is not built yet</h1>
-        <p class="text-sm text-slate-600">
-            @(scenario?.Title ?? "This case") has a briefing you can read now. Its bedside simulation comes with the next case engine.
-            Until then, the respiratory distress case is the one you can run.
-        </p>
+        <h1 class="text-2xl font-extrabold text-slate-900">This case was not found</h1>
+        <p class="text-sm text-slate-600">There is no case called "@Id". Pick one from the case library.</p>
         <div class="flex flex-wrap gap-3">
-            <a href="@($"briefing/{Id}")" class="px-5 py-2.5 rounded-full border border-studio-border text-sm font-bold text-slate-700 hover:bg-slate-50">Read the briefing</a>
+            <a href="scenarios" class="px-5 py-2.5 rounded-full border border-studio-border text-sm font-bold text-slate-700 hover:bg-slate-50">Open the case library</a>
             <a href="@($"simulation/{ScenarioProvider.ActiveScenarioId}")" class="px-5 py-2.5 rounded-full bg-studio-blue text-white text-sm font-bold hover:bg-blue-600">Run the respiratory distress case</a>
         </div>
     </section>
@@ -58,14 +59,29 @@ else
             }
             <p class="text-sm text-slate-700 mt-2 flex items-start gap-1.5" data-task-prompt>
                 <LucideIcon Name="info" Size="16" Class="text-studio-blue shrink-0 mt-0.5" />
-                <span>Assess the patient and act: drag equipment from the tray onto the patient and watch the monitor. End the case when you are done.</span>
+                <span>Assess, analyse and act from the actions panel@(hasBedside ? ", or use the equipment tray at the bedside" : "") and watch the monitor. End the case when you are done.</span>
             </p>
+            @if (Sim.CurrentState is { } state)
+            {
+                <p class="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-bold @StateClass(state)" role="status" data-case-state="@state.Id" data-state-kind="@state.Kind">
+                    <LucideIcon Name="@(state.IsWorse ? "trending-down" : state.Kind is "improving" or "resolved" ? "trending-up" : "activity")" Size="14" />
+                    @state.Label
+                </p>
+            }
         </div>
 
         <button @onclick="EndSimulation" class="shrink-0 inline-flex items-center gap-1.5 bg-studio-blue hover:bg-blue-600 text-white font-semibold text-sm px-5 py-2.5 rounded-full transition shadow-floating">
             End simulation and debrief <LucideIcon Name="arrow-right" Size="16" />
         </button>
     </header>
+
+    @if (Sim.CriticalFailures.Count > 0)
+    {
+        <div class="order-1 lg:col-span-12 rounded-card border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900 flex items-start gap-2" role="alert" data-critical-banner>
+            <LucideIcon Name="octagon-alert" Size="18" Class="shrink-0 mt-0.5 text-red-600" />
+            <span><span class="font-bold">Critical: </span>@Sim.CriticalFailures[^1].Reason</span>
+        </div>
+    }
 
     <!-- Bedside monitor: numbers and traces both come from the physiology engine -->
     <div class="order-3 lg:order-2 lg:col-span-12 min-w-0">
@@ -78,7 +94,8 @@ else
         <div class="order-2 lg:order-none flex flex-wrap items-center justify-between gap-3" data-stage-switch>
             <div class="inline-flex p-1 rounded-full bg-slate-100 border border-studio-border" role="group" aria-label="What the stage shows">
                 <button type="button" aria-pressed="@(stageMode == StageMode.Bedside ? "true" : "false")" @onclick="() => stageMode = StageMode.Bedside" data-stage-mode="bedside"
-                        class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-bold transition @(stageMode == StageMode.Bedside ? "bg-white text-studio-blue shadow-sm" : "text-slate-600 hover:text-slate-900")">
+                        disabled="@(!hasBedside)" title="@(hasBedside ? null : "This case has no bedside scene yet; use the actions panel.")"
+                        class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-bold transition disabled:opacity-50 disabled:cursor-not-allowed @(stageMode == StageMode.Bedside ? "bg-white text-studio-blue shadow-sm" : "text-slate-600 hover:text-slate-900")">
                     <LucideIcon Name="bed" Size="16" /> Bedside
                 </button>
                 <button type="button" aria-pressed="@(stageMode == StageMode.Body ? "true" : "false")" @onclick="() => stageMode = StageMode.Body" data-stage-mode="body"
@@ -87,11 +104,15 @@ else
                 </button>
             </div>
             <span class="text-xs text-slate-500">
-                @(stageMode == StageMode.Bedside ? "Care for the patient with the equipment tray" : "See the organs respond to the live vitals")
+                @(stageMode == StageMode.Bedside ? "Care for the patient with the equipment tray" : hasBedside ? "See the organs respond to the live vitals" : "No bedside scene for this case yet: the organs respond to the live vitals")
             </span>
         </div>
 
-        @if (stageMode == StageMode.Bedside)
+        @if (!caseReady)
+        {
+            <div class="order-2 lg:order-none w-full h-[360px] sm:h-[480px] rounded-panel bg-slate-100 animate-pulse border border-studio-border"></div>
+        }
+        else if (stageMode == StageMode.Bedside)
         {
             <!-- Bedside: patient, hands HUD and equipment tray (Phase 14) -->
             <div class="order-2 lg:order-none min-w-0">
@@ -133,21 +154,24 @@ else
 
             <div class="order-4 lg:order-none space-y-5 min-w-0">
                 <OrganStatusPanel Vitals="Sim.CurrentVitals" Organ="@stage?.Organ" />
-                <ConditionCards Workup="workup" Vitals="Sim.CurrentVitals" />
+                <ConditionCards Vitals="Sim.CurrentVitals" />
             </div>
         }
     </div>
 
     <!-- Right rail. On phones each part is a bottom sheet. -->
     <div class="order-6 lg:order-4 lg:col-span-5 lg:flex lg:flex-col lg:gap-5 min-w-0">
-        <div class="@SheetClass(Sheet.Case)" role="@(openSheet == Sheet.Case ? "dialog" : null)" aria-label="Patient and work-up" data-sheet="case">
-            <SheetHandle Title="Patient and work-up" OnClose="CloseSheet" />
+        <div class="@SheetClass(Sheet.Case)" role="@(openSheet == Sheet.Case ? "dialog" : null)" aria-label="Patient and actions" data-sheet="case">
+            <SheetHandle Title="Patient and actions" OnClose="CloseSheet" />
             <div class="space-y-5">
                 @if (scenario != null)
                 {
                     <PatientSummaryCard Patient="scenario.Patient" Vitals="Sim.CurrentVitals" Review="scenario" />
                 }
-                <PatientContextPanel Workup="workup" PatientName="@FirstName" />
+                @if (caseReady)
+                {
+                    <CaseActionsPanel PatientName="@(scenario?.Patient.FullName ?? "")" />
+                }
             </div>
         </div>
 
@@ -166,7 +190,7 @@ else
 <nav class="lg:hidden fixed inset-x-0 bottom-0 z-30 border-t border-studio-border bg-white/95 backdrop-blur px-4 py-2.5 flex gap-2" aria-label="Simulation panels" data-sheet-bar>
     <button type="button" @onclick="() => OpenSheet(Sheet.Case)" aria-expanded="@(openSheet == Sheet.Case ? "true" : "false")" data-open-sheet="case"
             class="flex-1 inline-flex items-center justify-center gap-2 rounded-full border border-studio-border bg-white py-2.5 text-sm font-semibold text-slate-800">
-        <LucideIcon Name="clipboard-list" Size="16" /> Patient and work-up
+        <LucideIcon Name="clipboard-list" Size="16" /> Patient and actions
     </button>
     <button type="button" @onclick="() => OpenSheet(Sheet.Log)" aria-expanded="@(openSheet == Sheet.Log ? "true" : "false")" data-open-sheet="log"
             class="flex-1 inline-flex items-center justify-center gap-2 rounded-full border border-studio-border bg-white py-2.5 text-sm font-semibold text-slate-800">
@@ -180,18 +204,20 @@ else
     /// <summary>The case to run; /simulation alone runs the active case.</summary>
     [Parameter] public string? Id { get; set; }
 
-    // Only the respiratory distress case has a built simulation (see ScenarioProvider.PlayableScenarioIds);
-    // other ids show a notice instead of silently running this case.
-    private const string ScenarioId = ScenarioProvider.ActiveScenarioId;
+    // Every case in data/cases/ is playable (ScenarioProvider.PlayableScenarioIds); unknown ids show a
+    // notice instead of silently running another case.
+    private string ScenarioId => Id ?? ScenarioProvider.ActiveScenarioId;
     private bool playable => Id is null || ScenarioProvider.IsPlayable(Id);
+    /// <summary>True once the case is loaded into the engine.</summary>
+    private bool caseReady;
+    /// <summary>Only cases with data/bedside/&lt;id&gt;.json have the bedside scene.</summary>
+    private bool hasBedside;
 
     private enum StageMode { Bedside, Body }
     private StageMode stageMode = StageMode.Bedside;
     private string? stageId;
     private AnatomyStage? stage;
     private Scenario? scenario;
-    /// <summary>Interview, exam, orders and differentials for this run (tabs and condition cards share it).</summary>
-    private readonly CaseWorkup workup = CaseWorkup.RespiratoryDistress();
     /// <summary>Dissect mode swaps in the combined heart-and-lungs stage with the dissection tools.</summary>
     private bool dissectMode;
     private const string DissectStageId = "thorax";
@@ -202,13 +228,22 @@ else
     /// <summary>Organ word in the title, from stages.json ("organ", else "label").</summary>
     private string OrganTitle => stage == null ? "" : string.IsNullOrWhiteSpace(stage.Organ) ? stage.Label : stage.Organ;
 
-    private string FirstName => scenario?.Patient.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "Patient";
-
     protected override async Task OnInitializedAsync()
     {
-        scenario = await Scenarios.GetScenarioByIdAsync(playable ? ScenarioId : Id!);
+        scenario = await Scenarios.GetScenarioByIdAsync(ScenarioId);
         if (!playable) return;
         await Storage.SaveSettingAsync(OfflineStorageService.LastCaseKey, ScenarioId);
+        hasBedside = await BedsideData.GetCaseAsync(ScenarioId) != null;
+        if (!hasBedside) stageMode = StageMode.Body;
+
+        // Keep a case that is already running (coming back from another page); otherwise start this one.
+        if (Sim.Case == null || Sim.Ended || !string.Equals(Sim.ScenarioId, ScenarioId, StringComparison.OrdinalIgnoreCase))
+        {
+            var def = await Cases.GetCaseAsync(ScenarioId, scenario?.Patient);
+            if (def != null && scenario != null) Sim.LoadCase(def, scenario.Patient.Vitals, scenario.Title);
+        }
+        caseReady = Sim.Case != null;
+
         stageId = string.IsNullOrWhiteSpace(scenario?.PrimaryOrganSystem) ? "respiratory" : scenario.PrimaryOrganSystem;
         stage = await Stages.GetStageAsync(stageId);
     }
@@ -219,26 +254,18 @@ else
         Sim.OnTick += HandleEngineTick;
         Sim.OnVitalsUpdated += HandleVitalsUpdated;
         Sim.OnSimEventLogged += HandleEventLogged; // bedside actions appear in the log at once
-
-        // Initialize with COPD Exacerbation baseline
-        if (playable && Sim.ElapsedSeconds == 0)
-        {
-            Sim.InitializeScenario(new Condition
-            {
-                Id = "copd-exacerbation",
-                Name = "Acute Exacerbation of COPD with Hypoxemia",
-                BaselineHeartRate = 112,
-                BaselineSystolicBp = 150,
-                BaselineDiastolicBp = 95,
-                BaselineRespRate = 28,
-                BaselineOxygenSaturation = 89
-            });
-        }
+        Sim.OnCaseChanged += HandleCaseChanged;
     }
 
     private void HandleEngineTick(int seconds) => InvokeAsync(StateHasChanged);
     private void HandleVitalsUpdated(PatientVitals v) => InvokeAsync(StateHasChanged);
     private void HandleEventLogged(SimEvent e) => InvokeAsync(StateHasChanged);
+    private void HandleCaseChanged() => InvokeAsync(StateHasChanged);
+
+    private static string StateClass(CaseState s) =>
+        s.IsWorse ? "bg-red-50 border-red-200 text-red-800"
+        : s.Kind is "improving" or "resolved" ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+        : "bg-amber-50 border-amber-200 text-amber-900";
 
     private string FormatTimer(int sec) => $"{sec / 60:D2}:{sec % 60:D2}";
 
@@ -264,12 +291,14 @@ else
         Sim.OnTick -= HandleEngineTick;
         Sim.OnVitalsUpdated -= HandleVitalsUpdated;
         Sim.OnSimEventLogged -= HandleEventLogged;
+        Sim.OnCaseChanged -= HandleCaseChanged;
     }
 
     private void EndSimulation()
     {
+        Sim.EndCase();
         // Feed action log into Learner Model diagnostic engine (§8 acceptance check)
-        LearnerModel.IngestEventLog(Sim.EventLog, "Acute Respiratory Distress");
-        Nav.NavigateTo("results");
+        LearnerModel.IngestEventLog(Sim.EventLog, scenario?.Title ?? Sim.CaseTitle);
+        Nav.NavigateTo("debrief");
     }
 }

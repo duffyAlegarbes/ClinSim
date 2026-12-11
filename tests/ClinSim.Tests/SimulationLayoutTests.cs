@@ -100,14 +100,13 @@ public class SimulationLayoutTests : BunitContext
     [Fact]
     public void Condition_card_orders_the_test_through_the_engine_and_opens_the_finding()
     {
-        var workup = CaseWorkup.RespiratoryDistress();
-        var cut = Render<ConditionCards>(p => p.Add(c => c.Workup, workup).Add(c => c.Vitals, Copd()));
+        TestCases.Start(_engine);
+        var cut = Render<ConditionCards>(p => p.Add(c => c.Vitals, Copd()));
         Assert.Empty(cut.FindAll("[data-finding-detail]"));
 
         cut.Find("[data-condition=abg]").Click();
 
-        Assert.True(workup.Order("o1")!.IsOrdered);
-        Assert.Equal(1, _engine.OrdersPlacedCount);
+        Assert.NotNull(_engine.LastPerformed("order-abg"));
         Assert.Contains(_engine.EventLog, e => e.Description.Contains("Arterial Blood Gas"));
         Assert.Equal("true", cut.Find("[data-condition=abg]").GetAttribute("data-ordered"));
         Assert.Contains("PaCO₂ 52 mmHg", cut.Find("[data-condition=abg]").TextContent);
@@ -116,20 +115,20 @@ public class SimulationLayoutTests : BunitContext
         // Clicking again closes the finding without ordering twice.
         cut.Find("[data-condition=abg]").Click();
         Assert.Empty(cut.FindAll("[data-finding-detail]"));
-        Assert.Equal(1, _engine.OrdersPlacedCount);
+        Assert.Single(_engine.PerformedActions, p => p.ActionId == "order-abg");
     }
 
     [Fact]
-    public void Condition_cards_and_orders_tab_share_one_workup()
+    public void Condition_cards_show_only_the_tests_the_case_has()
     {
-        var workup = CaseWorkup.RespiratoryDistress();
-        var tabs = Render<PatientContextPanel>(p => p.Add(c => c.Workup, workup).Add(c => c.PatientName, "Maria"));
-        var cards = Render<ConditionCards>(p => p.Add(c => c.Workup, workup).Add(c => c.Vitals, Copd()));
+        TestCases.Start(_engine, "hypoglycemia-t2dm");
+        var cut = Render<ConditionCards>(p => p.Add(c => c.Vitals, Copd()));
 
-        cards.Find("[data-condition=cxr]").Click();
-        tabs.Render();
-
-        Assert.Contains("Orders (1/3)", tabs.Markup);
+        Assert.Empty(cut.FindAll("[data-condition=abg]"));
+        Assert.Empty(cut.FindAll("[data-condition=cxr]"));
+        var ecg = cut.Find("[data-condition=ecg]"); // the live strip is always there
+        Assert.True(ecg.HasAttribute("disabled"));
+        Assert.Contains("no 12-lead order", ecg.TextContent);
     }
 
     [Fact]
@@ -137,8 +136,9 @@ public class SimulationLayoutTests : BunitContext
     {
         var monitor = JSInterop.SetupModule("./js/waveforms.js").SetupModule(i => i.Identifier == "createMonitor");
         monitor.Mode = JSRuntimeMode.Loose;
+        TestCases.Start(_engine);
 
-        var cut = Render<ConditionCards>(p => p.Add(c => c.Workup, CaseWorkup.RespiratoryDistress()).Add(c => c.Vitals, Copd()));
+        var cut = Render<ConditionCards>(p => p.Add(c => c.Vitals, Copd()));
 
         cut.WaitForAssertion(() => Assert.Single(monitor.Invocations["setVitals"]));
         Assert.Equal("ecg", (string)Assert.Single(monitor.Invocations["addTrace"]).Arguments[1]!);
@@ -146,10 +146,11 @@ public class SimulationLayoutTests : BunitContext
     }
 
     [Fact]
-    public void Every_order_a_condition_card_needs_exists_in_the_workup()
+    public void The_respiratory_case_has_all_three_condition_card_tests()
     {
-        var workup = CaseWorkup.RespiratoryDistress();
-        Assert.All(new[] { "o1", "o2", "o3" }, id => Assert.NotNull(workup.Order(id)));
+        var def = TestCases.Load("respiratory-distress");
+        foreach (var kind in new[] { "abg", "imaging", "ecg" })
+            Assert.Contains(def.Actions, a => a.Reveals.Any(f => def.Finding(f)?.Kind == kind));
     }
 
     [Fact]

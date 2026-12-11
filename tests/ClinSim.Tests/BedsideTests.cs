@@ -132,12 +132,12 @@ public class BedsideControllerTests : IDisposable
         var logs = LogCount;
         _bedside.Auscultate("ant-lower-r");
         Assert.Equal(logs, LogCount);
-        Assert.Equal(0, _engine.ExamsPerformedCount);
 
         _bedside.Equip("stethoscope");
+        logs = LogCount;
         _bedside.Auscultate("ant-lower-r");
 
-        Assert.Equal(1, _engine.ExamsPerformedCount);
+        Assert.Equal(logs + 1, LogCount);
         Assert.Contains("Diminished breath sounds", LastLog);
         Assert.Equal(BedsideFeedback.Finding, _bedside.Feedback?.Kind);
         Assert.Null(_bedside.Feedback?.Sound); // no licensed recording installed

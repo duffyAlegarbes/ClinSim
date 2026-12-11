@@ -92,8 +92,8 @@ public class NavigationTests : BunitContext
 
     [Theory]
     [InlineData("respiratory-distress", true)]
-    [InlineData("dengue-warning-signs", false)]
-    public void Briefing_starts_only_cases_with_a_built_simulation(string id, bool playable)
+    [InlineData("dengue-warning-signs", true)] // Phase 21: every case has a v2 case file
+    public void Briefing_starts_cases_with_a_built_simulation(string id, bool playable)
     {
         var cut = Render<Briefing>(p => p.Add(b => b.Id, id));
         cut.WaitForAssertion(() => cut.Find("[data-start-case]"), TimeSpan.FromSeconds(5));
