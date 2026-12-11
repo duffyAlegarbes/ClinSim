@@ -1,6 +1,9 @@
 @page "/anatomy"
 @inject AnatomyCatalogService Catalog
 @inject AnatomyStageService StageService
+@inject NavigationManager Nav
+
+<PageTitle>ClinSim: Learn</PageTitle>
 
 <div class="space-y-6 pb-16">
 
@@ -8,20 +11,38 @@
         <div>
             <div class="flex items-center gap-3">
                 <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">
-                    3D Anatomy <span class="text-studio-blue">Dissection Explorer</span>
+                    Learn <span class="text-studio-blue">the body</span>
                 </h1>
-                <span class="px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-xs font-bold text-studio-blue font-mono">
-                    Terminologia Anatomica
-                </span>
             </div>
-            <p class="text-xs text-slate-500 mt-1">Rotate the model, pick any part, hide or isolate it, explode the view and cut cross-sections</p>
+            <p class="text-sm text-slate-600 mt-1">
+                @(view == View.Body ? "Turn body systems on and off, search any structure, and see which cases use it." : "Rotate an organ, pick any part, hide or isolate it, explode the view and cut cross-sections.")
+            </p>
         </div>
 
+        <div class="inline-flex p-1 rounded-full bg-slate-100 border border-studio-border" role="group" aria-label="What to explore" data-learn-view>
+            <button type="button" aria-pressed="@(view == View.Body ? "true" : "false")" @onclick="() => SetView(View.Body)" data-view="body"
+                    class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-bold transition @(view == View.Body ? "bg-white text-studio-blue shadow-sm" : "text-slate-600 hover:text-slate-900")">
+                <LucideIcon Name="person-standing" Size="16" /> Whole body
+            </button>
+            <button type="button" aria-pressed="@(view == View.Organs ? "true" : "false")" @onclick="() => SetView(View.Organs)" data-view="organs"
+                    class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-bold transition @(view == View.Organs ? "bg-white text-studio-blue shadow-sm" : "text-slate-600 hover:text-slate-900")">
+                <LucideIcon Name="scissors" Size="16" /> Organ close-up
+            </button>
+        </div>
+    </div>
+
+    @if (view == View.Body)
+    {
+        <BodyWorkspace Organ="@Organ" Structure="@Structure" />
+    }
+    else
+    {
+    <div class="flex justify-end">
         <label class="flex flex-col gap-1 text-xs font-mono">
             <span class="font-bold text-slate-600">Organ system</span>
             <select value="@stageId" @onchange="OnStageChanged"
                     class="px-3 py-2 rounded-xl border border-studio-border bg-white text-xs font-bold text-slate-800 focus:ring-2 focus:ring-blue-200">
-                @foreach (var s in stages)
+                @foreach (var s in stages.Where(s => s.Mode != "body"))
                 {
                     <option value="@s.Id">@s.Label</option>
                 }
@@ -49,9 +70,31 @@
             }
         </ExtraTools>
     </DissectionWorkspace>
+    }
 </div>
 
 @code {
+    /// <summary>?organ=renal opens the whole body at a case's organ (scenario primaryOrganSystem).</summary>
+    [SupplyParameterFromQuery] public string? Organ { get; set; }
+    /// <summary>?structure=Femur.l opens the whole body with that structure selected.</summary>
+    [SupplyParameterFromQuery] public string? Structure { get; set; }
+    /// <summary>?view=organs opens the organ close-up; the whole body is the default.</summary>
+    [SupplyParameterFromQuery(Name = "view")] public string? ViewParam { get; set; }
+
+    private enum View { Body, Organs }
+    private View view = View.Body;
+
+    protected override void OnParametersSet()
+    {
+        view = string.Equals(ViewParam, "organs", StringComparison.OrdinalIgnoreCase) ? View.Organs : View.Body;
+    }
+
+    private void SetView(View v)
+    {
+        if (v == view) return;
+        Nav.NavigateTo(v == View.Organs ? "anatomy?view=organs" : "anatomy");
+    }
+
     private DissectionWorkspace? workspace;
     private List<AnatomyStage> stages = new();
     private List<AnatomyStructure> structures = new();
@@ -66,7 +109,7 @@
     {
         stages = await StageService.GetStagesAsync();
         structures = await Catalog.GetStructuresAsync();
-        if (stages.Count > 0 && stages.All(s => s.Id != stageId)) stageId = stages[0].Id;
+        if (stages.Count > 0 && stages.All(s => s.Id != stageId)) stageId = stages.First(s => s.Mode != "body").Id;
         UpdateLayers();
     }
 
