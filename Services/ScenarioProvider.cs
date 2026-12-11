@@ -10,6 +10,14 @@ public class ScenarioProvider
     /// <summary>The case the Simulation page runs (and the dashboard hero shows).</summary>
     public const string ActiveScenarioId = "respiratory-distress";
 
+    /// <summary>
+    /// Cases whose simulation is built. The others have a briefing only until case engine v2
+    /// (Batch 2, Phase 21) gives every case its own states and actions.
+    /// </summary>
+    public static readonly IReadOnlySet<string> PlayableScenarioIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ActiveScenarioId };
+
+    public static bool IsPlayable(string? id) => id != null && PlayableScenarioIds.Contains(id);
+
     private readonly HttpClient _http;
     private List<Scenario>? _cachedScenarios;
 
