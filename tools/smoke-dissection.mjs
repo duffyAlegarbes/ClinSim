@@ -102,6 +102,8 @@ async function clickModel(page) {
 // ---- /simulation ----
 {
   const page = await open('simulation');
+  // Phase 19: the stage opens on the bedside; switch to the 3D organs.
+  await page.click('[data-stage-mode=body]');
   await page.waitForSelector('[data-anatomy-viewer] canvas', { timeout: 30000 });
   await page.click('button[aria-pressed]:has-text("Dissect")');
   await waitReady(page);

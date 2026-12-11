@@ -45,6 +45,7 @@ await page.reload({ waitUntil: 'networkidle' });
 const controlled = await page.evaluate(() => !!navigator.serviceWorker.controller);
 check('page is controlled by the worker', controlled);
 await page.goto(base + 'simulation', { waitUntil: 'networkidle' });
+await page.click('[data-stage-mode=body]', { timeout: 90000 }); // Phase 19: open the 3D organs
 await page.waitForSelector('[data-anatomy-viewer] canvas', { timeout: 90000 }).catch(() => {});
 await page.waitForFunction(() => !document.body.innerText.includes('Loading 3D model'), null, { timeout: 90000 }).catch(() => {});
 const lazy = await page.evaluate(async () => {
@@ -65,6 +66,7 @@ for (const route of ['', 'scenarios', 'briefing/respiratory-distress', 'simulati
   const h1 = ok === true ? await page.waitForSelector('h1', { timeout: 60000 }).then(e => e.textContent()).catch(() => null) : null;
   check(`offline: /${route} loads`, h1, h1 ? h1.trim().replace(/\s+/g, ' ').slice(0, 50) : ok);
   if (route === 'simulation') {
+    await page.click('[data-stage-mode=body]', { timeout: 60000 }).catch(() => {});
     await page.waitForSelector('[data-anatomy-viewer] canvas', { timeout: 60000 }).catch(() => {});
     await page.waitForFunction(() => !document.body.innerText.includes('Loading 3D model'), null, { timeout: 60000 }).catch(() => {});
     const state = await page.evaluate(() => document.querySelector('[data-anatomy-viewer]')?.parentElement?.innerText ?? '');

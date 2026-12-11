@@ -1,0 +1,10 @@
+@* The due-card count beside the Review link. Renders nothing for other links or when nothing is due. *@
+@if (Href == "review" && Count > 0)
+{
+    <span class="px-1.5 py-0.5 bg-blue-100 text-studio-blue text-caption font-bold rounded-full font-mono" aria-label="@($"{Count} cards due")">@Count</span>
+}
+
+@code {
+    [Parameter] public string Href { get; set; } = "";
+    [Parameter] public int Count { get; set; }
+}

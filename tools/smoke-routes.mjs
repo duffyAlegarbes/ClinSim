@@ -10,9 +10,15 @@ import sharp from 'sharp';
 
 const base = (process.argv[2] ?? 'http://localhost:5086').replace(/\/$/, '');
 const channel = process.env.BROWSER_CHANNEL ?? 'msedge';
-export const ROUTES = ['', 'dashboard', 'scenarios', 'briefing/respiratory-distress', 'simulation', 'anatomy', 'pnle',
-  'review', 'challenges', 'progress', 'results', 'credits'];
-const VIEWER_ROUTES = new Set(['simulation', 'anatomy']);
+export const ROUTES = ['', 'dashboard', 'scenarios', 'briefing/respiratory-distress', 'briefing/dengue-warning-signs', 'simulation',
+  'simulation/respiratory-distress', 'simulation/dengue-warning-signs', 'anatomy', 'pnle', 'review', 'review/pnle', 'review/challenges',
+  'challenges', 'progress', 'results', 'credits'];
+// The canvas each 3D route must draw (the Simulation stage opens on the bedside since Phase 19).
+const VIEWER_ROUTES = new Map([
+  ['simulation', '[data-bedside-viewport] canvas'],
+  ['simulation/respiratory-distress', '[data-bedside-viewport] canvas'],
+  ['anatomy', '[data-anatomy-viewer] canvas'],
+]);
 // Classes that are hooks for JS, custom CSS files or Tailwind modifiers, not utilities.
 const HOOKS = /^(group|peer|active|archealth-nav|viewer-|bs-|sr-only$)/;
 
@@ -39,7 +45,7 @@ for (const route of ROUTES) {
   check(`/${route}: renders`, h1, `${(h1 ?? 'no h1').trim().replace(/\s+/g, ' ').slice(0, 50)}, ${ms} ms`);
 
   if (VIEWER_ROUTES.has(route)) {
-    const canvas = await page.waitForSelector('[data-anatomy-viewer] canvas', { timeout: 60000 }).catch(() => null);
+    const canvas = await page.waitForSelector(VIEWER_ROUTES.get(route), { timeout: 60000 }).catch(() => null);
     await page.waitForFunction(() => !document.body.innerText.includes('Loading 3D model'), null, { timeout: 60000 }).catch(() => {});
     await page.waitForTimeout(1500);
     let detail = 'no canvas';
@@ -91,7 +97,7 @@ for (const route of ROUTES) {
   await page.waitForFunction(() => document.querySelector('[data-low-data-toggle]')?.getAttribute('aria-checked') === 'true');
   const models = [];
   page.on('request', r => /\.(glb|hdr)$/.test(new URL(r.url()).pathname) && models.push(r.url()));
-  await page.getByRole('link', { name: '3D Anatomy' }).first().click(); // in-app navigation keeps the setting cached
+  await page.getByRole('link', { name: 'Learn' }).first().click(); // in-app navigation keeps the setting cached
   await page.waitForSelector('[data-low-data] img', { timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(1500);
   const img = await page.$eval('[data-low-data] img', i => i.complete && i.naturalWidth > 0).catch(() => false);

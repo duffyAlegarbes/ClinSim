@@ -15,8 +15,3 @@
         *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
     }
 }
-
-@layer components {
-    /* !important: wins over the link's own text-slate-600 / hover utilities. */
-    .archealth-nav.active { color: #0F172A !important; font-weight: 700 !important; border-bottom: 2px solid #0F172A !important; }
-}

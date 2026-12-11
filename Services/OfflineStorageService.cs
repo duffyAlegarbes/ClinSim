@@ -75,6 +75,35 @@ public class OfflineStorageService
         return val == "true";
     }
 
+    /// <summary>Reads a saved setting; returns the default when storage is unavailable.</summary>
+    public async Task<string> GetSettingAsync(string key, string defaultValue = "")
+    {
+        try
+        {
+            return await _js.InvokeAsync<string>("clinsimStorage.getSetting", key, defaultValue) ?? defaultValue;
+        }
+        catch
+        {
+            return defaultValue;
+        }
+    }
+
+    public async Task SaveSettingAsync(string key, string value)
+    {
+        try
+        {
+            await _js.InvokeAsync<bool>("clinsimStorage.saveSetting", key, value);
+        }
+        catch
+        {
+            // Storage is optional: private browsing or tests.
+        }
+    }
+
+    /// <summary>Setting keys used by the home page.</summary>
+    public const string OnboardedKey = "onboarded";
+    public const string LastCaseKey = "lastCase";
+
     public async Task<bool> IsOnlineAsync()
     {
         try

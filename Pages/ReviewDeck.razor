@@ -5,6 +5,7 @@
 @inject NavigationManager Nav
 
 <div class="max-w-3xl mx-auto space-y-6 pb-20">
+    <ReviewTabs />
     
     <!-- Header -->
     <div class="flex items-center justify-between border-b border-studio-border pb-4">
@@ -17,9 +18,6 @@
             <p class="text-xs text-slate-500">5–10 minute retrieval practice for Philippine nursing & clinical trainees</p>
         </div>
 
-        <button @onclick="@(() => Nav.NavigateTo("simulation"))" class="text-xs text-slate-500 hover:text-slate-900 font-semibold font-mono">
-            &larr; Back to Sim
-        </button>
     </div>
 
     @if (dueCards.Count == 0)
@@ -29,7 +27,7 @@
             <h2 class="text-lg font-bold text-slate-900">You're All Caught Up for Today!</h2>
             <p class="text-xs text-slate-500 max-w-md mx-auto">Zero cards due right now. Next spaced repetition reviews are scheduled automatically based on your mastery intervals.</p>
             <div class="pt-3">
-                <button @onclick="@(() => Nav.NavigateTo("challenges"))" class="px-5 py-2.5 bg-studio-blue text-white font-bold text-xs rounded-full shadow-floating hover:opacity-90 transition">
+                <button @onclick="@(() => Nav.NavigateTo("review/challenges"))" class="px-5 py-2.5 bg-studio-blue text-white font-bold text-xs rounded-full shadow-floating hover:opacity-90 transition">
                     Try Clinical Challenges &rarr;
                 </button>
             </div>

@@ -1,0 +1,21 @@
+@using Microsoft.AspNetCore.Components.Routing
+@* The three parts of Review (Batch 2, Phase 19): flashcards, board practice and challenges. *@
+<nav aria-label="Review" class="flex flex-wrap gap-1 p-1 rounded-full bg-slate-100 border border-studio-border w-fit" data-review-tabs>
+    @foreach (var tab in Tabs)
+    {
+        <NavLink href="@tab.Href" Match="NavLinkMatch.All"
+                 class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-bold text-slate-600 hover:text-slate-900 transition"
+                 ActiveClass="bg-white text-studio-blue shadow-sm">
+            <LucideIcon Name="@tab.Icon" Size="16" /> @tab.Label
+        </NavLink>
+    }
+</nav>
+
+@code {
+    internal static readonly (string Href, string Label, string Icon)[] Tabs =
+    {
+        ("review", "Flashcards", "library"),
+        ("review/pnle", "Board practice", "file-pen-line"),
+        ("review/challenges", "Challenges", "trophy"),
+    };
+}

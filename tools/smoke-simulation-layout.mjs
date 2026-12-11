@@ -32,6 +32,7 @@ const open = async (viewport, label) => {
   page.on('response', (r) => r.status() >= 400 && errors.push(`${label}: HTTP ${r.status()} ${r.url()}`));
   await page.goto(`${base}/simulation`, { waitUntil: 'networkidle' });
   await page.waitForSelector('[data-page-title]', { timeout: 60000 });
+  await page.click('[data-stage-mode=body]'); // Phase 19: the stage opens on the bedside
   await page.waitForSelector('[data-anatomy-viewer] canvas', { timeout: 90000 }).catch(() => {});
   await page.waitForTimeout(1500);
   return page;
@@ -49,7 +50,9 @@ const box = (page, sel) => page.locator(sel).first().boundingBox();
   const layout = await box(page, '[data-simulation-layout]');
   const share = stage.width / layout.width;
   check('desktop: stage column is about 60% wide', share > 0.5 && share < 0.65, `${Math.round(share * 100)}%`);
-  check('desktop: rail sits beside the stage', rail.x > stage.x + stage.width && Math.abs(rail.y - stage.y) < 40, `stage y ${Math.round(stage.y)}, rail y ${Math.round(rail.y)}`);
+  // The stage column starts with the Bedside/Body switch (Phase 19); the rail lines up with it.
+  const column = await box(page, '[data-stage-switch]');
+  check('desktop: rail sits beside the stage', rail.x > stage.x + stage.width && Math.abs(rail.y - column.y) < 40, `stage column y ${Math.round(column.y)}, rail y ${Math.round(rail.y)}`);
 
   const monitor = await page.textContent('[data-vital=pleth]');
   const organ = await page.textContent('[data-status-row=oxygenation] [data-status-value]');

@@ -1,3 +1,4 @@
+@page "/review/pnle"
 @page "/pnle"
 @using ClinSim.Models
 @using ClinSim.Services
@@ -6,6 +7,7 @@
 @implements IDisposable
 
 <div class="max-w-4xl mx-auto space-y-6 pb-20">
+    <ReviewTabs />
 
     <!-- Header & Timer Bar -->
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-studio-border pb-4">
@@ -15,7 +17,7 @@
                 <span class="px-2 py-0.5 rounded-full bg-blue-50 text-studio-blue text-caption font-mono font-bold">5-Option Situational Set</span>
             </div>
             <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">PNLE Board Practice Simulator</h1>
-            <p class="text-xs text-slate-500 font-mono">CHED CMO No. 15 s. 2017 Competency Framework • Timed Mock Session</p>
+            <p class="text-xs text-slate-500 font-mono">Timed practice set</p>
         </div>
 
         <div class="flex items-center gap-3">

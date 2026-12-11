@@ -43,11 +43,8 @@ async function images(page) {
   check('dashboard: hero shows the active case', hero.includes('Acute Respiratory Distress'), hero.split('\n')[0]);
   const imgs = await images(page);
   check('dashboard: hero organ image loads', imgs.length === 1 && imgs[0].ok, JSON.stringify(imgs));
-  const order = await page.evaluate(() => {
-    const all = document.body.innerHTML;
-    return all.indexOf('data-dashboard-hero') < all.indexOf('Clinical Diagnostic Coach');
-  });
-  check('dashboard: hero comes before the coach', order);
+  const actions = await page.$$eval('[data-primary-action]', els => els.map(e => e.innerText.trim()));
+  check('home: exactly one primary action', actions.length === 1, actions.join(' | '));
   await page.close();
 }
 
@@ -68,7 +65,7 @@ async function images(page) {
   const page = await open('', { width: 390, height: 844 });
   const nav = page.locator('[data-compact-nav]');
   check('phone: compact navigation visible', await nav.isVisible());
-  await nav.getByText('Case Library').click();
+  await nav.getByText('Practice').click();
   await page.waitForURL(/scenarios$/, { timeout: 10000 }).catch(() => {});
   check('phone: compact navigation navigates', page.url().endsWith('/scenarios'), page.url());
   await page.close();

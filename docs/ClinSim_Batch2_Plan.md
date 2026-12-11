@@ -146,7 +146,7 @@ Order: the student-side simulator comes first and works with no server. The plat
   - Region focus (head, thorax, abdomen, pelvis, limbs).
   - The existing isolate, explode, clip and part card tools carry over.
 - **Case links.** A case opens the body at its organ. A structure's card lists the cases and flashcards that use it.
-- **Licence option.** Rebuild the systems from the Z-Anatomy source `.blend` (CC BY-SA 4.0) with a Blender script, leaving out the two NC structures (kidney, inner ear). They are replaced with NIH HRA organs (CC BY 4.0). The result is a body with no NC restriction (see Licensing below).
+- ~~Licence option: rebuild from the CC BY-SA source.~~ Dropped: commercial use is not planned (Part F).
 - **Acceptance:**
   - All 7 systems load.
   - Any structure can be found by name in 3 keystrokes or fewer.
@@ -199,7 +199,7 @@ Order: the student-side simulator comes first and works with no server. The plat
 
 ### Phase 23: Platform backend, accounts and classes
 
-**Decision needed (see the question at the end).** Recommended: **ASP.NET Core Web API + EF Core + PostgreSQL**, hosted alongside the Blazor app.
+**Decided: Supabase** (see Part F). The notes below compare it with the alternative that was considered: **ASP.NET Core Web API + EF Core + PostgreSQL**, hosted alongside the Blazor app.
 - It is the same C# stack, so the code is defensible in a panel.
 - The school can host it on a campus server, or for free with student cloud credits.
 - The alternative is Supabase (hosted Postgres, auth and row-level security, with a free tier), which needs much less server code. Free projects pause when idle, and the data model is less visible to a panel.
@@ -331,9 +331,15 @@ Every source below needs its licence re-checked at download, and every asset get
 
 ---
 
-## Part E. Open decisions
+## Part E. Status
 
-1. **Backend** for Phases 23–25: ASP.NET Core + PostgreSQL (recommended), or Supabase.
-2. **Commercial intent:** decides whether Phase 20 includes the CC BY-SA rebuild.
-3. **Faculty reviewer:** who signs off cases and items (needed for Phases 21, 24 and 26).
-4. **PRC table of specifications:** get the current NP I–V coverage so quiz tags match it.
+| Phase | State | Notes |
+|---|---|---|
+| 19 | Done (2026-12-11) | Four destinations, profile menu, footer; Home with one next step and a first-visit guide; Review tabs; cases open by id, with "Simulation ready" or "Briefing only"; Simulation stage switches between Bedside (default) and Body. Deviation: no separate "Monitor" stage mode, because the monitor row stays visible in both modes (a nurse watches it while acting). The rail keeps its current tabs; Assess/Act/Chart come with case engine v2 (Phase 21) and charting (Phase 26). |
+
+## Part F. Decisions (2026-12-11)
+
+1. **Backend:** Supabase (free tier: Postgres, auth, row-level security). The user left the stack to us as long as it has free use. Supabase needs no server of our own: the app stays a static site on GitHub Pages and talks to Supabase directly, with access rules enforced in the database. Free projects pause after a week without use and are resumed from the dashboard; this is noted for instructors. Phase 23 is updated accordingly.
+2. **Commercial use:** not planned. The CC BY-NC-SA Z-Anatomy models stay; the CC BY-SA rebuild in Phase 20 is dropped.
+3. **Faculty reviewer:** the Dean of the College of Allied Health and Sciences, when the user is ready to approach them. Until then every case and item stays Draft.
+4. **PRC table of specifications:** the user cannot obtain it. Before tagging items (Phases 22 and 24) we look up PRC's published PNLE coverage and record the source; tags stay draft until faculty confirm them.
