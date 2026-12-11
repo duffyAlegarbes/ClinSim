@@ -1,13 +1,35 @@
+using System.Text.Json;
 using ClinSim.Models;
+using Microsoft.JSInterop;
 
 namespace ClinSim.Services;
 
+/// <summary>Result of importing a deck file.</summary>
+public sealed record ImportResult(bool Ok, string Message, FlashcardDeck? Deck = null, int Cards = 0);
+
+/// <summary>
+/// Flashcard decks and SM-2 spaced repetition (Batch 2, Phase 22). The built-in starter deck is read-only;
+/// students create their own decks of basic, cloze and multiple-choice cards. Every card keeps its own
+/// schedule, so "Study all due" works across decks. Everything is kept on this device (IndexedDB, through
+/// <c>clinsimStorage</c>) until accounts and sync arrive in Phase 23.
+/// </summary>
 public class SpacedRepetitionService
 {
-    private readonly List<Flashcard> _deck = new();
+    public const string StorageKey = "flashcards";
+    private const int StateVersion = 1;
 
-    public SpacedRepetitionService()
+    private readonly IJSRuntime? _js;
+    private readonly List<FlashcardDeck> _decks = new();
+    private readonly List<Flashcard> _deck = new();
+    private Task? _loading;
+
+    /// <summary>Raised after any change (cards added, reviewed, decks renamed...).</summary>
+    public event Action? OnChanged;
+
+    public SpacedRepetitionService(IJSRuntime? js = null)
     {
+        _js = js;
+        _decks.Add(new FlashcardDeck { Id = FlashcardDeck.StarterId, Name = "Starter deck", Owner = "starter", CreatedAt = DateTime.MinValue });
         SeedInitialPhilippineCards();
     }
 
@@ -15,6 +37,7 @@ public class SpacedRepetitionService
     {
         _deck.Add(new Flashcard
         {
+            Id = "starter-1",
             Front = "In acute COPD exacerbation with SpO₂ < 90% and tachypnea, why is a Non-Rebreather preferred over a standard 2L Nasal Cannula?",
             Back = "A 2L nasal cannula provides only 28% FiO₂. When a patient's minute ventilation is markedly elevated (RR 28), excess ambient air is entrained, failing to reverse life-threatening hypoxemia. A non-rebreather mask with an inflated reservoir bag provides 80–95% FiO₂.",
             Category = "Oxygenation",
@@ -23,6 +46,7 @@ public class SpacedRepetitionService
 
         _deck.Add(new Flashcard
         {
+            Id = "starter-2",
             Front = "What pulse pressure value indicates impending shock during the critical defervescence phase of Dengue Fever?",
             Back = "A narrowed pulse pressure of ≤ 20 mmHg (e.g., 90/75 mmHg) or hypotension for age indicates severe plasma leakage and impending Dengue Shock Syndrome (DSS), requiring urgent isotonic crystalloid resuscitation.",
             Category = "Fluid & Electrolyte",
@@ -31,6 +55,7 @@ public class SpacedRepetitionService
 
         _deck.Add(new Flashcard
         {
+            Id = "starter-3",
             Front = "Interpret this Room-Air ABG: pH 7.31, PaCO₂ 52 mmHg, PaO₂ 58 mmHg, HCO₃ 28 mEq/L.",
             Back = "Partially compensated acute-on-chronic respiratory acidosis with moderate-to-severe hypoxemia. The elevated HCO₃ (28) shows baseline renal compensation, while pH < 7.35 and PaCO₂ 52 indicate acute ventilatory fatigue.",
             Category = "Acid-Base Balance",
@@ -39,6 +64,7 @@ public class SpacedRepetitionService
 
         _deck.Add(new Flashcard
         {
+            Id = "starter-4",
             Front = "What is the primary rapid diagnostic test recommended by the Philippine DOH National TB Control Program for pulmonary tuberculosis?",
             Back = "GeneXpert MTB/RIF assay. It simultaneously identifies Mycobacterium tuberculosis and detects Rifampicin resistance within 2 hours.",
             Category = "Infectious Disease",
@@ -46,28 +72,347 @@ public class SpacedRepetitionService
         });
     }
 
-    /// <summary>Every card in the deck (due or not).</summary>
+    // ---------- reading ----------
+
+    /// <summary>The starter deck first, then the student's decks by creation date.</summary>
+    public IReadOnlyList<FlashcardDeck> Decks => _decks.OrderBy(d => d.ReadOnly ? 0 : 1).ThenBy(d => d.CreatedAt).ToList();
+
+    public FlashcardDeck? GetDeck(string id) => _decks.FirstOrDefault(d => d.Id == id);
+
+    /// <summary>Every card in every deck (due or not).</summary>
     public IReadOnlyList<Flashcard> GetAllCards() => _deck;
 
-    public List<Flashcard> GetDueCards() => _deck.Where(c => c.IsDue).ToList();
+    public IReadOnlyList<Flashcard> CardsIn(string deckId) => _deck.Where(c => c.DeckId == deckId).ToList();
 
-    public int GetDueCount() => _deck.Count(c => c.IsDue);
+    /// <summary>Due cards, across all decks or in one deck.</summary>
+    public List<Flashcard> GetDueCards(string? deckId = null) =>
+        _deck.Where(c => c.IsDue && (deckId == null || c.DeckId == deckId)).OrderBy(c => c.DueDate).ToList();
+
+    public int GetDueCount(string? deckId = null) => _deck.Count(c => c.IsDue && (deckId == null || c.DeckId == deckId));
+
+    // ---------- decks ----------
+
+    public FlashcardDeck CreateDeck(string name)
+    {
+        var deck = new FlashcardDeck { Name = UniqueName(Clean(name, "New deck")) };
+        _decks.Add(deck);
+        Changed();
+        return deck;
+    }
+
+    public bool RenameDeck(string id, string name)
+    {
+        var deck = GetDeck(id);
+        if (deck == null || deck.ReadOnly || string.IsNullOrWhiteSpace(name)) return false;
+        deck.Name = UniqueName(name.Trim(), except: id);
+        Changed();
+        return true;
+    }
+
+    /// <summary>Deletes a deck and its cards. The starter deck cannot be deleted.</summary>
+    public bool DeleteDeck(string id)
+    {
+        var deck = GetDeck(id);
+        if (deck == null || deck.ReadOnly) return false;
+        _decks.Remove(deck);
+        _deck.RemoveAll(c => c.DeckId == id);
+        Changed();
+        return true;
+    }
+
+    /// <summary>The student's default deck ("My cards"), created when first needed.</summary>
+    public FlashcardDeck DefaultDeck() =>
+        _decks.FirstOrDefault(d => !d.ReadOnly && d.Name == FlashcardDeck.MyCardsName) ?? CreateDeck(FlashcardDeck.MyCardsName);
+
+    private string UniqueName(string name, string? except = null)
+    {
+        var taken = _decks.Where(d => d.Id != except).Select(d => d.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (!taken.Contains(name)) return name;
+        for (var i = 2; ; i++) if (!taken.Contains($"{name} ({i})")) return $"{name} ({i})";
+    }
+
+    private static string Clean(string? s, string fallback) => string.IsNullOrWhiteSpace(s) ? fallback : s.Trim();
+
+    // ---------- cards ----------
+
+    /// <summary>Why a card cannot be saved, or null when it is valid.</summary>
+    public static string? Validate(Flashcard c)
+    {
+        if (string.IsNullOrWhiteSpace(c.Front)) return c.Kind == CardKind.Mcq ? "Write the question." : c.Kind == CardKind.Cloze ? "Write the text with at least one {{c1::...}} deletion." : "Write the front of the card.";
+        switch (c.Kind)
+        {
+            case CardKind.Basic when string.IsNullOrWhiteSpace(c.Back):
+                return "Write the back of the card.";
+            case CardKind.Cloze when Cloze.Indices(c.Front).Count == 0:
+                return "Mark at least one deletion, like {{c1::oxytocin}}.";
+            case CardKind.Mcq:
+                var options = c.Options.Where(o => !string.IsNullOrWhiteSpace(o)).ToList();
+                if (options.Count < 2) return "Give at least two options.";
+                if (c.CorrectOption < 0 || c.CorrectOption >= c.Options.Count || string.IsNullOrWhiteSpace(c.Options[c.CorrectOption])) return "Choose the correct option.";
+                if (string.IsNullOrWhiteSpace(c.Back)) return "Write the rationale: why the answer is right.";
+                break;
+        }
+        if (c.NpArea != null && PnleArea.Short(c.NpArea) == null) return "Unknown PNLE area.";
+        return null;
+    }
+
+    /// <summary>
+    /// Adds or updates a card. A cloze note becomes one card per deletion number; editing the text adds or
+    /// removes sibling cards and keeps the schedules of deletions that remain. Returns the saved cards, or
+    /// throws <see cref="InvalidOperationException"/> for the starter deck or an invalid card.
+    /// </summary>
+    public IReadOnlyList<Flashcard> SaveCard(Flashcard card)
+    {
+        var deck = GetDeck(card.DeckId) ?? throw new InvalidOperationException("Choose a deck.");
+        if (deck.ReadOnly) throw new InvalidOperationException("The starter deck is read-only.");
+        var existing = _deck.FirstOrDefault(c => c.Id == card.Id);
+        if (existing != null && GetDeck(existing.DeckId)?.ReadOnly == true) throw new InvalidOperationException("The starter deck is read-only.");
+        if (Validate(card) is { } error) throw new InvalidOperationException(error);
+
+        card.Tags = card.Tags.Select(t => t.Trim()).Where(t => t.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (card.Kind == CardKind.Mcq)
+        {
+            var correct = card.Options[card.CorrectOption].Trim();
+            card.Options = card.Options.Where(o => !string.IsNullOrWhiteSpace(o)).Select(o => o.Trim()).ToList();
+            card.CorrectOption = card.Options.IndexOf(correct);
+        }
+        else
+        {
+            card.Options = new();
+            card.CorrectOption = 0;
+        }
+
+        List<Flashcard> saved;
+        if (card.Kind == CardKind.Cloze)
+        {
+            var noteId = existing?.NoteId ?? card.NoteId ?? Guid.NewGuid().ToString();
+            var siblings = _deck.Where(c => (c.NoteId != null && c.NoteId == noteId) || c.Id == card.Id).ToList();
+            saved = new();
+            foreach (var index in Cloze.Indices(card.Front))
+            {
+                var target = siblings.FirstOrDefault(s => s.Kind == CardKind.Cloze && s.ClozeIndex == index)
+                             ?? siblings.FirstOrDefault(s => s.Kind != CardKind.Cloze && !saved.Contains(s));
+                if (target == null)
+                {
+                    target = new Flashcard();
+                    _deck.Insert(0, target);
+                }
+                CopyContent(card, target);
+                target.NoteId = noteId;
+                target.ClozeIndex = index;
+                saved.Add(target);
+            }
+            _deck.RemoveAll(c => siblings.Contains(c) && !saved.Contains(c));
+        }
+        else
+        {
+            var target = existing;
+            if (target == null)
+            {
+                target = card;
+                _deck.Insert(0, target);
+            }
+            else
+            {
+                // A cloze note changed to another kind: keep this card, drop its siblings.
+                if (target.NoteId != null) _deck.RemoveAll(c => c.NoteId == target.NoteId && c.Id != target.Id);
+                CopyContent(card, target);
+            }
+            target.NoteId = null;
+            target.ClozeIndex = 0;
+            saved = new() { target };
+        }
+        Changed();
+        return saved;
+    }
+
+    private static void CopyContent(Flashcard from, Flashcard to)
+    {
+        to.DeckId = from.DeckId;
+        to.Kind = from.Kind;
+        to.Front = from.Front.Trim();
+        to.Back = from.Back.Trim();
+        to.Options = new(from.Options);
+        to.CorrectOption = from.CorrectOption;
+        to.Tags = new(from.Tags);
+        to.NpArea = from.NpArea;
+        to.CaseId = from.CaseId;
+        to.Structure = from.Structure;
+        to.StructureLabel = from.StructureLabel;
+        to.Category = from.Category;
+        to.SourceCaseLink = from.SourceCaseLink;
+    }
+
+    /// <summary>Deletes a card (a cloze card takes its whole note). Starter cards cannot be deleted.</summary>
+    public bool DeleteCard(string id)
+    {
+        var card = _deck.FirstOrDefault(c => c.Id == id);
+        if (card == null || GetDeck(card.DeckId)?.ReadOnly == true) return false;
+        _deck.RemoveAll(c => c.Id == id || (card.NoteId != null && c.NoteId == card.NoteId));
+        Changed();
+        return true;
+    }
 
     public void ReviewCard(string cardId, int grade)
     {
         var card = _deck.FirstOrDefault(c => c.Id == cardId);
-        card?.ProcessReview(grade);
+        if (card == null) return;
+        card.ProcessReview(grade);
+        Changed();
     }
 
+    /// <summary>A card from a missed case objective, due now, in the student's default deck.</summary>
     public void AddMissedCard(string front, string back, string caseTitle)
     {
         _deck.Insert(0, new Flashcard
         {
+            DeckId = DefaultDeck().Id,
             Front = front,
             Back = back,
             Category = "Remediation",
             SourceCaseLink = caseTitle,
             DueDate = DateTime.UtcNow // Immediately due for review
         });
+        Changed();
+    }
+
+    // ---------- export and import ----------
+
+    public string ExportJson(string deckId) => DeckFiles.ToJson(GetDeck(deckId)?.Name ?? "Deck", CardsIn(deckId));
+
+    public string ExportCsv(string deckId) => DeckFiles.ToCsv(CardsIn(deckId));
+
+    /// <summary>Imports a deck file (JSON) or CSV as a new deck. Incomplete cards are skipped and counted.</summary>
+    public ImportResult Import(string content, string fileName)
+    {
+        DeckFile file;
+        try { file = DeckFiles.Parse(content, fileName); }
+        catch (FormatException ex) { return new ImportResult(false, ex.Message); }
+
+        var deck = CreateDeck(file.Name);
+        int added = 0, skipped = 0;
+        foreach (var n in file.Cards)
+        {
+            var card = new Flashcard
+            {
+                DeckId = deck.Id,
+                Kind = n.Kind is CardKind.Cloze or CardKind.Mcq ? n.Kind : CardKind.Basic,
+                Front = n.Front ?? "",
+                Back = n.Back ?? "",
+                Options = n.Options ?? new(),
+                CorrectOption = n.Correct ?? -1,
+                Tags = n.Tags ?? new(),
+                NpArea = PnleArea.Short(n.NpArea) != null ? n.NpArea : null,
+                CaseId = n.CaseId,
+                Structure = n.Structure,
+                StructureLabel = n.StructureLabel,
+                Category = "Student card",
+            };
+            if (Validate(card) != null) { skipped++; continue; }
+            added += SaveCard(card).Count;
+        }
+        var msg = $"Imported \"{deck.Name}\": {added} card{(added == 1 ? "" : "s")}" + (skipped > 0 ? $", {skipped} skipped (incomplete)." : ".");
+        return new ImportResult(true, msg, deck, added);
+    }
+
+    // ---------- saving on this device ----------
+
+    private sealed class StoredState
+    {
+        public int Version { get; set; } = StateVersion;
+        public List<FlashcardDeck> Decks { get; set; } = new();
+        public List<Flashcard> Cards { get; set; } = new();
+        /// <summary>Starter cards are read-only content: only their schedules are stored, by id.</summary>
+        public Dictionary<string, StarterSchedule> Starter { get; set; } = new();
+    }
+
+    private sealed record StarterSchedule(double EaseFactor, int IntervalDays, int Repetitions, DateTime DueDate);
+
+    /// <summary>Everything the student made or reviewed, as JSON.</summary>
+    public string ExportState() => JsonSerializer.Serialize(new StoredState
+    {
+        Decks = _decks.Where(d => !d.ReadOnly).ToList(),
+        Cards = _deck.Where(c => c.DeckId != FlashcardDeck.StarterId).ToList(),
+        Starter = _deck.Where(c => c.DeckId == FlashcardDeck.StarterId)
+            .ToDictionary(c => c.Id, c => new StarterSchedule(c.EaseFactor, c.IntervalDays, c.Repetitions, c.DueDate)),
+    }, DeckFiles.Json);
+
+    /// <summary>
+    /// Restores saved decks, cards and starter schedules. With <paramref name="replace"/> the student's current
+    /// decks are replaced; otherwise (loading at start-up) anything made before the load finished is kept.
+    /// </summary>
+    public void ImportState(string json, bool replace = true)
+    {
+        StoredState? state;
+        try { state = JsonSerializer.Deserialize<StoredState>(json, DeckFiles.Json); }
+        catch (JsonException) { return; }
+        if (state == null) return;
+        if (replace)
+        {
+            _decks.RemoveAll(d => !d.ReadOnly);
+            _deck.RemoveAll(c => c.DeckId != FlashcardDeck.StarterId);
+        }
+        foreach (var d in state.Decks.Where(d => d.Id != FlashcardDeck.StarterId && GetDeck(d.Id) == null))
+        {
+            d.Owner = "student";
+            // Two "My cards" decks (one made before loading): fold the new one into the saved one.
+            var twin = _decks.FirstOrDefault(x => !x.ReadOnly && x.Name == d.Name && d.Name == FlashcardDeck.MyCardsName);
+            if (twin != null)
+            {
+                foreach (var c in _deck.Where(c => c.DeckId == twin.Id)) c.DeckId = d.Id;
+                _decks.Remove(twin);
+            }
+            _decks.Add(d);
+        }
+        var deckIds = _decks.Select(d => d.Id).ToHashSet();
+        var have = _deck.Select(c => c.Id).ToHashSet();
+        _deck.AddRange(state.Cards.Where(c => deckIds.Contains(c.DeckId) && c.DeckId != FlashcardDeck.StarterId && !have.Contains(c.Id)));
+        foreach (var c in _deck.Where(c => c.DeckId == FlashcardDeck.StarterId))
+        {
+            if (!state.Starter.TryGetValue(c.Id, out var s)) continue;
+            if (!replace && c.Repetitions + c.IntervalDays > 0) continue; // reviewed before the load finished
+            c.EaseFactor = s.EaseFactor;
+            c.IntervalDays = s.IntervalDays;
+            c.Repetitions = s.Repetitions;
+            c.DueDate = s.DueDate;
+        }
+        OnChanged?.Invoke();
+    }
+
+    /// <summary>Loads the saved decks once per app start (safe to call from every page).</summary>
+    public Task LoadAsync() => _loading ??= LoadCoreAsync();
+
+    private async Task LoadCoreAsync()
+    {
+        if (_js == null) return;
+        try
+        {
+            var json = await _js.InvokeAsync<string>("clinsimStorage.getSetting", StorageKey, "");
+            if (!string.IsNullOrEmpty(json)) ImportState(json, replace: false);
+        }
+        catch (Exception)
+        {
+            // Storage is optional (private browsing, tests).
+        }
+    }
+
+    private void Changed()
+    {
+        OnChanged?.Invoke();
+        _ = SaveAsync();
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_js == null) return;
+        try
+        {
+            await LoadAsync(); // never overwrite saved decks before they are read (the load merges)
+            await _js.InvokeAsync<bool>("clinsimStorage.saveSetting", StorageKey, ExportState());
+        }
+        catch (Exception)
+        {
+            // Storage is optional.
+        }
     }
 }

@@ -132,6 +132,20 @@ window.clinsimStorage = {
         }
     },
 
+    // Save text as a file (deck export). Works offline: the file is made in the browser.
+    downloadText: function (fileName, text, mimeType) {
+        const blob = new Blob([text], { type: mimeType || 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return true;
+    },
+
     isOnline: function () {
         return navigator.onLine;
     }
