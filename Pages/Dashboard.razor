@@ -1,142 +1,175 @@
 @page "/"
 @page "/dashboard"
 @inject ScenarioProvider Provider
+@inject OfflineStorageService Storage
+@inject SpacedRepetitionService DeckService
 @inject NavigationManager Nav
 
-<div class="space-y-8 pb-20">
+<PageTitle>ClinSim: Home</PageTitle>
 
-    <!-- Page header -->
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-200 pb-5">
-        <div>
-            <div class="flex items-center gap-2 font-mono text-xs text-studio-blue font-bold uppercase">
-                <span>Clinical Overview</span>
-                <span aria-hidden="true">•</span>
-                <span>BSN Level 3 Trainee Station</span>
+@*
+    Home (Batch 2, Phase 19). One obvious next step: start the first case, or continue the last
+    one. Everything else is a short list of three tiles. A first-visit guide explains the loop
+    (Practice -> bedside -> Review) and is not shown again once dismissed.
+*@
+<div class="max-w-5xl mx-auto space-y-6 pb-16">
+
+    <header>
+        <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+            @(firstVisit ? "Welcome to ClinSim" : "Welcome back")
+        </h1>
+        <p class="text-sm text-slate-600 mt-1">Practise nursing care on a simulated patient, then review what you learned.</p>
+    </header>
+
+    @if (showGuide)
+    {
+        <section aria-labelledby="guide-title" class="bg-white border border-blue-200 rounded-panel p-5 sm:p-6 shadow-soft" data-first-run-guide>
+            <div class="flex items-start justify-between gap-4">
+                <h2 id="guide-title" class="text-base font-bold text-slate-900">How ClinSim works</h2>
+                <button type="button" @onclick="DismissGuide" class="shrink-0 px-4 py-1.5 rounded-full bg-studio-blue text-white text-xs font-bold hover:bg-blue-600 transition" data-dismiss-guide>
+                    Got it
+                </button>
             </div>
-            <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mt-1">
-                Clinical Simulation <span class="text-studio-blue">Workspace</span>
-            </h1>
-            <p class="text-xs text-slate-500 mt-1 font-mono">Philippine Nursing Licensure & Objective Structured Clinical Examination (OSCE) Environment</p>
-        </div>
+            <ol class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+                @for (var i = 0; i < GuideSteps.Length; i++)
+                {
+                    var step = GuideSteps[i];
+                    <li class="flex gap-3">
+                        <span class="w-7 h-7 rounded-full bg-blue-50 text-studio-blue font-bold text-xs flex items-center justify-center shrink-0" aria-hidden="true">@(i + 1)</span>
+                        <span>
+                            <span class="font-bold text-slate-900 block">@step.Title</span>
+                            <span class="text-slate-600">@step.Body</span>
+                        </span>
+                    </li>
+                }
+            </ol>
+        </section>
+    }
 
-        <button @onclick="@(() => Nav.NavigateTo("scenarios"))" class="px-5 py-2.5 bg-studio-blue text-white font-bold text-xs rounded-full shadow-floating hover:bg-blue-600 transition inline-flex items-center gap-1.5">
-            Explore @(scenarios?.Count.ToString() ?? "all") clinical cases <LucideIcon Name="arrow-right" Size="14" />
-        </button>
-    </div>
-
-    <!-- Hero: the active case with its organ render -->
-    <section aria-labelledby="hero-title" data-dashboard-hero
+    <!-- The next step -->
+    <section aria-labelledby="next-title" data-dashboard-hero data-next-step
              class="bg-archealth-teal text-white rounded-panel shadow-floating overflow-hidden grid grid-cols-1 md:grid-cols-5">
         @if (loadFailed)
         {
             <div class="md:col-span-5 p-8 flex items-start gap-3" role="alert">
                 <LucideIcon Name="circle-alert" Size="20" Class="text-amber-300 shrink-0 mt-0.5" />
                 <div>
-                    <h2 id="hero-title" class="text-lg font-bold">The active case could not be loaded</h2>
-                    <p class="text-xs text-emerald-100 mt-1">Check your connection, then reload the page. The case library may still work offline.</p>
+                    <h2 id="next-title" class="text-lg font-bold">Cases could not be loaded</h2>
+                    <p class="text-xs text-emerald-100 mt-1">Check your connection, then try again.</p>
                     <button @onclick="LoadAsync" class="mt-4 px-4 py-2 rounded-full bg-white text-slate-900 font-bold text-xs inline-flex items-center gap-1.5">
                         <LucideIcon Name="rotate-ccw" Size="14" /> Try again
                     </button>
                 </div>
             </div>
         }
-        else if (active is null)
+        else if (next is null)
         {
-            <div class="md:col-span-3 p-8 space-y-3 animate-pulse" role="status" aria-label="Loading the active case">
-                <div id="hero-title" class="h-3 w-40 rounded bg-white/20"></div>
+            <div class="md:col-span-3 p-8 space-y-3 animate-pulse" role="status" aria-label="Loading your next case">
+                <div id="next-title" class="h-3 w-40 rounded bg-white/20"></div>
                 <div class="h-7 w-3/4 rounded bg-white/20"></div>
                 <div class="h-3 w-full rounded bg-white/10"></div>
-                <div class="h-3 w-2/3 rounded bg-white/10"></div>
             </div>
             <div class="md:col-span-2 h-56 md:h-auto bg-white/5"></div>
         }
         else
         {
             <div class="md:col-span-3 p-8 flex flex-col justify-center gap-4">
-                <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
-                    <span class="inline-flex items-center gap-1.5 font-bold text-emerald-300 uppercase">
-                        <span class="w-2 h-2 rounded-full bg-emerald-400" aria-hidden="true"></span>
-                        Active case
-                    </span>
-                    <span class="text-emerald-100">@active.Category.ToDisplayName() · @active.Patient.BedLocation</span>
-                </div>
+                <span class="text-xs font-bold text-emerald-300 uppercase tracking-wide">
+                    @(firstVisit ? "Start here" : "Continue where you left off")
+                </span>
                 <div>
-                    <h2 id="hero-title" class="text-2xl sm:text-3xl font-extrabold tracking-tight">@active.Title</h2>
-                    <p class="text-sm text-emerald-100 mt-1">@active.Patient.FullName, @active.Patient.Age @active.Patient.Gender</p>
+                    <h2 id="next-title" class="text-2xl sm:text-3xl font-extrabold tracking-tight">@next.Title</h2>
+                    <p class="text-sm text-emerald-100 mt-1">@next.Patient.FullName, @next.Patient.Age · @next.Patient.BedLocation · about @next.EstimatedDurationMinutes minutes</p>
                 </div>
-                <p class="text-sm text-emerald-50 leading-relaxed max-w-2xl">@active.Description</p>
-                <div class="flex flex-wrap items-center gap-2 text-xs font-mono text-emerald-100">
-                    <span class="inline-flex items-center gap-1"><LucideIcon Name="clock" Size="12" /> @active.EstimatedDurationMinutes mins</span>
-                    <span aria-hidden="true">·</span>
-                    <span>@active.Difficulty.ToDisplayName()</span>
-                </div>
+                <p class="text-sm text-emerald-50 leading-relaxed max-w-2xl">@next.Description</p>
                 <div class="flex flex-wrap items-center gap-3 pt-1">
-                    <button @onclick="@(() => Nav.NavigateTo($"briefing/{active.Id}"))" class="px-5 py-3 rounded-full bg-white text-slate-900 font-bold text-xs hover:bg-slate-100 transition shadow-md">
-                        View Briefing
+                    <button @onclick="StartNext" class="px-6 py-3 rounded-full bg-emerald-400 hover:bg-emerald-300 text-archealth-teal font-bold text-sm transition shadow-lg inline-flex items-center gap-1.5" data-primary-action>
+                        <LucideIcon Name="play" Size="16" /> @(firstVisit ? "Start your first case" : "Continue this case")
                     </button>
-                    <button @onclick="@(() => Nav.NavigateTo("simulation"))" class="px-6 py-3 rounded-full bg-emerald-400 hover:bg-emerald-300 text-archealth-teal font-bold text-xs transition shadow-lg inline-flex items-center gap-1.5">
-                        <LucideIcon Name="play" Size="14" /> Start Simulation
-                    </button>
+                    <a href="scenarios" class="px-5 py-3 rounded-full text-white font-semibold text-sm hover:bg-white/10 transition">
+                        Choose another case
+                    </a>
                 </div>
             </div>
-            <OrganImage Stage="@active.PrimaryOrganSystem" Eager="true"
-                        Alt="@($"Rendered anatomy for {active.Title}: {active.PrimaryOrganSystem} system")"
+            <OrganImage Stage="@next.PrimaryOrganSystem" Eager="true"
+                        Alt="@($"Rendered anatomy for {next.Title}: {next.PrimaryOrganSystem} system")"
                         Class="md:col-span-2 h-64 md:h-full min-h-64 !bg-gradient-to-b !from-slate-50 !to-emerald-50" />
         }
     </section>
 
-    <!-- Study shortcuts -->
-    <nav aria-label="Study shortcuts" class="grid grid-cols-1 sm:grid-cols-3 gap-5">
-        @foreach (var s in shortcuts)
-        {
-            <a href="@s.Href" class="bg-white border border-slate-200/80 rounded-card p-6 shadow-soft hover:border-studio-blue transition group block">
-                <span class="w-12 h-12 rounded-2xl @s.Tint flex items-center justify-center mb-4 group-hover:scale-110 transition" aria-hidden="true">
-                    <LucideIcon Name="@s.Icon" Size="24" />
-                </span>
-                <h3 class="text-base font-bold text-slate-900 group-hover:text-studio-blue transition">@s.Title</h3>
-                <p class="text-xs text-slate-500 mt-1 leading-relaxed">@s.Body</p>
-                <span class="text-xs font-bold text-studio-blue font-mono mt-4 inline-flex items-center gap-1">@s.Cta <LucideIcon Name="arrow-right" Size="12" /></span>
-            </a>
-        }
+    <!-- Three short ways to keep going -->
+    <nav aria-label="More to do" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <a href="review" class="bg-white border border-slate-200/80 rounded-card p-5 shadow-soft hover:border-studio-blue transition block" data-tile="review">
+            <LucideIcon Name="library" Size="22" Class="text-amber-700" />
+            <h3 class="text-base font-bold text-slate-900 mt-3">Review your cards</h3>
+            <p class="text-sm text-slate-600 mt-1">
+                @(dueCount == 0 ? "Nothing due right now." : dueCount == 1 ? "1 card is due today." : $"{dueCount} cards are due today.")
+            </p>
+        </a>
+        <a href="review/pnle" class="bg-white border border-slate-200/80 rounded-card p-5 shadow-soft hover:border-studio-blue transition block" data-tile="pnle">
+            <LucideIcon Name="file-pen-line" Size="22" Class="text-emerald-700" />
+            <h3 class="text-base font-bold text-slate-900 mt-3">Board exam practice</h3>
+            <p class="text-sm text-slate-600 mt-1">Situational questions with rationales.</p>
+        </a>
+        <a href="anatomy" class="bg-white border border-slate-200/80 rounded-card p-5 shadow-soft hover:border-studio-blue transition block" data-tile="learn">
+            <LucideIcon Name="book-open" Size="22" Class="text-studio-blue" />
+            <h3 class="text-base font-bold text-slate-900 mt-3">Learn the body</h3>
+            <p class="text-sm text-slate-600 mt-1">Explore organs in 3D: rotate, isolate and cut.</p>
+        </a>
     </nav>
-
-    <!-- Coach (below the hero, per Phase 16) -->
-    <ClinicalCoachPanel />
-
 </div>
 
 @code {
-    private List<Scenario>? scenarios;
-    private Scenario? active;
-    private bool loadFailed;
+    internal record GuideStep(string Title, string Body);
 
-    private record Shortcut(string Href, string Icon, string Tint, string Title, string Body, string Cta);
-
-    private static readonly Shortcut[] shortcuts =
+    internal static readonly GuideStep[] GuideSteps =
     {
-        new("anatomy", "layers", "bg-blue-50 text-studio-blue", "3D Anatomy Dissection",
-            "Isolate heart chambers, explore exploded views, and study Latin & Filipino terminology.", "Open 3D Viewer"),
-        new("review", "library", "bg-amber-50 text-amber-700", "Spaced Review Deck",
-            "SuperMemo SM-2 daily retrieval queue automatically populated with missed clinical decisions.", "Review Due Cards"),
-        new("pnle", "file-pen-line", "bg-emerald-50 text-emerald-700", "PNLE Board Simulator",
-            "5-option situational board examination questions with instant rationales and pass benchmarks.", "Start Board Drill"),
+        new("Pick a case", "In Practice, choose a case and read its briefing: who the patient is and what you must do."),
+        new("Care for the patient", "At the bedside, drag equipment from the tray onto the patient and watch the monitor respond."),
+        new("Review", "After the case, study the cards it adds to your deck under Review."),
     };
 
-    protected override Task OnInitializedAsync() => LoadAsync();
+    private Scenario? next;
+    private bool loadFailed;
+    private bool firstVisit = true;
+    private bool showGuide;
+    private int dueCount;
+
+    protected override async Task OnInitializedAsync()
+    {
+        dueCount = DeckService.GetDueCount();
+        showGuide = await Storage.GetSettingAsync(OfflineStorageService.OnboardedKey, "false") != "true";
+        await LoadAsync();
+    }
 
     private async Task LoadAsync()
     {
         loadFailed = false;
         try
         {
-            scenarios = await Provider.GetScenariosAsync();
-            active = scenarios.FirstOrDefault(s => s.Id == ScenarioProvider.ActiveScenarioId) ?? scenarios.FirstOrDefault();
-            loadFailed = active is null;
+            var lastCase = await Storage.GetSettingAsync(OfflineStorageService.LastCaseKey);
+            firstVisit = string.IsNullOrWhiteSpace(lastCase);
+            var all = await Provider.GetScenariosAsync();
+            next = all.FirstOrDefault(s => s.Id == lastCase) ?? all.FirstOrDefault(s => s.Id == ScenarioProvider.ActiveScenarioId) ?? all.FirstOrDefault();
+            loadFailed = next is null;
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[Dashboard] Could not load scenarios: {ex.Message}");
+            Console.WriteLine($"[Home] Could not load cases: {ex.Message}");
             loadFailed = true;
         }
+    }
+
+    /// <summary>A first case starts at its briefing (prebriefing); a returning student goes straight back in.</summary>
+    private void StartNext()
+    {
+        if (next is null) return;
+        Nav.NavigateTo(!firstVisit && ScenarioProvider.IsPlayable(next.Id) ? $"simulation/{next.Id}" : $"briefing/{next.Id}");
+    }
+
+    private async Task DismissGuide()
+    {
+        showGuide = false;
+        await Storage.SaveSettingAsync(OfflineStorageService.OnboardedKey, "true");
     }
 }

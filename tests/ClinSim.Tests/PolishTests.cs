@@ -105,19 +105,18 @@ public class PolishTests : BunitContext
     }
 
     [Fact]
-    public void Dashboard_leads_with_the_active_case_hero()
+    public void Home_leads_with_the_next_case()
     {
+        Services.AddSingleton<OfflineStorageService>();
+        Services.AddSingleton<SpacedRepetitionService>();
+        JSInterop.Mode = JSRuntimeMode.Loose;
         var cut = Render<ClinSim.Pages.Dashboard>();
         cut.WaitForAssertion(() => Assert.Contains("Acute Respiratory Distress", cut.Find("[data-dashboard-hero]").TextContent), TimeSpan.FromSeconds(5));
 
         var hero = cut.Find("[data-dashboard-hero]");
         Assert.Equal("respiratory", hero.QuerySelector("[data-organ-image]")!.GetAttribute("data-organ-image"));
         Assert.Contains("Maria Santos", hero.TextContent);
-
-        // The hero comes before the coach panel.
-        var markup = cut.Markup;
-        Assert.True(markup.IndexOf("data-dashboard-hero", StringComparison.Ordinal) < markup.IndexOf("Clinical Diagnostic Coach", StringComparison.Ordinal));
-        AssertNoRawEnumText(markup);
+        AssertNoRawEnumText(cut.Markup);
     }
 
     /// <summary>Multi-word enum names (e.g. "ClinicalAssessment") must be shown through ToDisplayName().</summary>
