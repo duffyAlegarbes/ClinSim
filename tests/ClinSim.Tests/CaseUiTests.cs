@@ -19,6 +19,8 @@ public class CaseUiTests : BunitContext
         Services.AddSingleton(_engine);
         Services.AddSingleton(_deck);
         Services.AddSingleton<OfflineStorageService>();
+        Services.AddSingleton(TestHttp.Wwwroot());
+        Services.AddSingleton<ScenarioProvider>();
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
 
@@ -166,9 +168,16 @@ public class CaseUiTests : BunitContext
         var before = _deck.GetAllCards().Count;
 
         cut.FindAll("[data-make-card]")[0].Click();
+        var dialog = cut.Find("[data-card-dialog]");
+        Assert.Contains("What does the nurse do?", dialog.QuerySelector("[data-field=front]")!.GetAttribute("value") ?? dialog.QuerySelector("[data-field=front]")!.TextContent);
+        cut.Find("[data-save]").Click();
 
         Assert.Equal(before + 1, _deck.GetAllCards().Count);
-        Assert.Equal("Remediation", _deck.GetAllCards()[0].Category);
+        var card = _deck.GetAllCards()[0];
+        Assert.Equal("Remediation", card.Category);
+        Assert.Equal("respiratory-distress", card.CaseId);
+        Assert.Equal(FlashcardDeck.MyCardsName, _deck.GetDeck(card.DeckId)!.Name);
+        Assert.Empty(cut.FindAll("[data-card-dialog]"));
         Assert.True(cut.FindAll("[data-make-card]")[0].HasAttribute("disabled"));
     }
 

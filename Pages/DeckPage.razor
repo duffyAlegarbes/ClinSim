@@ -1,0 +1,221 @@
+@page "/review/decks/{Id}"
+@using ClinSim.Services
+@using ClinSim.Models
+@inject SpacedRepetitionService Decks
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@implements IDisposable
+
+@* One deck (Phase 22): its cards, the editor, rename and delete, and export as a ClinSim deck file or CSV.
+   The starter deck is read-only: its cards can be studied and exported, not changed. *@
+<PageTitle>@(deck?.Name ?? "Deck") · ClinSim</PageTitle>
+
+<div class="max-w-4xl mx-auto space-y-6 pb-20">
+    <ReviewTabs />
+
+    @if (!loaded)
+    {
+        <div class="h-64 rounded-panel bg-slate-100 animate-pulse border border-studio-border"></div>
+    }
+    else if (deck == null)
+    {
+        <section class="bg-white border border-studio-border rounded-panel p-8 shadow-soft space-y-3" role="status" data-deck-missing>
+            <h1 class="text-2xl font-extrabold text-slate-900">Deck not found</h1>
+            <a href="review" class="text-sm font-bold text-studio-blue hover:underline">Back to all decks</a>
+        </section>
+    }
+    else
+    {
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-studio-border pb-4">
+            <div class="min-w-0 space-y-1">
+                <a href="review" class="text-xs font-bold text-slate-600 hover:text-studio-blue inline-flex items-center gap-1"><LucideIcon Name="arrow-left" Size="14" /> All decks</a>
+                @if (renaming)
+                {
+                    <form class="flex gap-2" @onsubmit="Rename" @onsubmit:preventDefault data-rename-form>
+                        <label for="deck-name" class="sr-only">Deck name</label>
+                        <input id="deck-name" type="text" @bind="nameDraft" class="rounded-xl border border-studio-border px-3 py-2 text-lg font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-studio-blue" />
+                        <button type="submit" class="px-4 py-2 rounded-full bg-studio-blue text-white text-sm font-bold" data-rename-save>Save</button>
+                        <button type="button" @onclick="() => renaming = false" class="px-4 py-2 rounded-full border border-studio-border text-sm font-bold text-slate-700">Cancel</button>
+                    </form>
+                }
+                else
+                {
+                    <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight break-words" data-deck-title>@deck.Name</h1>
+                }
+                <p class="text-xs text-slate-500 font-mono">@cards.Count card@(cards.Count == 1 ? "" : "s") · @Decks.GetDueCount(deck.Id) due@(deck.ReadOnly ? " · built in, read-only" : "")</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <a href="@($"review/study/{deck.Id}")" class="px-4 py-2 rounded-full bg-studio-blue text-white text-xs font-bold hover:bg-blue-600">Study</a>
+                <button type="button" @onclick="ExportJsonAsync" class="px-4 py-2 rounded-full border border-studio-border text-xs font-bold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1" data-export="json">
+                    <LucideIcon Name="download" Size="14" /> Deck file
+                </button>
+                <button type="button" @onclick="ExportCsvAsync" class="px-4 py-2 rounded-full border border-studio-border text-xs font-bold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1" data-export="csv">
+                    <LucideIcon Name="download" Size="14" /> CSV
+                </button>
+                @if (!deck.ReadOnly)
+                {
+                    <button type="button" @onclick="StartRename" class="px-4 py-2 rounded-full border border-studio-border text-xs font-bold text-slate-700 hover:bg-slate-50" data-rename>Rename</button>
+                    <button type="button" @onclick="() => confirmDelete = true" class="px-4 py-2 rounded-full border border-rose-200 text-xs font-bold text-rose-700 hover:bg-rose-50" data-delete-deck>Delete deck</button>
+                }
+            </div>
+        </div>
+
+        @if (confirmDelete)
+        {
+            <div class="rounded-card border border-rose-200 bg-rose-50 p-4 flex flex-wrap items-center justify-between gap-3" role="alertdialog" aria-labelledby="delete-q" data-confirm-delete>
+                <p id="delete-q" class="text-sm text-rose-900">Delete "@deck.Name" and its @cards.Count card@(cards.Count == 1 ? "" : "s")? This cannot be undone; export it first to keep a copy.</p>
+                <div class="flex gap-2">
+                    <button type="button" @onclick="() => confirmDelete = false" class="px-4 py-2 rounded-full border border-studio-border bg-white text-sm font-bold text-slate-700">Keep it</button>
+                    <button type="button" @onclick="DeleteDeck" class="px-4 py-2 rounded-full bg-rose-600 text-white text-sm font-bold hover:bg-rose-700" data-delete-confirm>Delete</button>
+                </div>
+            </div>
+        }
+
+        @if (!deck.ReadOnly)
+        {
+            <section class="bg-white border border-studio-border rounded-card p-5 shadow-soft space-y-3" aria-labelledby="editor-title">
+                <h2 id="editor-title" class="text-sm font-bold text-slate-900">@(editing == null ? "Add a card" : "Edit card")</h2>
+                <CardEditor Card="editing" DeckId="@deck.Id" OnSaved="Saved" OnCancel="() => editing = null" />
+                @if (savedMessage != null)
+                {
+                    <p class="text-xs font-semibold text-emerald-700" role="status" data-saved-card>@savedMessage</p>
+                }
+            </section>
+        }
+        else
+        {
+            <p class="text-xs text-slate-600 bg-slate-50 border border-studio-border rounded-card p-4">
+                The starter deck holds the built-in sample cards. You can study and export it, but not change it.
+                Instructor decks will be separate (Phase 24).
+            </p>
+        }
+
+        <section class="space-y-2" aria-labelledby="cards-title">
+            <h2 id="cards-title" class="text-sm font-bold text-slate-900">Cards</h2>
+            @if (cards.Count == 0)
+            {
+                <p class="text-xs text-slate-500" data-no-cards>No cards yet.</p>
+            }
+            <ul class="space-y-2">
+                @foreach (var c in Notes)
+                {
+                    <li class="bg-white border border-studio-border rounded-card p-4 shadow-soft flex items-start justify-between gap-3" data-card-row="@c.Id" data-kind="@c.Kind">
+                        <div class="min-w-0 space-y-1">
+                            <p class="text-sm font-semibold text-slate-900 break-words">@Summary(c)</p>
+                            <p class="text-caption text-slate-500 font-mono">
+                                @CardKind.Label(c.Kind)@(c.Kind == CardKind.Cloze ? $" · {cards.Count(x => x.NoteId == c.NoteId)} cards" : "")
+                                @(PnleArea.Short(c.NpArea) is { } np ? $" · {np}" : "")
+                                @(c.Tags.Count > 0 ? " · " + string.Join(", ", c.Tags.Select(t => "#" + t)) : "")
+                                · due @(c.IsDue ? "now" : c.DueDate.ToLocalTime().ToString("d MMM"))
+                            </p>
+                        </div>
+                        @if (!deck.ReadOnly)
+                        {
+                            <div class="shrink-0 flex gap-1">
+                                <button type="button" @onclick="() => Edit(c)" class="p-2 rounded-full text-slate-600 hover:bg-slate-100" aria-label="Edit card" data-edit-card="@c.Id">
+                                    <LucideIcon Name="pencil" Size="16" />
+                                </button>
+                                <button type="button" @onclick="() => DeleteCard(c)" class="p-2 rounded-full text-rose-600 hover:bg-rose-50" aria-label="Delete card" data-delete-card="@c.Id">
+                                    <LucideIcon Name="trash-2" Size="16" />
+                                </button>
+                            </div>
+                        }
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+</div>
+
+@code {
+    [Parameter] public string Id { get; set; } = "";
+
+    private FlashcardDeck? deck;
+    private List<Flashcard> cards = new();
+    private bool loaded;
+    private bool renaming;
+    private bool confirmDelete;
+    private string nameDraft = "";
+    private Flashcard? editing;
+    private string? savedMessage;
+
+    /// <summary>One row per note: cloze siblings show once.</summary>
+    private IEnumerable<Flashcard> Notes => cards.GroupBy(c => c.NoteId ?? c.Id).Select(g => g.OrderBy(c => c.ClozeIndex).First());
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await Decks.LoadAsync();
+        Load();
+        loaded = true;
+    }
+
+    protected override void OnInitialized() => Decks.OnChanged += Changed;
+    public void Dispose() => Decks.OnChanged -= Changed;
+    private void Changed() => InvokeAsync(() => { Load(); StateHasChanged(); });
+
+    private void Load()
+    {
+        deck = Decks.GetDeck(Id);
+        cards = deck == null ? new() : Decks.CardsIn(Id).ToList();
+    }
+
+    private static string Summary(Flashcard c) => c.Kind == CardKind.Cloze ? Cloze.Plain(c.Front, 0, false) : c.Front;
+
+    private void StartRename()
+    {
+        nameDraft = deck!.Name;
+        renaming = true;
+    }
+
+    private void Rename()
+    {
+        Decks.RenameDeck(Id, nameDraft);
+        renaming = false;
+    }
+
+    private void DeleteDeck()
+    {
+        Decks.DeleteDeck(Id);
+        Nav.NavigateTo("review");
+    }
+
+    private void Edit(Flashcard c)
+    {
+        editing = c;
+        savedMessage = null;
+    }
+
+    private void DeleteCard(Flashcard c)
+    {
+        Decks.DeleteCard(c.Id);
+        if (editing?.Id == c.Id) editing = null;
+    }
+
+    private void Saved(IReadOnlyList<Flashcard> saved)
+    {
+        savedMessage = editing == null
+            ? $"Added {saved.Count} card{(saved.Count == 1 ? "" : "s")}."
+            : "Card saved.";
+        editing = null;
+        Load();
+    }
+
+    private static string FileName(string name, string ext)
+    {
+        var safe = new string(name.Select(ch => char.IsLetterOrDigit(ch) ? char.ToLowerInvariant(ch) : '-').ToArray()).Trim('-');
+        while (safe.Contains("--")) safe = safe.Replace("--", "-");
+        return $"{(safe.Length == 0 ? "deck" : safe)}.clinsim-deck.{ext}";
+    }
+
+    private async Task ExportJsonAsync() =>
+        await Download(FileName(deck!.Name, "json"), Decks.ExportJson(Id), "application/json");
+
+    private async Task ExportCsvAsync() =>
+        await Download(FileName(deck!.Name, "csv").Replace(".clinsim-deck", ""), Decks.ExportCsv(Id), "text/csv");
+
+    private async Task Download(string fileName, string text, string mime)
+    {
+        try { await JS.InvokeAsync<bool>("clinsimStorage.downloadText", fileName, text, mime); }
+        catch (JSException) { }
+    }
+}

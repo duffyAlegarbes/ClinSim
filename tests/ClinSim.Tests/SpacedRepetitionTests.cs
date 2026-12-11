@@ -115,7 +115,7 @@ public class SpacedRepetitionTests
         service.AddMissedCard("Q", "A", "Acute Respiratory Distress");
 
         Assert.Equal(initialDue + 1, service.GetDueCount());
-        Assert.Equal("Remediation", service.GetDueCards()[0].Category);
+        Assert.Contains(service.GetDueCards(), c => c.Category == "Remediation" && c.SourceCaseLink == "Acute Respiratory Distress");
     }
 
     [Fact]

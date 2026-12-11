@@ -102,7 +102,9 @@
     protected override async Task OnInitializedAsync()
     {
         Nav.LocationChanged += OnLocationChanged;
+        DeckService.OnChanged += OnDeckChanged;
         isOnline = await Storage.IsOnlineAsync();
+        await DeckService.LoadAsync(); // the saved decks, for the due badge
     }
 
     private void ToggleMenu() => menuOpen = !menuOpen;
@@ -115,5 +117,11 @@
         InvokeAsync(StateHasChanged);
     }
 
-    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
+    private void OnDeckChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+        DeckService.OnChanged -= OnDeckChanged;
+    }
 }

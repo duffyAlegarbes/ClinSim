@@ -4,8 +4,12 @@ window.clinsimStorage = {
     dbVersion: 1,
     db: null,
 
+    opening: null,
+
     initDb: function () {
-        return new Promise((resolve, reject) => {
+        // One open request shared by every caller, so writes keep their order on a fresh page.
+        if (this.opening) return this.opening;
+        return this.opening = new Promise((resolve, reject) => {
             if (this.db) return resolve(true);
 
             const request = indexedDB.open(this.dbName, this.dbVersion);
@@ -27,6 +31,7 @@ window.clinsimStorage = {
 
             request.onerror = (event) => {
                 console.error('[ClinSim Storage] IndexedDB initialization error:', event);
+                this.opening = null;
                 reject(false);
             };
         });
@@ -130,6 +135,20 @@ window.clinsimStorage = {
             console.error('Import parse error:', e);
             return false;
         }
+    },
+
+    // Save text as a file (deck export). Works offline: the file is made in the browser.
+    downloadText: function (fileName, text, mimeType) {
+        const blob = new Blob([text], { type: mimeType || 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return true;
     },
 
     isOnline: function () {

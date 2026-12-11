@@ -1,0 +1,106 @@
+@* One flashcard in a study session (Phase 22). Basic: front, then back. Cloze: the text with this card's
+   deletion hidden, then shown. Multiple choice: pick an option, then see right or wrong and the rationale. *@
+@using ClinSim.Models
+@using ClinSim.Services
+
+<div class="space-y-4" data-card-face="@Card.Kind" data-card-id="@Card.Id">
+    <div class="flex flex-wrap items-center gap-1.5 text-caption font-mono">
+        <span class="px-2 py-0.5 rounded-full bg-blue-50 text-studio-blue font-bold">@CardKind.Label(Card.Kind)</span>
+        @if (!string.IsNullOrEmpty(DeckName))
+        {
+            <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">@DeckName</span>
+        }
+        @if (PnleArea.Short(Card.NpArea) is { } np)
+        {
+            <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">@np</span>
+        }
+        @if (!string.IsNullOrEmpty(Card.SourceCaseLink))
+        {
+            <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Case: @Card.SourceCaseLink</span>
+        }
+        @if (!string.IsNullOrEmpty(Card.StructureLabel))
+        {
+            <a href="@($"anatomy?structure={Uri.EscapeDataString(Card.Structure ?? "")}")" class="px-2 py-0.5 rounded-full bg-slate-100 text-studio-blue hover:underline" data-structure-link>Body: @Card.StructureLabel</a>
+        }
+        @foreach (var t in Card.Tags)
+        {
+            <span class="px-2 py-0.5 rounded-full border border-slate-200 text-slate-500">#@t</span>
+        }
+    </div>
+
+    @if (Card.Kind == CardKind.Cloze)
+    {
+        <p class="text-lg sm:text-xl font-bold text-slate-900 leading-snug whitespace-pre-line" data-cloze-text>
+            @foreach (var part in Cloze.Parts(Card.Front, Card.ClozeIndex, Revealed))
+            {
+                @if (part.Kind == ClozePartKind.Blank)
+                {
+                    <span class="px-1.5 rounded-lg bg-blue-50 text-studio-blue border border-blue-200" data-cloze-blank>@part.Text</span>
+                }
+                else if (part.Kind == ClozePartKind.Answer)
+                {
+                    <mark class="px-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200" data-cloze-answer>@part.Text</mark>
+                }
+                else
+                {
+                    @part.Text
+                }
+            }
+        </p>
+    }
+    else
+    {
+        <h2 class="text-lg sm:text-xl font-bold text-slate-900 leading-snug whitespace-pre-line" data-card-front>@Card.Front</h2>
+    }
+
+    @if (Card.Kind == CardKind.Mcq)
+    {
+        <fieldset class="space-y-2" data-mcq>
+            <legend class="sr-only">Choose an answer</legend>
+            @for (var i = 0; i < Card.Options.Count; i++)
+            {
+                var index = i;
+                <button type="button" @onclick="() => Pick(index)" disabled="@Revealed" data-mcq-option="@index"
+                        data-result="@(Revealed ? (index == Card.CorrectOption ? "correct" : index == Picked ? "wrong" : "other") : null)"
+                        class="w-full text-left px-4 py-3 rounded-2xl border text-sm transition disabled:cursor-default @OptionClass(index)">
+                    <span class="font-mono font-bold mr-2">@((char)('A' + index)).</span>@Card.Options[index]
+                </button>
+            }
+        </fieldset>
+    }
+
+    @if (Revealed)
+    {
+        @if (Card.Kind == CardKind.Mcq)
+        {
+            <p class="text-sm font-bold @(Picked == Card.CorrectOption ? "text-emerald-700" : "text-rose-700")" role="status" data-mcq-result>
+                @(Picked == Card.CorrectOption ? "Correct." : $"Not quite: the answer is {(char)('A' + Card.CorrectOption)}.")
+            </p>
+        }
+        @if (!string.IsNullOrWhiteSpace(Card.Back))
+        {
+            <div class="space-y-1 bg-slate-50/70 p-5 rounded-2xl border border-slate-200/70" data-card-back>
+                <span class="text-caption font-mono uppercase font-bold text-emerald-700 block">@(Card.Kind == CardKind.Mcq ? "Rationale" : Card.Kind == CardKind.Cloze ? "Notes" : "Answer")</span>
+                <p class="text-sm text-slate-700 leading-relaxed whitespace-pre-line">@Card.Back</p>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Flashcard Card { get; set; } = new();
+    [Parameter] public string? DeckName { get; set; }
+    [Parameter] public bool Revealed { get; set; }
+    /// <summary>Multiple choice: the option picked (or null).</summary>
+    [Parameter] public int? Picked { get; set; }
+    /// <summary>Multiple choice: an option was picked (the page reveals the card).</summary>
+    [Parameter] public EventCallback<int> OnPick { get; set; }
+
+    private Task Pick(int index) => OnPick.InvokeAsync(index);
+
+    private string OptionClass(int index) =>
+        !Revealed ? "border-studio-border hover:border-studio-blue hover:bg-blue-50/40"
+        : index == Card.CorrectOption ? "border-emerald-300 bg-emerald-50 text-emerald-900"
+        : index == Picked ? "border-rose-300 bg-rose-50 text-rose-900"
+        : "border-slate-100 text-slate-500";
+}

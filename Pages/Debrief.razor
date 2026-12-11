@@ -4,7 +4,6 @@
 @using ClinSim.Models
 @inject PhysiologyEngine Sim
 @inject NavigationManager Nav
-@inject SpacedRepetitionService Deck
 @inject OfflineStorageService Storage
 
 @*
@@ -126,11 +125,9 @@ else
                     }
                     @if (!o.Met)
                     {
-                        var added = carded.Contains(o.Objective.Id);
-                        <button type="button" @onclick="() => MakeCard(o)" disabled="@added" data-make-card="@o.Objective.Id"
-                                class="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-studio-border bg-white text-xs font-bold text-studio-blue hover:bg-blue-50 disabled:text-emerald-700 disabled:cursor-default">
-                            <LucideIcon Name="@(added ? "circle-check" : "library")" Size="14" /> @(added ? "Flashcard added to your review deck" : "Make a flashcard")
-                        </button>
+                        <div class="mt-1">
+                            <QuickCardButton Key="@o.Objective.Id" Prefill="CardFor(o)" Once="true" />
+                        </div>
                     }
                 </article>
             }
@@ -204,7 +201,6 @@ else
     private string reactions = "";
     private string reflection = "";
     private bool saved;
-    private readonly HashSet<string> carded = new();
 
     private string ReactionsKey => $"debrief:{report?.ScenarioId}:reactions";
     private string ReflectionKey => $"debrief:{report?.ScenarioId}:reflection";
@@ -224,16 +220,23 @@ else
         saved = true;
     }
 
-    /// <summary>A review card for a missed objective: the objective on the front, the expected actions on the back.</summary>
-    private void MakeCard(ObjectiveResult o)
+    /// <summary>A review card for a missed objective: the objective on the front, the expected actions on the back.
+    /// The student can edit it before saving.</summary>
+    private Flashcard CardFor(ObjectiveResult o)
     {
         var expected = o.Objective.Evidence.Select(id => Sim.Case?.Action(id)?.Label ?? id);
-        Deck.AddMissedCard(
-            $"{report!.CaseTitle}: {o.Objective.Text} What does the nurse do?",
-            $"Expected: {string.Join("; ", expected)}.",
-            report.CaseTitle);
-        carded.Add(o.Objective.Id);
+        return cardsFor.TryGetValue(o.Objective.Id, out var c) ? c : cardsFor[o.Objective.Id] = new Flashcard
+        {
+            Front = $"{report!.CaseTitle}: {o.Objective.Text} What does the nurse do?",
+            Back = $"Expected: {string.Join("; ", expected)}.",
+            CaseId = report.ScenarioId,
+            SourceCaseLink = report.CaseTitle,
+            Category = "Remediation",
+            Tags = new() { "debrief" },
+        };
     }
+
+    private readonly Dictionary<string, Flashcard> cardsFor = new();
 
     private void Retry() => Nav.NavigateTo($"simulation/{report?.ScenarioId}");
 

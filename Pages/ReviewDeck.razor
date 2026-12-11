@@ -1,136 +1,123 @@
 @page "/review"
 @using ClinSim.Services
 @using ClinSim.Models
-@inject SpacedRepetitionService DeckService
+@inject SpacedRepetitionService Decks
 @inject NavigationManager Nav
+@implements IDisposable
 
-<div class="max-w-3xl mx-auto space-y-6 pb-20">
+@* Flashcards home (Batch 2, Phase 22): "Study all due" across decks, the read-only starter deck, the
+   student's own decks, a new-deck form and import (ClinSim deck file or CSV). All on this device. *@
+<PageTitle>Flashcards · ClinSim</PageTitle>
+
+<div class="max-w-4xl mx-auto space-y-6 pb-20">
     <ReviewTabs />
-    
-    <!-- Header -->
-    <div class="flex items-center justify-between border-b border-studio-border pb-4">
-        <div>
-            <div class="flex items-center gap-2">
-                <span class="text-xs font-mono font-bold text-studio-blue uppercase">Daily Clinical Memory Engine</span>
-                <span class="px-2 py-0.5 rounded-full bg-blue-50 text-studio-blue text-caption font-mono font-bold">SM-2 Spaced Repetition</span>
-            </div>
-            <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">Review Deck</h1>
-            <p class="text-xs text-slate-500">5–10 minute retrieval practice for Philippine nursing & clinical trainees</p>
-        </div>
 
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-studio-border pb-4">
+        <div>
+            <p class="text-xs font-mono font-bold text-studio-blue uppercase">SM-2 spaced repetition</p>
+            <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">Flashcards</h1>
+            <p class="text-xs text-slate-500">Make your own decks, study what is due, and share decks with classmates. Saved on this device.</p>
+        </div>
+        <a href="review/study" class="shrink-0 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-studio-blue text-white text-sm font-bold shadow-floating hover:bg-blue-600" data-study-all>
+            <LucideIcon Name="library" Size="16" /> Study all due (@Decks.GetDueCount())
+        </a>
     </div>
 
-    @if (dueCards.Count == 0)
-    {
-        <div class="bg-white border border-studio-border rounded-panel p-12 text-center shadow-soft space-y-3">
-            <LucideIcon Name="party-popper" Size="40" Class="mx-auto text-studio-blue" />
-            <h2 class="text-lg font-bold text-slate-900">You're All Caught Up for Today!</h2>
-            <p class="text-xs text-slate-500 max-w-md mx-auto">Zero cards due right now. Next spaced repetition reviews are scheduled automatically based on your mastery intervals.</p>
-            <div class="pt-3">
-                <button @onclick="@(() => Nav.NavigateTo("review/challenges"))" class="px-5 py-2.5 bg-studio-blue text-white font-bold text-xs rounded-full shadow-floating hover:opacity-90 transition">
-                    Try Clinical Challenges &rarr;
-                </button>
-            </div>
-        </div>
-    }
-    else
-    {
-        <!-- Progress Counter -->
-        <div class="flex justify-between items-center text-xs font-mono text-slate-500 px-1">
-            <span>Card @(currentIndex + 1) of @dueCards.Count</span>
-            <span>Category: <strong class="text-studio-blue">@CurrentCard.Category</strong></span>
-        </div>
-
-        <!-- The Interactive Flip Card (Archealth Styling) -->
-        <div class="bg-white border border-studio-border rounded-panel p-8 min-h-[300px] shadow-soft flex flex-col justify-between transition-all">
-            <div class="space-y-4">
-                <div class="flex justify-between items-center text-xs font-mono">
-                    <span class="text-caption font-bold text-slate-500 uppercase tracking-wider">Clinical Prompt</span>
-                    <span class="text-caption text-slate-500 bg-slate-50 px-2.5 py-1 rounded-full border border-slate-100 font-bold">
-                        Linked: @CurrentCard.SourceCaseLink
-                    </span>
-                </div>
-
-                <!-- Card Front (Question) -->
-                <h2 class="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
-                    @CurrentCard.Front
-                </h2>
-
-                <!-- Card Back (Revealed Answer) -->
-                @if (isFlipped)
-                {
-                    <div class="pt-5 border-t border-slate-100 space-y-2 bg-slate-50/70 p-5 rounded-2xl border border-slate-200/70">
-                        <span class="text-caption font-mono uppercase font-bold text-emerald-700 block">Evidence-Based Rationale:</span>
-                        <p class="text-xs text-slate-700 leading-relaxed font-sans">
-                            @CurrentCard.Back
-                        </p>
-                    </div>
-                }
-            </div>
-
-            <!-- Card Bottom Controls -->
-            <div class="pt-6">
-                @if (!isFlipped)
-                {
-                    <button @onclick="() => isFlipped = true" class="w-full py-3.5 bg-studio-blue hover:bg-blue-600 text-white font-bold text-xs rounded-full shadow-floating transition">
-                        Reveal Clinical Answer (Space)
-                    </button>
-                }
-                else
-                {
-                    <!-- SM-2 Confidence Buttons -->
-                    <div class="space-y-2">
-                        <span class="text-caption font-mono text-slate-500 uppercase font-bold block text-center">Rate your recall accuracy:</span>
-                        <div class="grid grid-cols-4 gap-2 text-xs font-mono font-bold">
-                            <button @onclick="() => GradeCard(0)" class="py-3 rounded-2xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition">
-                                <span class="block text-sm">Again</span>
-                                <span class="text-caption font-normal text-rose-700 block">&lt; 10 min</span>
-                            </button>
-                            <button @onclick="() => GradeCard(2)" class="py-3 rounded-2xl bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition">
-                                <span class="block text-sm">Hard</span>
-                                <span class="text-caption font-normal text-amber-700 block">1 day</span>
-                            </button>
-                            <button @onclick="() => GradeCard(3)" class="py-3 rounded-2xl bg-blue-50 text-studio-blue border border-blue-200 hover:bg-blue-100 transition">
-                                <span class="block text-sm">Good</span>
-                                <span class="text-caption font-normal text-blue-400 block">3 days</span>
-                            </button>
-                            <button @onclick="() => GradeCard(5)" class="py-3 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition">
-                                <span class="block text-sm">Easy</span>
-                                <span class="text-caption font-normal text-emerald-700 block">6+ days</span>
-                            </button>
+    <section class="space-y-3" aria-labelledby="decks-title">
+        <h2 id="decks-title" class="sr-only">Decks</h2>
+        <ul class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            @foreach (var d in Decks.Decks)
+            {
+                var cards = Decks.CardsIn(d.Id).Count;
+                var due = Decks.GetDueCount(d.Id);
+                <li class="bg-white border border-studio-border rounded-card p-4 shadow-soft space-y-3" data-deck="@d.Id" data-deck-name="@d.Name">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <a href="@($"review/decks/{d.Id}")" class="text-base font-bold text-slate-900 hover:text-studio-blue break-words">@d.Name</a>
+                            <p class="text-xs text-slate-500 font-mono" data-deck-counts>@cards card@(cards == 1 ? "" : "s") · @due due</p>
                         </div>
+                        @if (d.ReadOnly)
+                        {
+                            <span class="shrink-0 inline-flex items-center gap-1 text-caption font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600" title="Built-in sample cards. Study them; they cannot be edited." data-read-only>
+                                <LucideIcon Name="lock" Size="12" /> Built in, read-only
+                            </span>
+                        }
                     </div>
-                }
+                    <div class="flex flex-wrap gap-2">
+                        @if (due > 0)
+                        {
+                            <a href="@($"review/study/{d.Id}")" class="px-3 py-1.5 rounded-full text-xs font-bold bg-studio-blue text-white hover:bg-blue-600" data-study-deck="@d.Id">Study (@due)</a>
+                        }
+                        else
+                        {
+                            <span class="px-3 py-1.5 rounded-full text-xs font-bold border border-studio-border text-slate-500">Nothing due</span>
+                        }
+                        <a href="@($"review/decks/{d.Id}")" class="px-3 py-1.5 rounded-full border border-studio-border text-xs font-bold text-slate-700 hover:bg-slate-50" data-open-deck="@d.Id">@(d.ReadOnly ? "View cards" : "Edit cards")</a>
+                    </div>
+                </li>
+            }
+        </ul>
+    </section>
+
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <form class="bg-white border border-studio-border rounded-card p-4 shadow-soft space-y-2" @onsubmit="CreateDeck" @onsubmit:preventDefault data-new-deck>
+            <label for="new-deck" class="block text-sm font-bold text-slate-900">New deck</label>
+            <div class="flex gap-2">
+                <input id="new-deck" type="text" @bind="newDeckName" placeholder="e.g. Maternal and child"
+                       class="flex-1 min-w-0 rounded-xl border border-studio-border px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-studio-blue" />
+                <button type="submit" class="px-4 py-2 rounded-full bg-studio-blue text-white text-sm font-bold hover:bg-blue-600">Create</button>
             </div>
+        </form>
+
+        <div class="bg-white border border-studio-border rounded-card p-4 shadow-soft space-y-2" data-import>
+            <label for="import-deck" class="block text-sm font-bold text-slate-900">Import a deck</label>
+            <p class="text-xs text-slate-500">A ClinSim deck file (.json) or a CSV with a header row (front, back, and optionally kind, options, correct, tags, npArea, caseId).</p>
+            <InputFile id="import-deck" OnChange="ImportAsync" accept=".json,.csv,application/json,text/csv"
+                       class="block w-full text-xs text-slate-600 file:mr-3 file:px-4 file:py-2 file:rounded-full file:border-0 file:bg-slate-100 file:text-slate-800 file:font-bold" />
+            @if (importMessage != null)
+            {
+                <p class="text-xs font-semibold @(importOk ? "text-emerald-700" : "text-rose-700")" role="status" data-import-result>@importMessage</p>
+            }
         </div>
-    }
+    </section>
 </div>
 
 @code {
-    private List<Flashcard> dueCards = new();
-    private int currentIndex = 0;
-    private bool isFlipped = false;
+    private const long MaxImportBytes = 2 * 1024 * 1024;
+    private string newDeckName = "";
+    private string? importMessage;
+    private bool importOk;
 
-    private Flashcard CurrentCard => dueCards[currentIndex];
-
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
-        dueCards = DeckService.GetDueCards();
+        Decks.OnChanged += Refresh;
+        await Decks.LoadAsync();
     }
 
-    private void GradeCard(int rating)
+    public void Dispose() => Decks.OnChanged -= Refresh;
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    private void CreateDeck()
     {
-        DeckService.ReviewCard(CurrentCard.Id, rating);
-        isFlipped = false;
-        
-        if (currentIndex < dueCards.Count - 1)
+        var deck = Decks.CreateDeck(newDeckName);
+        newDeckName = "";
+        Nav.NavigateTo($"review/decks/{deck.Id}");
+    }
+
+    private async Task ImportAsync(InputFileChangeEventArgs e)
+    {
+        try
         {
-            currentIndex++;
+            using var reader = new StreamReader(e.File.OpenReadStream(MaxImportBytes));
+            var text = await reader.ReadToEndAsync();
+            var result = Decks.Import(text, e.File.Name);
+            importOk = result.Ok;
+            importMessage = result.Message;
         }
-        else
+        catch (IOException)
         {
-            dueCards = DeckService.GetDueCards();
-            currentIndex = 0;
+            importOk = false;
+            importMessage = "That file is too large (2 MB at most) or could not be read.";
         }
     }
 }
