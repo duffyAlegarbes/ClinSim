@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clinsim.local/data/cases/case.schema.json",
+  "title": "ClinSim case, schema v2",
+  "description": "One case for the case engine (Batch 2, Phase 21). Cross-references (state, action and finding ids) are checked by tests/ClinSim.Tests/CaseEngineTests.cs.",
+  "type": "object",
+  "required": ["schemaVersion", "scenarioId", "reviewStatus", "initialState", "states", "transitions", "findings", "actions", "criticalActions", "objectives"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "const": 2 },
+    "scenarioId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "reviewStatus": { "enum": ["draft", "reviewed"] },
+    "reviewNotes": { "type": ["string", "null"] },
+    "baseline": { "type": "object", "propertyNames": { "$ref": "#/$defs/param" }, "additionalProperties": { "type": "number" } },
+    "shown": { "type": "array", "items": { "$ref": "#/$defs/param" } },
+    "initialState": { "$ref": "#/$defs/id" },
+    "states": { "type": "array", "minItems": 3, "items": { "$ref": "#/$defs/state" } },
+    "transitions": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/transition" } },
+    "findings": { "type": "array", "items": { "$ref": "#/$defs/finding" } },
+    "actions": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/action" } },
+    "criticalActions": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/critical" } },
+    "objectives": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/objective" } },
+    "debrief": {
+      "type": "object", "additionalProperties": false,
+      "properties": { "takeaways": { "type": "array", "items": { "type": "string", "minLength": 1 } } }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "param": { "enum": ["heartRate", "systolic", "diastolic", "respiratoryRate", "spo2", "temperature", "glucose", "bloodVolume", "bloodLoss", "urineOutput", "fluidBalance", "gcs", "pain"] },
+    "target": {
+      "oneOf": [
+        { "type": "number" },
+        { "type": "object", "required": ["value"], "additionalProperties": false, "properties": { "value": { "type": "number" }, "rate": { "type": "number", "exclusiveMinimum": 0 } } }
+      ]
+    },
+    "state": {
+      "type": "object", "required": ["id", "label", "kind"], "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "label": { "type": "string", "minLength": 1 },
+        "description": { "type": "string" },
+        "kind": { "enum": ["baseline", "worsening", "improving", "critical", "resolved"] },
+        "targets": { "type": "object", "propertyNames": { "$ref": "#/$defs/param" }, "additionalProperties": { "$ref": "#/$defs/target" } },
+        "flows": { "type": "object", "propertyNames": { "$ref": "#/$defs/param" }, "additionalProperties": { "type": "number" } },
+        "timeLimitSeconds": { "type": "integer", "minimum": 1 },
+        "presentation": { "type": "string" },
+        "terminal": { "type": "boolean" }
+      }
+    },
+    "transition": {
+      "type": "object", "required": ["from", "to", "when"], "additionalProperties": false,
+      "properties": {
+        "from": { "type": "string" },
+        "to": { "$ref": "#/$defs/id" },
+        "message": { "type": "string" },
+        "when": {
+          "type": "object", "additionalProperties": false, "minProperties": 1,
+          "properties": {
+            "action": { "$ref": "#/$defs/id" },
+            "allActions": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/id" } },
+            "noneActive": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/id" } },
+            "afterSeconds": { "type": "integer", "minimum": 1 },
+            "param": { "$ref": "#/$defs/param" },
+            "below": { "type": "number" },
+            "above": { "type": "number" }
+          },
+          "oneOf": [
+            { "required": ["action"] },
+            { "required": ["allActions"] },
+            { "required": ["noneActive"] },
+            { "required": ["afterSeconds"] },
+            { "required": ["param"], "anyOf": [{ "required": ["below"] }, { "required": ["above"] }] }
+          ]
+        }
+      }
+    },
+    "finding": {
+      "type": "object", "required": ["id", "kind", "label", "text"], "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "kind": { "enum": ["interview", "inspection", "palpation", "percussion", "auscultation", "measurement", "lab", "abg", "imaging", "ecg"] },
+        "label": { "type": "string", "minLength": 1 },
+        "text": { "type": "string", "minLength": 1 },
+        "byState": { "type": "object", "additionalProperties": { "type": "string" } },
+        "detail": { "type": "string" },
+        "sound": {
+          "type": "object", "required": ["type", "pattern"], "additionalProperties": false,
+          "properties": {
+            "type": { "enum": ["lung", "heart"] },
+            "pattern": { "enum": ["vesicular", "bronchial", "diminished", "wheeze", "crackles", "absent", "normal"] },
+            "byState": { "type": "object", "additionalProperties": { "enum": ["vesicular", "bronchial", "diminished", "wheeze", "crackles", "absent"] } },
+            "area": { "enum": ["base", "apex"] }
+          }
+        }
+      }
+    },
+    "choice": {
+      "type": "object", "required": ["id", "prompt", "options"], "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "prompt": { "type": "string", "minLength": 1 },
+        "critical": { "type": "boolean" },
+        "options": {
+          "type": "array", "minItems": 2,
+          "items": {
+            "type": "object", "required": ["text"], "additionalProperties": false,
+            "properties": { "text": { "type": "string", "minLength": 1 }, "correct": { "type": "boolean" }, "why": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "action": {
+      "type": "object", "required": ["id"], "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "use": { "$ref": "#/$defs/id" },
+        "category": { "enum": ["assess", "interpret", "intervene", "medicate", "communicate", "document"] },
+        "group": { "type": "string" },
+        "label": { "type": "string", "minLength": 1 },
+        "description": { "type": "string" },
+        "reveals": { "type": "array", "items": { "$ref": "#/$defs/id" } },
+        "effects": {
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["param"], "additionalProperties": false,
+            "properties": {
+              "param": { "$ref": "#/$defs/param" },
+              "target": { "type": "number" },
+              "rate": { "type": "number", "exclusiveMinimum": 0 },
+              "flow": { "type": "number" },
+              "change": { "type": "number" }
+            },
+            "anyOf": [{ "required": ["target"] }, { "required": ["flow"] }, { "required": ["change"] }]
+          }
+        },
+        "continuous": { "type": "boolean" },
+        "exclusive": { "type": "string" },
+        "priority": { "type": "integer" },
+        "repeatable": { "type": "boolean" },
+        "distractor": { "type": "boolean" },
+        "feedback": { "type": "string" },
+        "choices": { "type": "array", "items": { "$ref": "#/$defs/choice" } },
+        "medication": {
+          "type": "object", "required": ["drug", "dose", "route", "frequency", "indication"], "additionalProperties": false,
+          "properties": {
+            "drug": { "type": "string" }, "dose": { "type": "string" }, "route": { "type": "string" },
+            "frequency": { "type": "string" }, "indication": { "type": "string" }
+          }
+        },
+        "equipment": { "type": "string" },
+        "requires": { "type": "array", "items": { "$ref": "#/$defs/id" } }
+      },
+      "anyOf": [{ "required": ["use"] }, { "required": ["category", "label"] }]
+    },
+    "critical": {
+      "type": "object", "required": ["id", "kind", "reason"], "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "kind": { "enum": ["must-do", "must-not"] },
+        "action": { "$ref": "#/$defs/id" },
+        "anyOf": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/id" } },
+        "withinSeconds": { "type": "integer", "minimum": 1 },
+        "reason": { "type": "string", "minLength": 1 }
+      },
+      "oneOf": [{ "required": ["action"] }, { "required": ["anyOf"] }]
+    },
+    "objective": {
+      "type": "object", "required": ["id", "text", "rubric", "evidence"], "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "text": { "type": "string", "minLength": 1 },
+        "rubric": { "enum": ["noticing", "interpreting", "responding"] },
+        "evidence": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/id" } },
+        "withinSeconds": { "type": "integer", "minimum": 1 },
+        "afterAny": { "type": "array", "items": { "$ref": "#/$defs/id" } }
+      }
+    }
+  }
+}

@@ -152,7 +152,7 @@ public partial class PhysiologyEngine : IDisposable
         if (Ended) return;
         foreach (var c in Case?.CriticalActions ?? new())
         {
-            if (c.Kind == "must-do" && c.WithinSeconds == null && !Done(c.Action)) Fail(c, $"Not done: {ActionLabel(c.Action)}. {c.Reason}");
+            if (c.Kind == "must-do" && c.WithinSeconds == null && !c.ActionIds.Any(Done)) Fail(c, $"Not done: {ActionLabels(c)}. {c.Reason}");
         }
         Pause();
         Ended = true;
@@ -173,6 +173,8 @@ public partial class PhysiologyEngine : IDisposable
         if (action == null) return ActionOutcome.Rejected("This action is not part of the case.");
         if (Ended) return ActionOutcome.Rejected("The case has ended.");
         if (action.Continuous && IsActive(actionId)) return ActionOutcome.Rejected($"{action.Label} is already on.");
+        var missing = action.Requires.Where(r => !Done(r)).ToList();
+        if (missing.Count > 0) return ActionOutcome.Rejected($"First: {string.Join(", ", missing.Select(ActionLabel))}.");
         if (!action.Repeatable && !action.Continuous && _performed.Any(p => p.ActionId == actionId))
             return new ActionOutcome(true, $"Already done: {action.Label}.", _revealed.Where(r => action.Reveals.Contains(r.FindingId)).ToList(), Array.Empty<string>());
 
@@ -209,13 +211,14 @@ public partial class PhysiologyEngine : IDisposable
         foreach (var e in action.Effects.Where(e => e.Change != null))
             Set(e.Param, Value(e.Param) + e.Change!.Value);
         var lasting = action.Effects.Where(e => e.Target != null || e.Flow != null).ToList();
-        if (lasting.Count > 0)
+        // Continuous actions are tracked while on even without numeric effects (an infusion the states react to).
+        if (lasting.Count > 0 || action.Continuous)
             _active.Add(new ActiveAction(action.Id, action.Label, action.Priority, ++_order, action.Exclusive, lasting));
 
         var findings = action.Reveals.Select(Reveal).Where(f => f != null).Select(f => f!).ToList();
         LogEvent("Action", Describe(action, findings, correct), "Trainee", action.Distractor ? "Warning" : correct ? "Success" : "Warning");
 
-        foreach (var c in Case!.CriticalActions.Where(c => c.Kind == "must-not" && c.Action == actionId))
+        foreach (var c in Case!.CriticalActions.Where(c => c.Kind == "must-not" && c.ActionIds.Contains(actionId)))
             Fail(c, $"{action.Label}: {c.Reason}");
 
         CheckTransitions();
@@ -332,8 +335,8 @@ public partial class PhysiologyEngine : IDisposable
         // Must-do actions with a time limit
         foreach (var c in Case?.CriticalActions ?? new())
         {
-            if (c.Kind == "must-do" && c.WithinSeconds is { } limit && ElapsedSeconds > limit && !Done(c.Action))
-                Fail(c, $"Not done within {FormatTime(limit)}: {ActionLabel(c.Action)}. {c.Reason}");
+            if (c.Kind == "must-do" && c.WithinSeconds is { } limit && ElapsedSeconds > limit && !c.ActionIds.Any(Done))
+                Fail(c, $"Not done within {FormatTime(limit)}: {ActionLabels(c)}. {c.Reason}");
         }
 
         CheckTransitions();
@@ -400,6 +403,7 @@ public partial class PhysiologyEngine : IDisposable
     {
         "action" => ActionCounts(w.Action!),
         "allActions" => w.AllActions!.All(ActionCounts),
+        "noneActive" => !w.NoneActive!.Any(IsActive),
         "time" => ElapsedSeconds - StateEnteredAt >= w.AfterSeconds,
         "vital" => _values.TryGetValue(w.Param!, out var v) && (w.Below == null || v < w.Below) && (w.Above == null || v > w.Above),
         _ => false,
@@ -480,6 +484,7 @@ public partial class PhysiologyEngine : IDisposable
     }
 
     private string ActionLabel(string id) => Case?.Action(id)?.Label ?? id;
+    private string ActionLabels(CriticalAction c) => string.Join(" or ", c.ActionIds.Select(ActionLabel));
 
     private static string FormatTime(int seconds) => $"{seconds / 60}:{seconds % 60:D2}";
 

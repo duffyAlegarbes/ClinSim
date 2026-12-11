@@ -1,0 +1,157 @@
+{
+  "schemaVersion": 2,
+  "scenarioId": "pulmonary-tuberculosis",
+  "reviewStatus": "draft",
+  "reviewNotes": "TODO(faculty): New in case engine v2 (Phase 21), all unreviewed: the states and values (coughing bout with fresh haemoptysis after 4 minutes: SpO2 90, HR 104, RR 26; on oxygen: SpO2 95 by nasal cannula; settled with paracetamol: temperature 37.6), the 1-minute limit for the N95 (before contact), the history answers, the chest X-ray and GeneXpert results, the sputum collection and teaching questions, the paracetamol order (500 mg orally) and its checks, the ISBAR options and the surgical-mask and open-ward distractors. The scenario's open question (airborne precautions and specimen steps against the NTP Manual of Procedures, 6th edition) still applies.",
+  "baseline": { "gcs": 15, "pain": 3 },
+  "initialState": "baseline",
+  "states": [
+    {
+      "id": "baseline", "label": "Probable active TB, recent haemoptysis", "kind": "baseline",
+      "description": "Four weeks of productive cough, night sweats, weight loss and blood-tinged sputum. Infectious until proven otherwise.",
+      "targets": { "spo2": 93, "heartRate": 92, "respiratoryRate": 22, "temperature": 38.2 },
+      "timeLimitSeconds": 240,
+      "presentation": "Apical crackles, cachectic appearance"
+    },
+    {
+      "id": "coughing", "label": "Coughing bout with fresh blood", "kind": "worsening",
+      "description": "A coughing bout brings up more blood; saturation dips.",
+      "targets": { "spo2": 90, "heartRate": 104, "respiratoryRate": 26, "temperature": 38.2 },
+      "presentation": "Coughing, anxious, blood-streaked sputum in the cup"
+    },
+    {
+      "id": "settled", "label": "Settled on oxygen", "kind": "improving",
+      "description": "Low-flow oxygen on, sitting upright: breathing easier.",
+      "targets": { "spo2": 93, "heartRate": 92, "respiratoryRate": 22, "temperature": 38.2 },
+      "presentation": "Resting upright, cough less frequent"
+    }
+  ],
+  "transitions": [
+    { "from": "baseline", "to": "settled", "when": { "action": "o2-cannula" }, "message": "Oxygen on: breathing easier." },
+    { "from": "coughing", "to": "settled", "when": { "action": "o2-cannula" }, "message": "Oxygen on: saturation recovering." },
+    { "from": "baseline", "to": "coughing", "when": { "afterSeconds": 240 }, "message": "A coughing bout brought up fresh blood; saturation is dipping." },
+    { "from": "settled", "to": "baseline", "when": { "noneActive": ["o2-cannula"] }, "message": "Oxygen off: saturation drifting down." }
+  ],
+  "findings": [
+    { "id": "hx-cough", "kind": "interview", "label": "Cough", "text": "\"Apat na linggo na po akong umuubo, may plema. Kaninang umaga may dugo, mga isang kutsara.\"", "detail": "Cough of 2 weeks or more with haemoptysis: a presumptive TB case." },
+    { "id": "hx-systemic", "kind": "interview", "label": "Night sweats and weight", "text": "\"Pinagpapawisan po ako sa gabi, at lumuwag na ang pantalon ko.\"", "detail": "Night sweats and weight loss." },
+    { "id": "hx-contacts", "kind": "interview", "label": "Household and previous treatment", "text": "\"Anim po kami sa iisang kwarto. Hindi pa po ako nagamot sa TB dati.\"", "detail": "Six household contacts in one room; no previous TB treatment (a new case)." },
+    { "id": "lungs", "kind": "auscultation", "label": "Lung fields", "text": "Coarse crackles over both upper zones (apices), loudest on the right; bases clear.", "sound": { "type": "lung", "pattern": "crackles" } },
+    { "id": "general", "kind": "inspection", "label": "General appearance", "text": "Thin and wasted; temporal wasting; blood-streaked sputum in the cup." },
+    { "id": "cxr", "kind": "imaging", "label": "Chest X-ray (PA)", "text": "Right upper lobe infiltrates with a cavity; left apical opacities.", "detail": "Upper-lobe cavitary disease: highly infectious." },
+    { "id": "genexpert", "kind": "lab", "label": "GeneXpert MTB/RIF", "text": "MTB detected; rifampicin resistance not detected.", "detail": "Drug-susceptible TB: start the standard regimen under DOTS." }
+  ],
+  "actions": [
+    { "id": "n95", "category": "intervene", "group": "Infection control", "label": "Put on an N95 respirator before entering" },
+    { "id": "mask-patient", "category": "intervene", "group": "Infection control", "label": "Give the patient a surgical mask and teach cough etiquette" },
+    { "id": "isolation-room", "category": "intervene", "group": "Infection control", "label": "Keep him in the negative-pressure isolation room, door closed" },
+    { "id": "surgical-mask-self", "category": "intervene", "group": "Infection control", "label": "Wear a surgical mask yourself instead of an N95", "distractor": true, "feedback": "A surgical mask does not filter airborne droplet nuclei; staff need a fitted N95." },
+    { "id": "open-ward", "category": "intervene", "group": "Infection control", "label": "Move him to an open ward bed for closer watching", "distractor": true, "feedback": "Exposes other patients: probable TB stays in airborne isolation." },
+
+    { "id": "vitals", "use": "vitals" },
+    { "id": "ask-cough", "category": "assess", "group": "Interview", "label": "Gaano na po katagal ang ubo? May dugo po ba?", "reveals": ["hx-cough"] },
+    { "id": "ask-systemic", "category": "assess", "group": "Interview", "label": "Pinagpapawisan po ba kayo sa gabi? Pumayat po ba kayo?", "reveals": ["hx-systemic"] },
+    { "id": "ask-contacts", "category": "assess", "group": "Interview", "label": "Ilan po kayo sa bahay? Nagamot na po ba kayo sa TB?", "reveals": ["hx-contacts"] },
+    { "id": "auscultate-lungs", "use": "auscultate-lungs", "label": "Auscultate the lungs, especially the apices", "reveals": ["lungs"], "equipment": "stethoscope" },
+    { "id": "inspect-general", "category": "assess", "group": "Examination", "label": "Inspect general appearance and sputum", "reveals": ["general"] },
+    { "id": "order-cxr", "category": "assess", "group": "Diagnostics", "label": "Chest X-ray (PA)", "reveals": ["cxr"] },
+    {
+      "id": "sputum", "category": "assess", "group": "Diagnostics", "label": "Collect a sputum specimen for GeneXpert MTB/RIF", "reveals": ["genexpert"],
+      "choices": [
+        { "id": "timing", "prompt": "When is the best specimen collected?", "options": [
+          { "text": "Early morning, on waking, before eating or rinsing with mouthwash", "correct": true },
+          { "text": "Any time after a meal", "why": "Food and mouthwash contaminate the specimen; early-morning sputum yields more bacilli." } ] },
+        { "id": "where", "prompt": "Where does he cough it up?", "options": [
+          { "text": "In the isolation room or a ventilated sputum booth, away from others", "correct": true },
+          { "text": "At the nurses' station so you can watch", "why": "Coughing up sputum spreads droplet nuclei; do it away from others." } ] },
+        { "id": "specimen", "prompt": "What counts as a good specimen?", "options": [
+          { "text": "Deep-coughed sputum, not saliva, in a sterile labelled cup", "correct": true },
+          { "text": "Saliva is fine", "why": "Saliva gives false negatives." } ] }
+      ]
+    },
+
+    {
+      "id": "presumptive-tb", "category": "interpret", "group": "Priority", "label": "Recognise a presumptive TB case",
+      "choices": [ { "id": "pattern", "prompt": "Which pattern makes him a presumptive TB case?", "options": [
+        { "text": "Cough of 2 weeks or more with night sweats, weight loss and haemoptysis", "correct": true },
+        { "text": "Fever alone", "why": "Too non-specific." },
+        { "text": "Wheezing that improves with a bronchodilator", "why": "That suggests asthma or COPD." } ] } ]
+    },
+
+    { "id": "position-upright", "use": "position-upright" },
+    {
+      "id": "o2-cannula", "use": "o2-cannula", "label": "Oxygen by nasal cannula (2 L/min)", "priority": 95,
+      "effects": [ { "param": "spo2", "target": 95 }, { "param": "heartRate", "target": 90 }, { "param": "respiratoryRate", "target": 20 } ]
+    },
+    {
+      "id": "paracetamol", "category": "medicate", "group": "Medications", "label": "Give paracetamol for the fever",
+      "medication": { "drug": "Paracetamol", "dose": "500 mg", "route": "Oral", "frequency": "Every 4 hours as needed for fever", "indication": "Temperature 38.2 °C" },
+      "effects": [ { "param": "temperature", "target": 37.6, "rate": 0.01 } ],
+      "choices": [
+        { "id": "drug", "prompt": "Right drug?", "critical": true, "options": [
+          { "text": "Paracetamol 500 mg tablet", "correct": true },
+          { "text": "Aspirin", "why": "Not the ordered drug, and it raises bleeding risk with haemoptysis." } ] },
+        { "id": "dose", "prompt": "Right dose?", "critical": true, "options": [
+          { "text": "500 mg", "correct": true },
+          { "text": "5 g", "why": "Ten times the dose; liver toxicity." } ] },
+        { "id": "route", "prompt": "Right route?", "critical": true, "options": [
+          { "text": "Oral", "correct": true },
+          { "text": "IV", "why": "Not the ordered route." } ] },
+        { "id": "time", "prompt": "Right time?", "options": [
+          { "text": "Now, since it is as needed and he is febrile; no dose in the last 4 hours", "correct": true },
+          { "text": "Give it again in an hour if the fever stays", "why": "Keep at least 4 hours between doses." } ] }
+      ]
+    },
+
+    {
+      "id": "isbar-call", "use": "isbar-call",
+      "choices": [
+        { "id": "identify", "prompt": "Identify", "options": [
+          { "text": "This is the nurse caring for Danilo Cruz, 44, in Isolation Room 02.", "correct": true },
+          { "text": "Doc, the TB patient.", "why": "Give your name, role and the patient's full name and location." } ] },
+        { "id": "situation", "prompt": "Situation", "options": [
+          { "text": "Presumptive TB with about a tablespoon of haemoptysis this morning; SpO₂ 93%, temperature 38.2 °C.", "correct": true },
+          { "text": "He keeps coughing.", "why": "Give the haemoptysis amount and the vital signs." } ] },
+        { "id": "background", "prompt": "Background", "options": [
+          { "text": "Four weeks of productive cough, night sweats, weight loss; heavy smoker; six household contacts; never treated for TB.", "correct": true },
+          { "text": "Smoker, nothing else.", "why": "The symptom duration and the contacts matter." } ] },
+        { "id": "assessment", "prompt": "Assessment", "options": [
+          { "text": "Apical crackles and a right upper lobe cavity: I think this is active pulmonary TB; he is in airborne isolation.", "correct": true },
+          { "text": "Probably just a chest cold.", "why": "The pattern and the X-ray point to TB." } ] },
+        { "id": "recommendation", "prompt": "Recommendation", "options": [
+          { "text": "Please review him; GeneXpert is sent. Can we notify the TB DOTS team for treatment and contact tracing?", "correct": true },
+          { "text": "Can he go home with cough syrup?", "why": "TB needs confirmation, treatment and contact tracing." } ] }
+      ]
+    },
+    {
+      "id": "health-teaching", "use": "health-teaching", "label": "Teach about DOTS and contact tracing",
+      "choices": [
+        { "id": "dots", "prompt": "What is the key message about DOTS?", "options": [
+          { "text": "Take every dose under a treatment partner's watch for the full 6 months, even when you feel better", "correct": true },
+          { "text": "Stop the medicines once the cough is gone", "why": "Stopping early causes relapse and drug resistance." } ] },
+        { "id": "contacts", "prompt": "Who should be screened?", "options": [
+          { "text": "Everyone living in the household, especially children and anyone with HIV or diabetes", "correct": true },
+          { "text": "Only those who are coughing", "why": "Contacts without symptoms can still be infected; children need screening and preventive treatment." } ] }
+      ]
+    },
+    { "id": "document", "use": "document" }
+  ],
+  "criticalActions": [
+    { "id": "n95-first", "kind": "must-do", "action": "n95", "withinSeconds": 60, "reason": "Airborne precautions protect staff from the first contact." },
+    { "id": "no-open-ward", "kind": "must-not", "action": "open-ward", "reason": "Probable infectious TB must stay in airborne isolation." }
+  ],
+  "objectives": [
+    { "id": "obj-airborne", "text": "Implement immediate Airborne Precautions (N95 respirator and negative-pressure placement).", "rubric": "responding", "evidence": ["n95", "isolation-room"] },
+    { "id": "obj-auscultate", "text": "Perform chest auscultation focusing on apical lung segments.", "rubric": "noticing", "evidence": ["auscultate-lungs"] },
+    { "id": "obj-sputum", "text": "Collect early-morning sputum specimen for GeneXpert MTB/RIF assay.", "rubric": "responding", "evidence": ["sputum"] },
+    { "id": "obj-teaching", "text": "Provide patient and family health education on the DOH DOTS regimen and contact tracing.", "rubric": "responding", "evidence": ["health-teaching"] },
+    { "id": "obj-recognise", "text": "Recognise a presumptive TB case from the history.", "rubric": "interpreting", "evidence": ["ask-cough", "ask-systemic", "presumptive-tb"] }
+  ],
+  "debrief": {
+    "takeaways": [
+      "Put on a fitted N95 before you enter, and keep a presumptive TB patient in airborne isolation.",
+      "Cough of 2 weeks or more with night sweats, weight loss or haemoptysis makes a presumptive TB case.",
+      "Collect deep, early-morning sputum away from others, and teach the family about DOTS and screening."
+    ]
+  }
+}

@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 2,
+  "scenarioId": "leptospirosis-flood",
+  "reviewStatus": "draft",
+  "reviewNotes": "TODO(faculty): New in case engine v2 (Phase 21), all unreviewed: the starting urine output (15 mL/hour) and pain score (8), the states and their values (worsening AKI: urine 5 mL/hour, HR 116, temperature 39.4; treatment started: urine 30 mL/hour, HR 100, temperature 38.6, BP 112/70), the 4-minute window and the 8-minute limit for the first antibiotic dose (compressed time), the eye, calf and skin findings, the lab values (creatinine 2.8 mg/dL, BUN 48 mg/dL, bilirubin 4.2 mg/dL, platelets 95,000/µL, urinalysis), the MAT wording, the penicillin checks, the ISBAR options and the ibuprofen distractor. The antibiotic doses are the case objective's (penicillin G 1.5 million units IV every 6 hours; ceftriaxone 1 g IV once daily); the scenario's open question on them still applies.",
+  "baseline": { "urineOutput": 15, "fluidBalance": 0, "pain": 8, "gcs": 15 },
+  "initialState": "baseline",
+  "states": [
+    {
+      "id": "baseline", "label": "Febrile, jaundiced and oliguric", "kind": "baseline",
+      "description": "Severe leptospirosis: fever, calf pain, jaundice and falling urine output.",
+      "targets": { "heartRate": 108, "systolic": 105, "diastolic": 68, "temperature": 39.1, "urineOutput": 15 },
+      "timeLimitSeconds": 240,
+      "presentation": "Bilateral conjunctival suffusion (red eyes without exudates), severe gastrocnemius tenderness"
+    },
+    {
+      "id": "aki", "label": "Kidney injury progressing", "kind": "worsening",
+      "description": "Untreated, urine output falls further as the kidneys fail.",
+      "targets": { "heartRate": 116, "temperature": 39.4, "urineOutput": 5 },
+      "presentation": "Drowsy, deeply jaundiced, almost no urine"
+    },
+    {
+      "id": "treated", "label": "Treatment started", "kind": "improving",
+      "description": "Antibiotic given and fluids balanced: perfusion and urine output starting to improve.",
+      "targets": { "heartRate": 100, "systolic": 112, "diastolic": 70, "temperature": 38.6, "urineOutput": 30 },
+      "presentation": "Still jaundiced, calf pain easing a little"
+    }
+  ],
+  "transitions": [
+    { "from": "baseline", "to": "treated", "when": { "action": "penicillin" }, "message": "First antibiotic dose given." },
+    { "from": "aki", "to": "treated", "when": { "action": "penicillin" }, "message": "First antibiotic dose given; urine output to be watched closely." },
+    { "from": "baseline", "to": "aki", "when": { "afterSeconds": 240 }, "message": "No antibiotic yet: urine output is falling further." },
+    { "from": "baseline", "to": "aki", "when": { "action": "ibuprofen" }, "message": "An NSAID reduced kidney blood flow: urine output is falling." },
+    { "from": "treated", "to": "aki", "when": { "action": "ibuprofen" }, "message": "An NSAID reduced kidney blood flow: urine output is falling." }
+  ],
+  "findings": [
+    { "id": "hx-flood", "kind": "interview", "label": "Exposure", "text": "\"Lumusong po ako sa baha sa Marikina noong bagyo, mga walong araw na. May sugat po ako sa paa noon.\"", "detail": "Floodwater exposure with open wounds 8 days ago: within the 2 to 30 day incubation period." },
+    { "id": "hx-urine", "kind": "interview", "label": "Urine", "text": "\"Kulay tsaa po ang ihi ko, at kaunti lang. Kahapon pa po.\"" },
+    { "id": "eyes", "kind": "inspection", "label": "Eyes", "text": "Both conjunctivae red without discharge or crusting (suffusion); sclerae yellow." },
+    { "id": "calves", "kind": "palpation", "label": "Calves", "text": "Severe tenderness of both gastrocnemius muscles on gentle squeeze." },
+    { "id": "skin", "kind": "inspection", "label": "Skin", "text": "Jaundiced; healing abrasions on both feet; no rash or bleeding." },
+    { "id": "lungs", "kind": "auscultation", "label": "Lung fields", "text": "Clear, equal air entry. No crackles (watch for pulmonary haemorrhage).", "sound": { "type": "lung", "pattern": "vesicular" } },
+    { "id": "renal", "kind": "lab", "label": "Creatinine and BUN", "text": "Creatinine 2.8 mg/dL • BUN 48 mg/dL • Potassium 3.4 mmol/L • Bilirubin 4.2 mg/dL • Platelets 95,000/µL", "detail": "Acute kidney injury with jaundice and low platelets: severe leptospirosis (Weil's disease)." },
+    { "id": "mat", "kind": "lab", "label": "Microscopic Agglutination Test (MAT)", "text": "Specimen sent. The MAT result takes days; treatment starts on clinical grounds." },
+    { "id": "ua", "kind": "lab", "label": "Urinalysis", "text": "Tea-coloured • Protein 2+ • RBC 10–15/hpf • Bilirubin positive" }
+  ],
+  "actions": [
+    { "id": "vitals", "use": "vitals" },
+    { "id": "urine-meter", "use": "urine-check", "label": "Attach a urine meter and measure hourly output" },
+    { "id": "pain-assess", "use": "pain-assess" },
+    { "id": "ask-exposure", "category": "assess", "group": "Interview", "label": "Lumusong po ba kayo sa baha? Kailan, at may sugat ba kayo?", "reveals": ["hx-flood"] },
+    { "id": "ask-urine", "category": "assess", "group": "Interview", "label": "Ano po ang kulay at dami ng ihi ninyo?", "reveals": ["hx-urine"] },
+    { "id": "inspect-eyes", "category": "assess", "group": "Examination", "label": "Inspect the eyes", "reveals": ["eyes"] },
+    { "id": "palpate-calves", "category": "assess", "group": "Examination", "label": "Palpate the calves", "reveals": ["calves"] },
+    { "id": "inspect-skin", "use": "inspect-skin", "reveals": ["skin"] },
+    { "id": "auscultate-lungs", "use": "auscultate-lungs", "reveals": ["lungs"], "equipment": "stethoscope" },
+    { "id": "order-renal", "category": "assess", "group": "Diagnostics", "label": "STAT serum creatinine and BUN (with electrolytes, bilirubin, CBC)", "reveals": ["renal"] },
+    { "id": "order-mat", "category": "assess", "group": "Diagnostics", "label": "Microscopic Agglutination Test (MAT)", "reveals": ["mat"] },
+    { "id": "order-ua", "category": "assess", "group": "Diagnostics", "label": "Urinalysis", "reveals": ["ua"] },
+
+    {
+      "id": "weils", "category": "interpret", "group": "Priority", "label": "Name the severe form",
+      "choices": [ { "id": "triad", "prompt": "Which findings make up Weil's disease (severe leptospirosis)?", "options": [
+        { "text": "Jaundice, acute kidney injury and bleeding", "correct": true },
+        { "text": "Fever, headache and rash", "why": "These fit many infections, including dengue." },
+        { "text": "Cough, haemoptysis and night sweats", "why": "These suggest tuberculosis." } ] } ]
+    },
+    {
+      "id": "suffusion", "category": "interpret", "group": "Priority", "label": "Tell suffusion from conjunctivitis",
+      "choices": [ { "id": "eyes", "prompt": "Both eyes are red. What points to conjunctival suffusion rather than conjunctivitis?", "options": [
+        { "text": "Redness without discharge, itching or crusting", "correct": true },
+        { "text": "Thick yellow discharge with crusted lids", "why": "That is bacterial conjunctivitis." },
+        { "text": "Watery discharge and itching", "why": "That suggests viral or allergic conjunctivitis." } ] } ]
+    },
+
+    { "id": "iv-access", "use": "iv-access" },
+    { "id": "hand-hygiene", "use": "hand-hygiene" },
+    {
+      "id": "penicillin", "category": "medicate", "group": "Antibiotics", "label": "Give penicillin G IV", "requires": ["iv-access"],
+      "medication": { "drug": "Penicillin G sodium (crystalline)", "dose": "1.5 million units", "route": "IV", "frequency": "Every 6 hours", "indication": "Severe leptospirosis" },
+      "choices": [
+        { "id": "drug", "prompt": "Right drug: which penicillin?", "critical": true, "options": [
+          { "text": "Penicillin G sodium (aqueous crystalline), for IV use", "correct": true },
+          { "text": "Benzathine penicillin G", "why": "Long-acting and for IM use only; given IV it can cause cardiac arrest." },
+          { "text": "Amoxicillin capsules", "why": "Oral; not for severe disease." } ] },
+        { "id": "dose", "prompt": "Right dose?", "critical": true, "options": [
+          { "text": "1.5 million units", "correct": true },
+          { "text": "15 million units", "why": "Ten times the dose." },
+          { "text": "150,000 units", "why": "A tenth of the dose." } ] },
+        { "id": "route", "prompt": "Right route?", "critical": true, "options": [
+          { "text": "IV", "correct": true },
+          { "text": "IM", "why": "Not the ordered route." } ] },
+        { "id": "assessment", "prompt": "Right assessment before the first dose?", "options": [
+          { "text": "Ask about penicillin allergy and watch for a reaction after the first dose", "correct": true },
+          { "text": "No check needed for antibiotics", "why": "Allergy must be asked before every first dose of a penicillin." } ] }
+      ],
+      "feedback": "Given. Watch for a reaction, and keep measuring urine output hourly."
+    },
+    {
+      "id": "ibuprofen", "category": "medicate", "group": "Medications", "label": "Give ibuprofen for the calf pain", "distractor": true,
+      "feedback": "Not indicated: NSAIDs reduce kidney blood flow and worsen acute kidney injury. Use paracetamol."
+    },
+
+    {
+      "id": "isbar-call", "use": "isbar-call",
+      "choices": [
+        { "id": "identify", "prompt": "Identify", "options": [
+          { "text": "This is the ward nurse caring for Nestor Bautista, 36, Medical Ward Bed 11.", "correct": true },
+          { "text": "Doc, the patient with red eyes.", "why": "Give your name, role and the patient's full name and location." } ] },
+        { "id": "situation", "prompt": "Situation", "options": [
+          { "text": "Fever 39.1 °C, jaundice and oliguria with tea-coloured urine; HR 108, BP 105/68.", "correct": true },
+          { "text": "He has sore eyes.", "why": "Lead with the danger signs: jaundice and low urine output." } ] },
+        { "id": "background", "prompt": "Background", "options": [
+          { "text": "Waded in floodwater 8 days ago with open foot wounds; severe calf pain.", "correct": true },
+          { "text": "Healthy, no exposures.", "why": "The flood exposure is the key history." } ] },
+        { "id": "assessment", "prompt": "Assessment", "options": [
+          { "text": "Creatinine 2.8 and bilirubin 4.2: I think this is severe leptospirosis with kidney injury.", "correct": true },
+          { "text": "Probably viral conjunctivitis.", "why": "Suffusion with jaundice and AKI points to leptospirosis." } ] },
+        { "id": "recommendation", "prompt": "Recommendation", "options": [
+          { "text": "Please review him now and confirm the antibiotic order; may I start strict hourly urine output monitoring?", "correct": true },
+          { "text": "Let's wait for the MAT result.", "why": "Treatment does not wait for the MAT." } ] }
+      ]
+    },
+    { "id": "health-teaching", "use": "health-teaching", "label": "Teach the family about flood exposure and prophylaxis" },
+    { "id": "document", "use": "document" }
+  ],
+  "criticalActions": [
+    { "id": "antibiotic-in-time", "kind": "must-do", "action": "penicillin", "withinSeconds": 480, "reason": "Severe leptospirosis needs IV antibiotics without waiting for the MAT." },
+    { "id": "no-nsaid", "kind": "must-not", "action": "ibuprofen", "reason": "NSAIDs worsen acute kidney injury." }
+  ],
+  "objectives": [
+    { "id": "obj-weils", "text": "Recognize the clinical presentation of moderate-to-severe Leptospirosis (Weil's disease triad).", "rubric": "interpreting", "evidence": ["ask-exposure", "inspect-skin", "weils"] },
+    { "id": "obj-suffusion", "text": "Differentiate conjunctival suffusion from infectious conjunctivitis.", "rubric": "noticing", "evidence": ["inspect-eyes", "suffusion"] },
+    { "id": "obj-labs", "text": "Order STAT Serum Creatinine, Blood Urea Nitrogen (BUN), Microscopic Agglutination Test (MAT), and urinalysis.", "rubric": "noticing", "evidence": ["order-renal", "order-mat", "order-ua"] },
+    { "id": "obj-treat", "text": "Administer IV Penicillin G 1.5 million units q6h or IV Ceftriaxone 1g OD and monitor urine output strictly.", "rubric": "responding", "evidence": ["penicillin", "urine-meter"] },
+    { "id": "obj-escalate", "text": "Escalate to the physician using ISBAR.", "rubric": "responding", "evidence": ["isbar-call"] }
+  ],
+  "debrief": {
+    "takeaways": [
+      "Floodwater exposure plus fever, calf pain and red eyes without discharge: think leptospirosis.",
+      "Jaundice, kidney injury and bleeding mark severe disease (Weil's): start IV antibiotics without waiting for the MAT.",
+      "Measure urine output hourly and avoid NSAIDs, which reduce kidney blood flow."
+    ]
+  }
+}

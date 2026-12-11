@@ -1,0 +1,160 @@
+{
+  "schemaVersion": 2,
+  "scenarioId": "pediatric-asthma",
+  "reviewStatus": "draft",
+  "reviewNotes": "TODO(faculty): New in case engine v2 (Phase 21), all unreviewed: the states and values (tiring after 2 minutes: SpO2 87, HR 148, RR 44, GCS 14; after bronchodilator: HR 128, RR 28; settled: HR 120, RR 24, SpO2 96), the oxygen response (SpO2 95 by paediatric nasal cannula), the 3- and 5-minute limits for oxygen and salbutamol (compressed time), the ipratropium dose (250 micrograms per nebulisation, from common paediatric practice), the prednisolone maximum (40 mg, from GINA for ages 6-11, as the scenario note suggests), the respiratory score wording, the history answers, the ISBAR options and the diphenhydramine and chest-percussion distractors. Salbutamol 2.5 mg every 20 minutes for 3 doses and prednisolone 1-2 mg/kg are the case objectives'; the scenario's open questions (ipratropium dose, SpO2 target 94-98%) still apply.",
+  "baseline": { "gcs": 15, "pain": 0 },
+  "initialState": "baseline",
+  "states": [
+    {
+      "id": "baseline", "label": "Acute severe asthma", "kind": "baseline",
+      "description": "Wheezing, subcostal retractions and nasal flaring; unable to finish sentences.",
+      "targets": { "spo2": 91, "heartRate": 132, "respiratoryRate": 36 },
+      "timeLimitSeconds": 120,
+      "presentation": "Marked subcostal retractions, nasal flaring, audible wheezes"
+    },
+    {
+      "id": "tiring", "label": "Tiring: heading for respiratory failure", "kind": "critical",
+      "description": "Without treatment he is exhausting: breath sounds quieten (a silent chest is ominous).",
+      "targets": { "spo2": 87, "heartRate": 148, "respiratoryRate": 44, "gcs": { "value": 14, "rate": 0.02 } },
+      "presentation": "Drowsy, quiet chest, head bobbing"
+    },
+    {
+      "id": "responding", "label": "Responding to bronchodilator", "kind": "improving",
+      "description": "Salbutamol opening the airways: wheeze less, breathing slower. Heart rate stays up (salbutamol).",
+      "targets": { "spo2": 91, "heartRate": 128, "respiratoryRate": 28, "gcs": 15 },
+      "presentation": "Mild subcostal retractions, talking in phrases"
+    },
+    {
+      "id": "settled", "label": "Settled", "kind": "resolved",
+      "description": "Bronchodilators and steroid given: breathing comfortably.",
+      "targets": { "spo2": 96, "heartRate": 120, "respiratoryRate": 24, "gcs": 15 },
+      "presentation": "No retractions, talking in sentences"
+    }
+  ],
+  "transitions": [
+    { "from": "baseline", "to": "responding", "when": { "action": "salbutamol" }, "message": "Salbutamol given: wheeze easing." },
+    { "from": "tiring", "to": "responding", "when": { "action": "salbutamol" }, "message": "Salbutamol given: breathing a little easier." },
+    { "from": "responding", "to": "settled", "when": { "action": "prednisolone" }, "message": "Steroid given; breathing settled." },
+    { "from": "baseline", "to": "tiring", "when": { "afterSeconds": 120 }, "message": "No bronchodilator yet: he is tiring." },
+    { "from": "baseline", "to": "tiring", "when": { "action": "diphenhydramine" }, "message": "Sedation reduced his effort to breathe." },
+    { "from": "responding", "to": "tiring", "when": { "action": "diphenhydramine" }, "message": "Sedation reduced his effort to breathe." }
+  ],
+  "findings": [
+    { "id": "hx-trigger", "kind": "interview", "label": "Trigger and history (from his mother)", "text": "\"Sinipon po siya noong isang araw, tapos lumamig ang panahon. May hika po siya mula apat na taon. Hindi na po siya makakain o makapagsalita nang buo.\"", "detail": "Viral infection and cold air as triggers; known asthma; unable to feed or talk in sentences: a severe attack." },
+    { "id": "hx-meds", "kind": "interview", "label": "Medicines at home", "text": "\"Nagamit na po namin ang inhaler niya kaninang madaling-araw, pero hindi umepekto.\"", "detail": "Reliever used at home without effect." },
+    {
+      "id": "lungs", "kind": "auscultation", "label": "Lung fields",
+      "text": "Widespread expiratory wheeze, prolonged expiration, reduced air entry at both bases.",
+      "byState": { "tiring": "Quiet chest: very little air movement (ominous).", "responding": "Wheeze less, air entry improving.", "settled": "Scattered end-expiratory wheeze only; good air entry." },
+      "sound": { "type": "lung", "pattern": "wheeze", "byState": { "tiring": "diminished", "settled": "vesicular" } }
+    },
+    { "id": "breathing", "kind": "inspection", "label": "Work of breathing", "text": "Subcostal and intercostal retractions, nasal flaring, tracheal tug; sits forward; speaks in single words.", "byState": { "tiring": "Head bobbing, drowsy, fewer retractions because he is tiring.", "settled": "No retractions; speaks in sentences." } },
+    { "id": "score", "kind": "inspection", "label": "Paediatric respiratory score", "text": "Severe: SpO₂ {spo2}%, RR {respiratoryRate}/min, marked retractions, wheeze throughout, single words.", "byState": { "responding": "Moderate: SpO₂ {spo2}%, RR {respiratoryRate}/min, mild retractions, phrases.", "settled": "Mild: SpO₂ {spo2}%, RR {respiratoryRate}/min, no retractions, sentences." } }
+  ],
+  "actions": [
+    { "id": "vitals", "use": "vitals" },
+    { "id": "ask-trigger", "category": "assess", "group": "Interview", "label": "Ano po ang nagsimula nito? Gaano na katagal ang hika niya?", "reveals": ["hx-trigger"] },
+    { "id": "ask-meds", "category": "assess", "group": "Interview", "label": "Anong gamot ang nagamit na sa bahay?", "reveals": ["hx-meds"] },
+    { "id": "auscultate-lungs", "use": "auscultate-lungs", "reveals": ["lungs"], "equipment": "stethoscope" },
+    { "id": "inspect-breathing", "use": "inspect-breathing", "repeatable": true, "reveals": ["breathing"] },
+    { "id": "resp-score", "category": "assess", "group": "Examination", "label": "Score the respiratory effort (paediatric respiratory score)", "repeatable": true, "reveals": ["score"] },
+
+    {
+      "id": "distress-or-failure", "category": "interpret", "group": "Priority", "label": "Distress or failure?",
+      "choices": [ { "id": "signs", "prompt": "Which signs mean he is moving from respiratory distress toward failure?", "options": [
+        { "text": "Drowsiness, a quiet chest, fewer retractions with falling SpO₂, head bobbing", "correct": true },
+        { "text": "Loud wheeze and crying", "why": "A child who can cry loudly is still moving air; a quiet, drowsy child is more worrying." },
+        { "text": "A fast heart rate alone", "why": "Tachycardia occurs in both and with salbutamol." } ] } ]
+    },
+
+    { "id": "position-upright", "use": "position-upright", "label": "Let him sit upright on his mother's lap" },
+    {
+      "id": "o2-cannula", "use": "o2-cannula", "label": "Humidified oxygen by paediatric nasal cannula", "priority": 95,
+      "effects": [ { "param": "spo2", "target": 95 } ],
+      "feedback": "Oxygen on; aim for SpO₂ 94–98%."
+    },
+    { "id": "chest-percussion", "category": "intervene", "group": "Airway", "label": "Do chest percussion to loosen secretions", "distractor": true, "feedback": "Not indicated in an acute asthma attack; it distresses the child and does not open the airways." },
+    {
+      "id": "salbutamol", "category": "medicate", "group": "Medications", "label": "Give salbutamol with ipratropium by nebuliser",
+      "medication": { "drug": "Salbutamol with ipratropium bromide", "dose": "Salbutamol 2.5 mg with ipratropium 250 micrograms", "route": "Nebulised with oxygen", "frequency": "Every 20 minutes for 3 doses", "indication": "Acute severe asthma" },
+      "choices": [
+        { "id": "drug", "prompt": "Right drug?", "critical": true, "options": [
+          { "text": "Salbutamol nebules with ipratropium bromide", "correct": true },
+          { "text": "Salmeterol", "why": "Long-acting; not a reliever." } ] },
+        { "id": "dose", "prompt": "Right dose of salbutamol?", "critical": true, "options": [
+          { "text": "2.5 mg", "correct": true },
+          { "text": "25 mg", "why": "Ten times the dose." } ] },
+        { "id": "route", "prompt": "Right route?", "critical": true, "options": [
+          { "text": "Nebulised, driven by oxygen, with a well-fitting mask", "correct": true },
+          { "text": "Intravenous", "why": "Not the ordered route." } ] },
+        { "id": "time", "prompt": "Right time?", "options": [
+          { "text": "Now, then every 20 minutes for 3 doses with reassessment", "correct": true },
+          { "text": "Once, then every 6 hours", "why": "A severe attack needs repeated doses in the first hour." } ] }
+      ],
+      "feedback": "Nebulisation given. Reassess the respiratory score after each dose."
+    },
+    {
+      "id": "prednisolone", "category": "medicate", "group": "Medications", "label": "Give oral prednisolone",
+      "medication": { "drug": "Prednisolone", "dose": "1–2 mg/kg (maximum 40 mg)", "route": "Oral", "frequency": "Once daily", "indication": "Acute asthma" },
+      "choices": [
+        { "id": "drug", "prompt": "Right drug?", "critical": true, "options": [
+          { "text": "Prednisolone oral solution", "correct": true },
+          { "text": "Prednisone eye drops", "why": "Wrong preparation." } ] },
+        { "id": "dose", "prompt": "Right dose?", "critical": true, "options": [
+          { "text": "1–2 mg/kg, not more than 40 mg", "correct": true },
+          { "text": "10 mg/kg", "why": "Far above the dose." } ] },
+        { "id": "route", "prompt": "Right route?", "critical": true, "options": [
+          { "text": "Oral", "correct": true },
+          { "text": "Inhaled through the nebuliser", "why": "Not the ordered route." } ] },
+        { "id": "weight", "prompt": "Right assessment before working out the dose?", "options": [
+          { "text": "Weigh him (or use a recorded weight) and calculate mg/kg", "correct": true },
+          { "text": "Estimate from how big he looks", "why": "Paediatric doses are calculated from the weight." } ] }
+      ]
+    },
+    { "id": "diphenhydramine", "category": "medicate", "group": "Medications", "label": "Give diphenhydramine to calm him", "distractor": true, "feedback": "Not safe: sedation reduces the effort of a child already tiring." },
+
+    {
+      "id": "isbar-call", "use": "isbar-call",
+      "choices": [
+        { "id": "identify", "prompt": "Identify", "options": [
+          { "text": "This is the pedia ED nurse caring for Lucas Dizon, 7, Pedia ED Bed 01.", "correct": true },
+          { "text": "Doc, the asthmatic kid.", "why": "Give your name, role and the patient's full name and location." } ] },
+        { "id": "situation", "prompt": "Situation", "options": [
+          { "text": "Severe asthma attack: SpO₂ 91%, RR 36, HR 132, subcostal retractions, single words.", "correct": true },
+          { "text": "He is wheezing.", "why": "Give the numbers and the severity signs." } ] },
+        { "id": "background", "prompt": "Background", "options": [
+          { "text": "Asthma since age 4; viral cold and cold weather; reliever at home did not help.", "correct": true },
+          { "text": "No history.", "why": "The failed home reliever marks a severe attack." } ] },
+        { "id": "assessment", "prompt": "Assessment", "options": [
+          { "text": "Acute severe asthma; I am watching for signs of tiring.", "correct": true },
+          { "text": "He is just anxious.", "why": "The signs show a severe attack." } ] },
+        { "id": "recommendation", "prompt": "Recommendation", "options": [
+          { "text": "Oxygen and the first salbutamol-ipratropium nebulisation are given per protocol. Please review him now and confirm the steroid order.", "correct": true },
+          { "text": "Can you see him in the morning?", "why": "A severe attack needs a review now." } ] }
+      ]
+    },
+    { "id": "explain", "use": "explain", "label": "Explain to him and his mother what you are doing" },
+    { "id": "document", "use": "document" }
+  ],
+  "criticalActions": [
+    { "id": "oxygen-in-time", "kind": "must-do", "action": "o2-cannula", "withinSeconds": 180, "reason": "SpO₂ 91% in a child with severe asthma needs oxygen promptly." },
+    { "id": "bronchodilator-in-time", "kind": "must-do", "action": "salbutamol", "withinSeconds": 300, "reason": "Severe asthma needs an inhaled bronchodilator without delay." },
+    { "id": "no-sedation", "kind": "must-not", "action": "diphenhydramine", "reason": "Sedating a child in a severe attack can stop them breathing." }
+  ],
+  "objectives": [
+    { "id": "obj-distress", "text": "Differentiate pediatric respiratory distress from failure (retractions, nasal flaring, grunting).", "rubric": "interpreting", "evidence": ["inspect-breathing", "distress-or-failure"] },
+    { "id": "obj-oxygen", "text": "Administer supplemental humidified oxygen via pediatric nasal cannula to maintain SpO₂ > 94%.", "rubric": "responding", "evidence": ["o2-cannula"] },
+    { "id": "obj-nebs", "text": "Deliver nebulized Salbutamol (2.5 mg) with Ipratropium bromide every 20 minutes for 3 doses.", "rubric": "responding", "evidence": ["salbutamol"] },
+    { "id": "obj-steroid", "text": "Administer oral systemic corticosteroids (Prednisolone 1–2 mg/kg) and reassess pediatric respiratory score.", "rubric": "responding", "evidence": ["prednisolone", "resp-score"] },
+    { "id": "obj-assess", "text": "Assess vital signs, SpO₂ and breath sounds.", "rubric": "noticing", "evidence": ["vitals", "auscultate-lungs"] },
+    { "id": "obj-escalate", "text": "Escalate to the physician using ISBAR.", "rubric": "responding", "evidence": ["isbar-call"] }
+  ],
+  "debrief": {
+    "takeaways": [
+      "A quiet chest, drowsiness and falling SpO₂ mean a child is tiring: escalate at once.",
+      "Oxygen to SpO₂ 94–98% and repeated salbutamol with ipratropium in the first hour, then an oral steroid by weight.",
+      "Never sedate a child in an asthma attack; let them sit up with a parent."
+    ]
+  }
+}

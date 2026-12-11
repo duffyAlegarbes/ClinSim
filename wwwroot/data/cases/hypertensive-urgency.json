@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 2,
+  "scenarioId": "hypertensive-urgency",
+  "reviewStatus": "draft",
+  "reviewNotes": "TODO(faculty): New in case engine v2 (Phase 21), all unreviewed: the states and values (untreated: BP 220/124, GCS 14 after 5 minutes; controlled reduction: BP 176/100, a mean arterial pressure about 17% below 150; precipitous drop after sublingual nifedipine: BP 118/70, GCS 13, HR 112), the 10-minute limit for starting treatment (compressed time), the headache score (7), the neurological, stroke-scale, ECG and lab findings, the nicardipine order (5 mg/hour, titrated by 2.5 mg/hour every 5-15 minutes to a maximum of 15 mg/hour) and its checks, the ISBAR options and the nifedipine distractor. The 20-25% MAP rule and nicardipine are the case objectives'. The scenario's open question (urgency versus emergency) still applies: this case teaches the rule for reducing pressure and does not classify the patient; decide the classification and whether oral treatment fits better.",
+  "baseline": { "gcs": 15, "pain": 7 },
+  "initialState": "baseline",
+  "states": [
+    {
+      "id": "baseline", "label": "Severe hypertension with symptoms", "kind": "baseline",
+      "description": "BP 210/120 with headache and blurred vision after two weeks without his losartan.",
+      "targets": { "systolic": 210, "diastolic": 120, "heartRate": 94 },
+      "timeLimitSeconds": 300,
+      "presentation": "Alert, oriented, funduscopic examination shows arteriolar narrowing"
+    },
+    {
+      "id": "rising", "label": "Pressure rising, new drowsiness", "kind": "worsening",
+      "description": "Untreated, the pressure climbs and he becomes drowsy: a warning of brain involvement.",
+      "targets": { "systolic": 220, "diastolic": 124, "gcs": { "value": 14, "rate": 0.02 }, "pain": 9 },
+      "presentation": "Drowsy, complaining of worse headache"
+    },
+    {
+      "id": "controlled", "label": "Controlled reduction", "kind": "improving",
+      "description": "Nicardipine titrated: pressure falling slowly, within the 20–25% limit.",
+      "targets": { "systolic": { "value": 176, "rate": 0.1 }, "diastolic": { "value": 100, "rate": 0.06 }, "gcs": 15, "pain": { "value": 4, "rate": 0.02 } },
+      "presentation": "Headache easing, vision clearer"
+    },
+    {
+      "id": "overcorrected", "label": "Pressure dropped too fast", "kind": "critical",
+      "description": "A sudden fall below the brain's autoregulation range: risk of stroke and kidney injury.",
+      "targets": { "systolic": { "value": 118, "rate": 2 }, "diastolic": { "value": 70, "rate": 1.2 }, "heartRate": 112, "gcs": { "value": 13, "rate": 0.05 } },
+      "presentation": "Light-headed, new confusion, weak on standing"
+    }
+  ],
+  "transitions": [
+    { "from": "baseline", "to": "controlled", "when": { "action": "nicardipine" }, "message": "Nicardipine running: pressure starting to come down slowly." },
+    { "from": "rising", "to": "controlled", "when": { "action": "nicardipine" }, "message": "Nicardipine running: pressure starting to come down slowly." },
+    { "from": "baseline", "to": "rising", "when": { "afterSeconds": 300 }, "message": "Untreated: pressure rising and he is drowsier." },
+    { "from": "*", "to": "overcorrected", "when": { "action": "nifedipine" }, "message": "Sublingual nifedipine: blood pressure falling sharply." }
+  ],
+  "findings": [
+    { "id": "hx-meds", "kind": "interview", "label": "Medicines", "text": "\"Dalawang linggo na po akong hindi umiinom ng losartan, naubusan po ako.\"", "detail": "Stopped his antihypertensive for 2 weeks." },
+    { "id": "hx-symptoms", "kind": "interview", "label": "Symptoms", "text": "\"Kumikirot po ang batok ko, nahihilo, at malabo ang paningin ko. Walang sakit sa dibdib.\"", "detail": "Occipital headache, dizziness and blurred vision; no chest pain." },
+    { "id": "fundi", "kind": "inspection", "label": "Fundi", "text": "Arteriolar narrowing; no papilloedema seen." },
+    { "id": "neuro", "kind": "inspection", "label": "Neurological check", "text": "GCS {gcs}/15; pupils equal and reactive; moves all limbs equally.", "byState": { "overcorrected": "GCS {gcs}/15, newly confused; pupils equal; no focal weakness." } },
+    { "id": "stroke", "kind": "inspection", "label": "Stroke scale screen", "text": "No facial droop, no arm drift, speech clear.", "byState": { "rising": "No facial droop, no arm drift; speech slow but clear." } },
+    { "id": "ecg", "kind": "ecg", "label": "12-lead ECG", "text": "Sinus rhythm at {heartRate}/min • Left ventricular hypertrophy by voltage • No acute ST changes" },
+    { "id": "labs", "kind": "lab", "label": "Creatinine and urinalysis", "text": "Creatinine 1.1 mg/dL • Urinalysis: protein trace, no blood" },
+    { "id": "heart", "kind": "auscultation", "label": "Heart sounds", "text": "Regular rhythm at {heartRate}/min; no murmur recorded for this case.", "sound": { "type": "heart", "pattern": "normal", "area": "base" } }
+  ],
+  "actions": [
+    { "id": "vitals", "use": "vitals" },
+    { "id": "gcs-check", "use": "gcs-check" },
+    { "id": "pain-assess", "use": "pain-assess", "label": "Assess the headache (0 to 10 scale)" },
+    { "id": "ask-meds", "category": "assess", "group": "Interview", "label": "Umiinom po ba kayo ng gamot sa altapresyon?", "reveals": ["hx-meds"] },
+    { "id": "ask-symptoms", "category": "assess", "group": "Interview", "label": "Ano po ang nararamdaman ninyo? May sakit ba sa dibdib?", "reveals": ["hx-symptoms"] },
+    { "id": "fundoscopy", "category": "assess", "group": "Examination", "label": "Look at the fundi", "reveals": ["fundi"] },
+    { "id": "neuro-check", "category": "assess", "group": "Examination", "label": "Do a neurological check", "repeatable": true, "reveals": ["neuro"] },
+    { "id": "stroke-scale", "category": "assess", "group": "Examination", "label": "Screen with a stroke scale (face, arm, speech)", "repeatable": true, "reveals": ["stroke"] },
+    { "id": "auscultate-heart", "use": "auscultate-heart", "reveals": ["heart"], "equipment": "stethoscope" },
+    { "id": "order-ecg", "category": "assess", "group": "Diagnostics", "label": "12-lead ECG", "reveals": ["ecg"] },
+    { "id": "order-labs", "category": "assess", "group": "Diagnostics", "label": "Creatinine and urinalysis", "reveals": ["labs"] },
+
+    {
+      "id": "emergency-or-urgency", "category": "interpret", "group": "Priority", "label": "Emergency or urgency?",
+      "choices": [ { "id": "difference", "prompt": "What separates a hypertensive emergency from an urgency?", "options": [
+        { "text": "Evidence of acute target organ damage (brain, heart, kidneys, eyes, aorta)", "correct": true },
+        { "text": "A blood pressure above 180/120", "why": "Both have very high pressures; organ damage is the difference." },
+        { "text": "Having a headache", "why": "Headache occurs in both." } ] } ]
+    },
+    {
+      "id": "map-target", "category": "interpret", "group": "Priority", "label": "Set the target for the first hour",
+      "choices": [ { "id": "target", "prompt": "How far should the mean arterial pressure fall in the first hour?", "options": [
+        { "text": "By no more than 20–25%", "correct": true },
+        { "text": "To normal (below 140/90) within the hour", "why": "A fast fall can starve the brain, heart and kidneys of blood." },
+        { "text": "By half", "why": "Far too fast; risk of stroke." } ] } ]
+    },
+
+    { "id": "iv-access", "use": "iv-access" },
+    { "id": "cardiac-monitor", "category": "intervene", "group": "Monitoring", "label": "Attach the cardiac monitor and set BP checks every 5–15 minutes" },
+    {
+      "id": "nicardipine", "category": "medicate", "group": "Medications", "label": "Start nicardipine infusion", "continuous": true, "requires": ["iv-access"],
+      "medication": { "drug": "Nicardipine", "dose": "5 mg/hour", "route": "IV infusion by pump", "frequency": "Titrate by 2.5 mg/hour every 5–15 minutes, maximum 15 mg/hour", "indication": "Controlled reduction of severe hypertension" },
+      "choices": [
+        { "id": "drug", "prompt": "Right drug?", "critical": true, "options": [
+          { "text": "Nicardipine", "correct": true },
+          { "text": "Nifedipine capsule, sublingual", "why": "A look-alike name; it drops pressure unpredictably and fast." },
+          { "text": "Nitroglycerin", "why": "Not the drug on this order." } ] },
+        { "id": "dose", "prompt": "Right dose?", "critical": true, "options": [
+          { "text": "5 mg/hour to start", "correct": true },
+          { "text": "5 mg IV push", "why": "This order is a titrated infusion, not a bolus." },
+          { "text": "50 mg/hour", "why": "Far above the maximum." } ] },
+        { "id": "route", "prompt": "Right route?", "critical": true, "options": [
+          { "text": "IV infusion on a pump", "correct": true },
+          { "text": "IV gravity drip without a pump", "why": "Titrated vasoactive infusions need a pump." } ] },
+        { "id": "assessment", "prompt": "Right assessment while it runs?", "options": [
+          { "text": "BP every 5–15 minutes; stop and call if the mean pressure falls more than 25% in the first hour", "correct": true },
+          { "text": "BP once an hour", "why": "Too infrequent for a titrated infusion." } ] }
+      ],
+      "feedback": "Infusion running. Check the blood pressure often; the aim is a slow, controlled fall."
+    },
+    {
+      "id": "nifedipine", "category": "medicate", "group": "Medications", "label": "Give nifedipine 10 mg sublingually to bring the pressure down fast", "distractor": true,
+      "feedback": "Not safe: sublingual nifedipine can drop the pressure suddenly and cause stroke or heart attack."
+    },
+
+    {
+      "id": "isbar-call", "use": "isbar-call",
+      "choices": [
+        { "id": "identify", "prompt": "Identify", "options": [
+          { "text": "This is the ED nurse caring for Eduardo Ramos, 62, Resuscitation Bay 01.", "correct": true },
+          { "text": "Doc, the hypertensive in resus.", "why": "Give your name, role and the patient's full name and location." } ] },
+        { "id": "situation", "prompt": "Situation", "options": [
+          { "text": "BP 210/120 with occipital headache and blurred vision; alert, no chest pain.", "correct": true },
+          { "text": "His BP is high.", "why": "Give the numbers and the symptoms." } ] },
+        { "id": "background", "prompt": "Background", "options": [
+          { "text": "Hypertension for 15 years, previous TIA, off losartan for 2 weeks.", "correct": true },
+          { "text": "No relevant history.", "why": "A previous TIA and stopped medicines change the risk." } ] },
+        { "id": "assessment", "prompt": "Assessment", "options": [
+          { "text": "Neuro check and stroke screen normal so far; ECG shows LVH without acute changes. I am concerned about target organ damage.", "correct": true },
+          { "text": "He needs his pressure normal right away.", "why": "A rapid fall is dangerous." } ] },
+        { "id": "recommendation", "prompt": "Recommendation", "options": [
+          { "text": "Please review him; I have IV access and the monitor on. Do you want the nicardipine infusion started, and what is the BP target for the first hour?", "correct": true },
+          { "text": "Should I give sublingual nifedipine?", "why": "Not recommended: the fall is unpredictable." } ] }
+      ]
+    },
+    { "id": "explain", "use": "explain" },
+    { "id": "document", "use": "document" }
+  ],
+  "criticalActions": [
+    { "id": "treatment-in-time", "kind": "must-do", "action": "nicardipine", "withinSeconds": 600, "reason": "Severe hypertension with symptoms needs controlled treatment under close monitoring." },
+    { "id": "no-nifedipine", "kind": "must-not", "action": "nifedipine", "reason": "Sublingual nifedipine can drop the pressure dangerously fast." }
+  ],
+  "objectives": [
+    { "id": "obj-differentiate", "text": "Differentiate Hypertensive Emergency (with target organ damage) from Hypertensive Urgency.", "rubric": "interpreting", "evidence": ["emergency-or-urgency"] },
+    { "id": "obj-map", "text": "Avoid precipitous BP drop; target controlled reduction of MAP by no more than 20–25% over the first hour.", "rubric": "interpreting", "evidence": ["map-target"] },
+    { "id": "obj-treat", "text": "Administer oral/IV antihypertensive titration (Nicardipine infusion or Clonidine/Captopril per protocol).", "rubric": "responding", "evidence": ["nicardipine"] },
+    { "id": "obj-neuro", "text": "Perform serial neurological checks (GCS and stroke scale) and 12-lead ECG.", "rubric": "noticing", "evidence": ["gcs-check", "stroke-scale", "order-ecg"] },
+    { "id": "obj-reassess", "text": "Recheck blood pressure after starting treatment.", "rubric": "responding", "evidence": ["vitals"], "afterAny": ["nicardipine"] },
+    { "id": "obj-escalate", "text": "Escalate to the physician using ISBAR.", "rubric": "responding", "evidence": ["isbar-call"] }
+  ],
+  "debrief": {
+    "takeaways": [
+      "The difference between an emergency and an urgency is acute target organ damage, not the number.",
+      "Lower the mean arterial pressure by no more than 20–25% in the first hour; a fast fall can cause a stroke.",
+      "Do serial neurological checks and an ECG; never give sublingual nifedipine."
+    ]
+  }
+}

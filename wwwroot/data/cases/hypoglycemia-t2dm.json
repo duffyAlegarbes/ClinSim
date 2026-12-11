@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 2,
+  "scenarioId": "hypoglycemia-t2dm",
+  "reviewStatus": "draft",
+  "reviewNotes": "TODO(faculty): New in case engine v2 (Phase 21), all unreviewed: the glucose rise after D50W (+100 mg/dL), the glucose targets by state (untreated falling toward 30, severe 28, treated 110 settling toward 90, recurrent 55, stable 110), the GCS values (severe 8), the 3-minute window before severe hypoglycaemia and the 5-minute limit for treatment, the 'recurrent' state 5 minutes after D50W without a meal (glibenclamide is long-acting), the history answers, the D50W checks, the ISBAR options and the glibenclamide distractor. The starting glucose (42 mg/dL), GCS 13 and the D50W 50 mL order are the scenario's; its open questions (extended monitoring or a dextrose infusion after D50W; IV versus oral glucose at GCS 13) still apply.",
+  "baseline": { "glucose": 42, "gcs": 13, "pain": 0 },
+  "initialState": "baseline",
+  "states": [
+    {
+      "id": "baseline", "label": "Symptomatic hypoglycaemia", "kind": "baseline",
+      "description": "Sulfonylurea taken without breakfast: sweating, tremor, tachycardia and confusion.",
+      "targets": { "glucose": { "value": 30, "rate": 0.05 }, "heartRate": 116 },
+      "timeLimitSeconds": 180,
+      "presentation": "Diaphoretic, tremulous, Glasgow Coma Scale (GCS) 13"
+    },
+    {
+      "id": "severe", "label": "Severe hypoglycaemia: unresponsive", "kind": "critical",
+      "description": "Untreated, the brain is starved of glucose: consciousness falls.",
+      "targets": { "glucose": { "value": 28, "rate": 0.05 }, "gcs": { "value": 8, "rate": 0.1 }, "heartRate": 124 },
+      "presentation": "Responds only to pain, sweating profusely"
+    },
+    {
+      "id": "treated", "label": "Glucose corrected", "kind": "improving",
+      "description": "After D50W: glucose up, consciousness returning. The sulfonylurea is still acting.",
+      "targets": { "glucose": { "value": 90, "rate": 0.2 }, "gcs": 15, "heartRate": 96 },
+      "timeLimitSeconds": 300,
+      "presentation": "Awake, a little shaky, asking for food"
+    },
+    {
+      "id": "recurrent", "label": "Glucose falling again", "kind": "worsening",
+      "description": "Glibenclamide is long-acting: without a meal, glucose drifts back down.",
+      "targets": { "glucose": { "value": 55, "rate": 0.2 }, "gcs": { "value": 14, "rate": 0.05 }, "heartRate": 108 },
+      "presentation": "Sweaty again, slower to answer"
+    },
+    {
+      "id": "stable", "label": "Stable after a meal", "kind": "resolved",
+      "description": "Complex carbohydrate eaten: glucose holding.",
+      "targets": { "glucose": { "value": 110, "rate": 0.2 }, "gcs": 15, "heartRate": 90 },
+      "presentation": "Alert, eating, no tremor"
+    }
+  ],
+  "transitions": [
+    { "from": "baseline", "to": "treated", "when": { "action": "d50w" }, "message": "D50W given: glucose rising." },
+    { "from": "severe", "to": "treated", "when": { "action": "d50w" }, "message": "D50W given: glucose rising, she is waking up." },
+    { "from": "baseline", "to": "severe", "when": { "afterSeconds": 180 }, "message": "Untreated: she is no longer responding to voice." },
+    { "from": "baseline", "to": "severe", "when": { "action": "glibenclamide" }, "message": "More sulfonylurea drove the glucose lower." },
+    { "from": "treated", "to": "stable", "when": { "action": "snack" }, "message": "Meal taken: glucose holding." },
+    { "from": "treated", "to": "recurrent", "when": { "afterSeconds": 300 }, "message": "No meal yet: glucose falling again (long-acting sulfonylurea)." },
+    { "from": "recurrent", "to": "stable", "when": { "action": "snack" }, "message": "Meal taken: glucose recovering." }
+  ],
+  "findings": [
+    { "id": "hx-meds", "kind": "interview", "label": "Medicines and meals", "text": "\"Uminom po ako ng gamot ko kaninang umaga, yung glibenclamide at insulin, pero hindi na po ako nakakain ng almusal...\"", "detail": "Sulfonylurea and basal insulin without food: the cause." },
+    { "id": "hx-symptoms", "kind": "interview", "label": "Symptoms", "text": "\"Nanginginig po ako, pinagpapawisan ng malamig, at gutom na gutom... medyo nalilito po ako.\"", "detail": "Autonomic (tremor, sweating, hunger, palpitations) and neuroglycopenic (confusion) symptoms." },
+    { "id": "skin", "kind": "inspection", "label": "Skin", "text": "Cold, profuse sweat; pale; fine tremor of both hands.", "byState": { "stable": "Skin dry and warm; no tremor.", "treated": "Sweating easing; slight tremor." } },
+    { "id": "neuro", "kind": "inspection", "label": "Neurological check", "text": "Opens eyes to voice, confused speech, obeys commands; pupils equal and reactive; moves all limbs." },
+    { "id": "renal", "kind": "lab", "label": "Serum creatinine", "text": "Creatinine 1.3 mg/dL (known diabetic nephropathy)", "detail": "Reduced kidney clearance prolongs the action of sulfonylureas." }
+  ],
+  "actions": [
+    { "id": "vitals", "use": "vitals" },
+    { "id": "glucose-check", "use": "glucose-check" },
+    { "id": "gcs-check", "use": "gcs-check" },
+    { "id": "ask-meds", "category": "assess", "group": "Interview", "label": "Anong gamot po ang ininom ninyo, at kumain na ba kayo?", "reveals": ["hx-meds"] },
+    { "id": "ask-symptoms", "category": "assess", "group": "Interview", "label": "Ano po ang nararamdaman ninyo ngayon?", "reveals": ["hx-symptoms"] },
+    { "id": "inspect-skin", "use": "inspect-skin", "label": "Inspect the skin and hands", "reveals": ["skin"] },
+    { "id": "neuro-check", "category": "assess", "group": "Examination", "label": "Do a brief neurological check", "reveals": ["neuro"] },
+    { "id": "order-renal", "category": "assess", "group": "Diagnostics", "label": "Serum creatinine", "reveals": ["renal"] },
+
+    {
+      "id": "cause", "category": "interpret", "group": "Priority", "label": "Identify the likely cause",
+      "choices": [ { "id": "cause", "prompt": "What most likely caused this episode?", "options": [
+        { "text": "A sulfonylurea (glibenclamide) and insulin taken without a meal", "correct": true },
+        { "text": "A stroke", "why": "Always check glucose first in any confused diabetic patient; low glucose explains everything here." },
+        { "text": "Diabetic ketoacidosis", "why": "DKA causes high glucose; this glucose is 42 mg/dL." } ] } ]
+    },
+    {
+      "id": "priority-problem", "category": "interpret", "group": "Priority", "label": "Name the priority nursing problem",
+      "choices": [ { "id": "problem", "prompt": "Which problem comes first?", "options": [
+        { "text": "Risk for injury related to hypoglycaemia and confusion, as evidenced by glucose 42 mg/dL and GCS 13", "correct": true },
+        { "text": "Knowledge deficit about diabetes", "why": "Teaching matters later; treat the low glucose first." },
+        { "text": "Imbalanced nutrition: more than body requirements", "why": "Not the problem now." } ] } ]
+    },
+
+    { "id": "iv-access", "use": "iv-access" },
+    { "id": "side-rails", "category": "intervene", "group": "Safety", "label": "Raise the side rails and stay with her" },
+    {
+      "id": "d50w", "category": "medicate", "group": "Medications", "label": "Give 50% dextrose IV", "requires": ["iv-access"],
+      "medication": { "drug": "50% Dextrose in Water (D50W)", "dose": "50 mL", "route": "Slow IV push", "frequency": "Once, then recheck glucose", "indication": "Symptomatic hypoglycaemia (glucose below 70 mg/dL)" },
+      "effects": [ { "param": "glucose", "change": 100 } ],
+      "choices": [
+        { "id": "drug", "prompt": "Right drug: which vial?", "critical": true, "options": [
+          { "text": "50% dextrose in water (D50W), 50 mL", "correct": true },
+          { "text": "5% dextrose in water (D5W)", "why": "Look-alike label; a tenth of the strength." },
+          { "text": "Regular insulin", "why": "Insulin would lower the glucose further and could be fatal." } ] },
+        { "id": "dose", "prompt": "Right dose?", "critical": true, "options": [
+          { "text": "50 mL", "correct": true },
+          { "text": "500 mL", "why": "Ten times the dose." },
+          { "text": "5 mL", "why": "A tenth of the dose." } ] },
+        { "id": "route", "prompt": "Right route?", "critical": true, "options": [
+          { "text": "Slow IV push into a patent, large vein (it is irritant)", "correct": true },
+          { "text": "Intramuscular", "why": "D50W is hypertonic and damages tissue outside a vein." },
+          { "text": "Subcutaneous", "why": "D50W is hypertonic and damages tissue outside a vein." } ] },
+        { "id": "assessment", "prompt": "Right assessment before giving it?", "options": [
+          { "text": "Confirm glucose below 70 mg/dL and check the IV site is patent", "correct": true },
+          { "text": "Give it without checking the glucose", "why": "Confirm with a glucometer first when you can do it quickly." } ] }
+      ],
+      "feedback": "Given. Recheck glucose, and give a meal once she is awake and can swallow."
+    },
+    { "id": "snack", "category": "intervene", "group": "Nutrition", "label": "Give a complex carbohydrate meal once awake and able to swallow", "feedback": "Food keeps the glucose up while the sulfonylurea is still acting." },
+    {
+      "id": "glibenclamide", "category": "medicate", "group": "Medications", "label": "Give her usual glibenclamide dose with the meal", "distractor": true,
+      "feedback": "Not indicated: the sulfonylurea caused this; it should be held and reviewed by the physician."
+    },
+
+    {
+      "id": "isbar-call", "use": "isbar-call",
+      "choices": [
+        { "id": "identify", "prompt": "Identify", "options": [
+          { "text": "This is the ED nurse caring for Lourdes Villanueva, 54, Observation Bay 04.", "correct": true },
+          { "text": "Doc, the diabetic in observation.", "why": "Give your name, role and the patient's full name and location." } ] },
+        { "id": "situation", "prompt": "Situation", "options": [
+          { "text": "Symptomatic hypoglycaemia: glucose 42 mg/dL, GCS 13, sweating and tremor.", "correct": true },
+          { "text": "She seems confused today.", "why": "Give the glucose and the GCS." } ] },
+        { "id": "background", "prompt": "Background", "options": [
+          { "text": "Type 2 diabetes on glibenclamide and insulin glargine; took them and skipped breakfast; diabetic nephropathy.", "correct": true },
+          { "text": "Diabetic, nothing else.", "why": "The long-acting sulfonylurea and kidney disease mean it may come back." } ] },
+        { "id": "assessment", "prompt": "Assessment", "options": [
+          { "text": "Sulfonylurea-induced hypoglycaemia; it may recur because glibenclamide is long-acting.", "correct": true },
+          { "text": "She is fine now that she had sugar.", "why": "Sulfonylurea hypoglycaemia often recurs." } ] },
+        { "id": "recommendation", "prompt": "Recommendation", "options": [
+          { "text": "I have given D50W per protocol. Please review her medicines; do you want hourly glucose checks or a dextrose infusion?", "correct": true },
+          { "text": "Can she go home after eating?", "why": "Ask for a monitoring plan; recurrence is likely." } ] }
+      ]
+    },
+    { "id": "health-teaching", "use": "health-teaching", "label": "Teach about meals, medicines and the signs of low glucose" },
+    { "id": "document", "use": "document" }
+  ],
+  "criticalActions": [
+    { "id": "glucose-in-time", "kind": "must-do", "action": "d50w", "withinSeconds": 300, "reason": "Symptomatic hypoglycaemia with confusion needs glucose now." },
+    { "id": "no-sulfonylurea", "kind": "must-not", "action": "glibenclamide", "reason": "More sulfonylurea worsens the hypoglycaemia." }
+  ],
+  "objectives": [
+    { "id": "obj-recognise", "text": "Recognize autonomic symptoms (sweating, tremor, tachycardia) and neuroglycopenic signs of hypoglycemia.", "rubric": "noticing", "evidence": ["vitals", "inspect-skin", "gcs-check"] },
+    { "id": "obj-glucose", "text": "Check immediate capillary blood glucose via glucometer (confirm BGL < 70 mg/dL).", "rubric": "noticing", "evidence": ["glucose-check"] },
+    { "id": "obj-d50w", "text": "Administer 50 mL of 50% Dextrose in Water (D50W) IV push for symptomatic/unresponsive patient.", "rubric": "responding", "evidence": ["d50w"] },
+    { "id": "obj-recheck", "text": "Recheck BGL after 15 minutes (Rule of 15) and initiate complex carbohydrate snack.", "rubric": "responding", "evidence": ["glucose-check", "snack"], "afterAny": ["d50w"] },
+    { "id": "obj-cause", "text": "Identify the cause and the risk of recurrence.", "rubric": "interpreting", "evidence": ["ask-meds", "cause"] },
+    { "id": "obj-escalate", "text": "Escalate to the physician using ISBAR.", "rubric": "responding", "evidence": ["isbar-call"] }
+  ],
+  "debrief": {
+    "takeaways": [
+      "Check the glucose in every confused, sweaty patient with diabetes.",
+      "D50W is a slow IV push into a patent vein; recheck the glucose afterwards.",
+      "Sulfonylureas act for many hours, especially with kidney disease: give a meal, keep checking, and expect recurrence."
+    ]
+  }
+}

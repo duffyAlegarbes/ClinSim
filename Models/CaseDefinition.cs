@@ -94,18 +94,23 @@ public sealed class CaseTransition
     public string Message { get; set; } = "";
 }
 
-/// <summary>Exactly one kind of trigger: an action, all of a set of actions, time in the state, or a parameter threshold.</summary>
+/// <summary>
+/// Exactly one kind of trigger: an action, all of a set of actions, none of a set of continuous actions on (oxygen
+/// taken off), time in the state, or a parameter threshold.
+/// </summary>
 public sealed class TransitionTrigger
 {
     public string? Action { get; set; }
     public List<string>? AllActions { get; set; }
+    public List<string>? NoneActive { get; set; }
     public int? AfterSeconds { get; set; }
     public string? Param { get; set; }
     public double? Below { get; set; }
     public double? Above { get; set; }
 
     [JsonIgnore] public string Kind =>
-        Action != null ? "action" : AllActions != null ? "allActions" : AfterSeconds != null ? "time" : Param != null ? "vital" : "none";
+        Action != null ? "action" : AllActions != null ? "allActions" : NoneActive != null ? "noneActive"
+        : AfterSeconds != null ? "time" : Param != null ? "vital" : "none";
 }
 
 public sealed class CaseFinding
@@ -164,6 +169,8 @@ public sealed class CaseAction
     /// <summary>Questions answered before the action counts (priority problem, ISBAR, the medication check).</summary>
     public List<ActionChoice> Choices { get; set; } = new();
     public MedicationOrder? Medication { get; set; }
+    /// <summary>Actions that must be done first (an infusion needs an IV line).</summary>
+    public List<string> Requires { get; set; } = new();
     /// <summary>Equipment item id (data/bedside/equipment.json) that performs this action at the bedside.</summary>
     public string? Equipment { get; set; }
 }
@@ -210,6 +217,10 @@ public sealed class CriticalAction
     /// <summary>must-do (within <see cref="WithinSeconds"/>) | must-not</summary>
     public string Kind { get; set; } = "must-do";
     public string Action { get; set; } = "";
+    /// <summary>Instead of <see cref="Action"/>: any one of these counts (either oxygen device).</summary>
+    public List<string> AnyOf { get; set; } = new();
+
+    [JsonIgnore] public IEnumerable<string> ActionIds => AnyOf.Count > 0 ? AnyOf : new[] { Action };
     public int? WithinSeconds { get; set; }
     public string Reason { get; set; } = "";
 }
@@ -223,8 +234,12 @@ public sealed class CaseObjective
     public string Rubric { get; set; } = "";
     /// <summary>Met when all of these actions were done (and answered correctly, for actions with choices).</summary>
     public List<string> Evidence { get; set; } = new();
-    /// <summary>Optional time limit from the start of the case.</summary>
+    /// <summary>
+    /// Optional time limit: from the start of the case, or, with <see cref="AfterAny"/>, from the first of those
+    /// actions (and the evidence must come after it: reassess after the intervention).
+    /// </summary>
     public int? WithinSeconds { get; set; }
+    public List<string> AfterAny { get; set; } = new();
 }
 
 public sealed class CaseDebrief
@@ -237,4 +252,8 @@ public sealed class CaseDebrief
 public sealed class ActionCatalog
 {
     public List<CaseAction> Actions { get; set; } = new();
+    /// <summary>Readings every case can use (vital signs, glucose...).</summary>
+    public List<CaseFinding> Findings { get; set; } = new();
+    /// <summary>Questions put first in every medication check (right patient).</summary>
+    public List<ActionChoice> MedicationChoices { get; set; } = new();
 }

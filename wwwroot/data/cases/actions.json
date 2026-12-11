@@ -1,0 +1,51 @@
+{
+  "_comment": "Shared action catalogue for case engine v2 (Phase 21). A case lists the actions it offers; an entry with \"use\": \"<id>\" copies the label, category, group and description from here, and the case adds what is specific (findings revealed, effects, questions). Shared findings are readings whose numbers the engine fills in ({param}).",
+  "reviewStatus": "draft",
+  "medicationChoices": [
+    {
+      "id": "right-patient",
+      "prompt": "Right patient: how do you confirm who you are giving this to?",
+      "critical": true,
+      "options": [
+        { "text": "Two identifiers: full name and date of birth (or hospital number) on the wristband, matched to the order", "correct": true },
+        { "text": "The bed number on the chart", "why": "Patients move beds; a bed number is not an identifier." },
+        { "text": "Ask \"Are you {firstName}?\"", "why": "A confused or anxious patient may answer yes to any name; ask them to state their name instead." }
+      ]
+    }
+  ],
+  "findings": [
+    { "id": "vitals", "kind": "measurement", "label": "Vital signs", "text": "BP {systolic}/{diastolic} mmHg, HR {heartRate}/min, RR {respiratoryRate}/min, SpO₂ {spo2}%, temperature {temperature} °C." },
+    { "id": "glucose-reading", "kind": "measurement", "label": "Capillary blood glucose", "text": "{glucose} mg/dL." },
+    { "id": "gcs-reading", "kind": "measurement", "label": "Level of consciousness", "text": "GCS {gcs}/15 (AVPU: {avpu})." },
+    { "id": "pain-reading", "kind": "measurement", "label": "Pain", "text": "Pain score {pain}/10." },
+    { "id": "urine-reading", "kind": "measurement", "label": "Urine output", "text": "{urineOutput} mL/hour. Fluid balance since arrival: {fluidBalance} mL." },
+    { "id": "blood-loss-reading", "kind": "measurement", "label": "Measured blood loss", "text": "{bloodLoss} mL (pads and drapes weighed)." }
+  ],
+  "actions": [
+    { "id": "vitals", "category": "assess", "group": "Vital signs", "label": "Take a full set of vital signs", "repeatable": true, "reveals": ["vitals"] },
+    { "id": "glucose-check", "category": "assess", "group": "Vital signs", "label": "Check capillary blood glucose", "repeatable": true, "reveals": ["glucose-reading"] },
+    { "id": "gcs-check", "category": "assess", "group": "Vital signs", "label": "Assess level of consciousness (GCS and AVPU)", "repeatable": true, "reveals": ["gcs-reading"] },
+    { "id": "pain-assess", "category": "assess", "group": "Vital signs", "label": "Assess pain (0 to 10 scale)", "repeatable": true, "reveals": ["pain-reading"] },
+    { "id": "urine-check", "category": "assess", "group": "Vital signs", "label": "Measure urine output and fluid balance", "repeatable": true, "reveals": ["urine-reading"] },
+    { "id": "blood-loss-check", "category": "assess", "group": "Vital signs", "label": "Quantify blood loss (weigh pads)", "repeatable": true, "reveals": ["blood-loss-reading"] },
+
+    { "id": "auscultate-lungs", "category": "assess", "group": "Examination", "label": "Auscultate the lungs", "repeatable": true },
+    { "id": "auscultate-heart", "category": "assess", "group": "Examination", "label": "Auscultate the heart", "repeatable": true },
+    { "id": "inspect-breathing", "category": "assess", "group": "Examination", "label": "Inspect breathing and posture" },
+    { "id": "inspect-skin", "category": "assess", "group": "Examination", "label": "Inspect skin, lips and mucous membranes" },
+    { "id": "check-perfusion", "category": "assess", "group": "Examination", "label": "Check capillary refill and peripheral pulses", "repeatable": true },
+
+    { "id": "position-upright", "category": "intervene", "group": "Positioning", "label": "Sit the patient upright (high Fowler's)" },
+    { "id": "position-flat", "category": "intervene", "group": "Positioning", "label": "Lay the patient flat (supine)", "distractor": true },
+    { "id": "o2-cannula", "category": "intervene", "group": "Oxygen", "label": "Oxygen by nasal cannula", "continuous": true, "exclusive": "face-oxygen", "equipment": "nasal-cannula" },
+    { "id": "o2-nrb", "category": "intervene", "group": "Oxygen", "label": "Oxygen by non-rebreather mask", "continuous": true, "exclusive": "face-oxygen", "equipment": "nrb-mask" },
+    { "id": "iv-access", "category": "intervene", "group": "Access and fluids", "label": "Insert a peripheral IV cannula", "equipment": "iv-set" },
+    { "id": "hand-hygiene", "category": "intervene", "group": "Safety", "label": "Perform hand hygiene" },
+
+    { "id": "isbar-call", "category": "communicate", "group": "Escalate", "label": "Call the physician (ISBAR)" },
+    { "id": "explain", "category": "communicate", "group": "Patient and family", "label": "Explain what you are doing and reassure the patient" },
+    { "id": "health-teaching", "category": "communicate", "group": "Patient and family", "label": "Give health teaching" },
+
+    { "id": "document", "category": "document", "group": "Chart", "label": "Document the assessment, actions and response", "repeatable": true }
+  ]
+}

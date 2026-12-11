@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 2,
+  "scenarioId": "dengue-warning-signs",
+  "reviewStatus": "draft",
+  "reviewNotes": "TODO(faculty): New in case engine v2 (Phase 21), all unreviewed: the states and their values (shock: HR 136, BP 78/64, urine 5 mL/hour; responding to fluids: HR 104, BP 104/76, urine 40 mL/hour), the starting urine output (20 mL/hour) and pain score (7), the 3-minute window before decompensation and the 5-minute limit for starting fluids (compressed time), the history answers, the tourniquet test, abdominal and skin findings, the CBC (Hct 48%, platelets 85,000/µL) and NS1 result, the ISBAR options and the ibuprofen distractor. The fluid rate comes from the case objective (5-7 mL/kg/hour); the scenario's open question on compensated shock versus warning signs still applies and decides that rate.",
+  "baseline": { "urineOutput": 20, "fluidBalance": 0, "pain": 7, "gcs": 15 },
+  "initialState": "baseline",
+  "states": [
+    {
+      "id": "baseline", "label": "Critical phase: plasma leakage", "kind": "baseline",
+      "description": "Day 4, fever settling. Narrow pulse pressure, cold clammy extremities, low urine output.",
+      "targets": { "heartRate": 118, "systolic": 95, "diastolic": 75, "urineOutput": 20 },
+      "timeLimitSeconds": 180,
+      "presentation": "Narrow pulse pressure (20 mmHg), cold clammy extremities"
+    },
+    {
+      "id": "shock", "label": "Decompensating: hypotensive shock", "kind": "critical",
+      "description": "Leakage continues without fluids: blood pressure falls and perfusion fails.",
+      "targets": { "heartRate": 136, "systolic": 78, "diastolic": 64, "urineOutput": 5, "gcs": 14 },
+      "presentation": "Restless, mottled cold extremities, capillary refill over 3 seconds"
+    },
+    {
+      "id": "fluids", "label": "Responding to fluids", "kind": "improving",
+      "description": "Isotonic crystalloid running: heart rate settling, pulse pressure widening, urine output rising.",
+      "targets": { "heartRate": 104, "systolic": 104, "diastolic": 76, "urineOutput": 40, "gcs": 15 },
+      "presentation": "Warmer hands, pulse pressure widening"
+    }
+  ],
+  "transitions": [
+    { "from": "baseline", "to": "fluids", "when": { "action": "crystalloid" }, "message": "Crystalloid running: perfusion improving." },
+    { "from": "shock", "to": "fluids", "when": { "action": "crystalloid" }, "message": "Crystalloid running: blood pressure starting to recover." },
+    { "from": "baseline", "to": "shock", "when": { "afterSeconds": 180 }, "message": "No fluids yet: plasma leakage has progressed to hypotensive shock." },
+    { "from": "fluids", "to": "baseline", "when": { "noneActive": ["crystalloid"] }, "message": "Infusion stopped: leakage continues and perfusion is falling again." }
+  ],
+  "findings": [
+    { "id": "hx-course", "kind": "interview", "label": "Course of illness", "text": "\"Ika-apat na araw na po ng lagnat. Kahapon nawala na ang lagnat, pero sumakit nang husto ang sikmura ko at dumugo ang ilong ko kaninang umaga.\"", "detail": "Day 4 with defervescence (the critical phase), persistent abdominal pain and mucosal bleeding: warning signs." },
+    { "id": "hx-intake", "kind": "interview", "label": "Intake and output", "text": "\"Konti lang po ang naiinom ko, nagsusuka ako. Isang beses lang po ako umihi mula kagabi, kaunti lang.\"", "detail": "Poor intake, vomiting and reduced urine output." },
+    { "id": "abdomen", "kind": "palpation", "label": "Abdomen", "text": "Epigastric and right upper quadrant tenderness; liver edge palpable 2 cm below the costal margin." },
+    { "id": "perfusion", "kind": "inspection", "label": "Perfusion", "text": "Cold, clammy hands and feet; capillary refill 3 seconds; weak, rapid radial pulse.", "byState": { "shock": "Mottled cold extremities; capillary refill over 3 seconds; thready pulse.", "fluids": "Hands warmer; capillary refill 2 seconds; pulse stronger." } },
+    { "id": "skin", "kind": "inspection", "label": "Skin and mucosa", "text": "Scattered petechiae on both forearms; dried blood at the nares; no active gum bleeding." },
+    { "id": "tourniquet", "kind": "inspection", "label": "Tourniquet test", "text": "Positive: more than 20 petechiae in a 2.5 cm square below the cuff." },
+    { "id": "lungs", "kind": "auscultation", "label": "Lung fields", "text": "Clear, equal air entry; no crackles. Watch for effusion as leakage continues.", "sound": { "type": "lung", "pattern": "vesicular" } },
+    { "id": "cbc", "kind": "lab", "label": "Complete blood count", "text": "Hematocrit 48% (40% on Day 2) • Platelets 85,000/µL • WBC 3.2 × 10⁹/L", "detail": "A rising hematocrit with falling platelets signals plasma leakage." },
+    { "id": "ns1", "kind": "lab", "label": "Dengue NS1 antigen and IgM", "text": "NS1 antigen positive; dengue IgM pending.", "detail": "Confirms dengue; treatment does not wait for the IgM." }
+  ],
+  "actions": [
+    { "id": "vitals", "use": "vitals" },
+    { "id": "urine-check", "use": "urine-check" },
+    { "id": "pain-assess", "use": "pain-assess" },
+    { "id": "ask-course", "category": "assess", "group": "Interview", "label": "Ilang araw na po ang lagnat, at ano pa ang nararamdaman ninyo?", "reveals": ["hx-course"] },
+    { "id": "ask-intake", "category": "assess", "group": "Interview", "label": "Nakakainom po ba kayo? Kailan kayo huling umihi?", "reveals": ["hx-intake"] },
+    { "id": "palpate-abdomen", "category": "assess", "group": "Examination", "label": "Palpate the abdomen and liver edge", "reveals": ["abdomen"] },
+    { "id": "check-perfusion", "use": "check-perfusion", "reveals": ["perfusion"] },
+    { "id": "inspect-skin", "use": "inspect-skin", "label": "Inspect skin and mucosa for bleeding", "reveals": ["skin"] },
+    { "id": "tourniquet-test", "category": "assess", "group": "Examination", "label": "Do the tourniquet test", "reveals": ["tourniquet"] },
+    { "id": "auscultate-lungs", "use": "auscultate-lungs", "reveals": ["lungs"], "equipment": "stethoscope" },
+    { "id": "order-cbc", "category": "assess", "group": "Diagnostics", "label": "STAT complete blood count (hematocrit and platelets)", "reveals": ["cbc"] },
+    { "id": "order-ns1", "category": "assess", "group": "Diagnostics", "label": "Dengue NS1 antigen and IgM", "reveals": ["ns1"] },
+
+    {
+      "id": "pulse-pressure", "category": "interpret", "group": "Priority", "label": "Work out the pulse pressure",
+      "choices": [ { "id": "pp", "prompt": "BP is 95/75 mmHg. What is the pulse pressure, and what does it mean here?", "options": [
+        { "text": "20 mmHg: narrowed, a sign of plasma leakage and impending shock", "correct": true },
+        { "text": "75 mmHg: normal", "why": "That is the diastolic pressure. Pulse pressure is systolic minus diastolic." },
+        { "text": "170 mmHg: widened", "why": "Pulse pressure is the difference, not the sum." } ] } ]
+    },
+    {
+      "id": "priority-problem", "category": "interpret", "group": "Priority", "label": "Name the priority nursing problem",
+      "choices": [ { "id": "problem", "prompt": "Which problem comes first?", "options": [
+        { "text": "Deficient fluid volume (risk for shock) related to plasma leakage, as evidenced by narrow pulse pressure, tachycardia and cold extremities", "correct": true },
+        { "text": "Hyperthermia related to viral infection", "why": "The fever has settled; Day 4 defervescence is when leakage is most dangerous." },
+        { "text": "Acute pain related to abdominal tenderness", "why": "Real, but circulation comes first." } ] } ]
+    },
+
+    { "id": "iv-access", "use": "iv-access", "label": "Insert a large-bore IV cannula (18G)" },
+    {
+      "id": "crystalloid", "category": "medicate", "group": "Fluids", "label": "Start isotonic crystalloid infusion", "continuous": true, "requires": ["iv-access"],
+      "medication": { "drug": "0.9% sodium chloride (or Plasmalyte)", "dose": "5–7 mL/kg/hour", "route": "IV infusion", "frequency": "Continuous, reassess every 1–2 hours", "indication": "Plasma leakage with warning signs" },
+      "effects": [ { "param": "fluidBalance", "flow": 3 } ],
+      "choices": [
+        { "id": "drug", "prompt": "Right drug: which fluid?", "critical": true, "options": [
+          { "text": "0.9% sodium chloride (isotonic crystalloid)", "correct": true },
+          { "text": "5% dextrose in water", "why": "Becomes hypotonic once the glucose is used; it does not stay in the circulation." },
+          { "text": "0.45% sodium chloride", "why": "Hypotonic; not for plasma leakage." } ] },
+        { "id": "dose", "prompt": "Right dose: at what rate?", "critical": true, "options": [
+          { "text": "5–7 mL/kg/hour, then reassess", "correct": true },
+          { "text": "Keep the vein open (about 10 mL/hour)", "why": "Far too little to replace the leak." },
+          { "text": "2 litres as fast as possible", "why": "Uncontrolled volume risks fluid overload as leakage reverses." } ] },
+        { "id": "route", "prompt": "Right route?", "critical": true, "options": [
+          { "text": "IV infusion through the 18G cannula, on a pump or counted drip", "correct": true },
+          { "text": "Oral fluids only", "why": "He is vomiting and has warning signs; oral fluids are not enough." } ] },
+        { "id": "assessment", "prompt": "Right assessment: what do you check while it runs?", "options": [
+          { "text": "Vital signs, pulse pressure, capillary refill, urine output and hematocrit", "correct": true },
+          { "text": "Temperature only", "why": "The fever is settling; perfusion tells you if the fluid is working." } ] }
+      ],
+      "feedback": "Infusion running. Reassess vital signs, perfusion and urine output often."
+    },
+    {
+      "id": "ibuprofen", "category": "medicate", "group": "Medications", "label": "Give ibuprofen for the abdominal pain", "distractor": true,
+      "feedback": "Not indicated: NSAIDs raise the risk of bleeding and gastritis in dengue. Paracetamol is the analgesic and antipyretic used."
+    },
+
+    {
+      "id": "isbar-call", "use": "isbar-call",
+      "choices": [
+        { "id": "identify", "prompt": "Identify", "options": [
+          { "text": "This is the ED nurse caring for Joshua Ramos, 21, ED Bed 07.", "correct": true },
+          { "text": "Doc, the dengue patient.", "why": "Give your name, role and the patient's full name and location." } ] },
+        { "id": "situation", "prompt": "Situation", "options": [
+          { "text": "Day 4 dengue, afebrile now, with a pulse pressure of 20 mmHg, HR 118 and cold clammy hands.", "correct": true },
+          { "text": "His fever is gone, so he is improving.", "why": "Defervescence is the critical phase, not recovery." } ] },
+        { "id": "background", "prompt": "Background", "options": [
+          { "text": "Previous dengue 3 years ago; epistaxis this morning, vomiting, little urine since last night.", "correct": true },
+          { "text": "No history worth mentioning.", "why": "A second dengue infection raises the risk of severe dengue." } ] },
+        { "id": "assessment", "prompt": "Assessment", "options": [
+          { "text": "Hematocrit rising to 48% with platelets 85,000: I am worried about plasma leakage and impending shock.", "correct": true },
+          { "text": "He just needs to drink more.", "why": "Warning signs need IV fluids and close monitoring." } ] },
+        { "id": "recommendation", "prompt": "Recommendation", "options": [
+          { "text": "Please see him now; I have started 0.9% saline per protocol. What rate and monitoring do you want?", "correct": true },
+          { "text": "Can you check on him at the end of your rounds?", "why": "Ask for a review now and for the orders you need." } ] }
+      ]
+    },
+    { "id": "explain", "use": "explain" },
+    { "id": "document", "use": "document" }
+  ],
+  "criticalActions": [
+    { "id": "fluids-in-time", "kind": "must-do", "action": "crystalloid", "withinSeconds": 300, "reason": "Plasma leakage with a narrow pulse pressure needs IV fluids promptly." },
+    { "id": "no-nsaid", "kind": "must-not", "action": "ibuprofen", "reason": "NSAIDs increase bleeding risk in dengue." }
+  ],
+  "objectives": [
+    { "id": "obj-warning-signs", "text": "Identify Dengue Warning Signs during the critical phase of defervescence.", "rubric": "noticing", "evidence": ["ask-course", "palpate-abdomen", "inspect-skin"] },
+    { "id": "obj-pulse-pressure", "text": "Calculate narrowed pulse pressure (≤ 20 mmHg) indicating impending Dengue Shock.", "rubric": "interpreting", "evidence": ["vitals", "pulse-pressure"] },
+    { "id": "obj-labs", "text": "Order STAT complete blood count (Hematocrit and Platelet count) and Dengue NS1/IgM.", "rubric": "noticing", "evidence": ["order-cbc", "order-ns1"] },
+    { "id": "obj-fluids", "text": "Initiate isotonic crystalloid infusion (0.9% NaCl or Plasmalyte) at 5–7 mL/kg/hour.", "rubric": "responding", "evidence": ["crystalloid"] },
+    { "id": "obj-reassess", "text": "Reassess vital signs and urine output after starting fluids.", "rubric": "responding", "evidence": ["vitals", "urine-check"], "afterAny": ["crystalloid"] },
+    { "id": "obj-escalate", "text": "Escalate to the physician using ISBAR.", "rubric": "responding", "evidence": ["isbar-call"] }
+  ],
+  "debrief": {
+    "takeaways": [
+      "When the fever settles on Day 3 to 7, watch harder: that is when plasma leakage peaks.",
+      "Pulse pressure is systolic minus diastolic; 20 mmHg or less with tachycardia and cold extremities means impending shock.",
+      "Give isotonic crystalloid at the ordered rate and reassess perfusion, urine output and hematocrit; avoid NSAIDs."
+    ]
+  }
+}

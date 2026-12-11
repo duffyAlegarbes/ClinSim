@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 2,
+  "scenarioId": "acute-gastroenteritis",
+  "reviewStatus": "draft",
+  "reviewNotes": "TODO(faculty): New in case engine v2 (Phase 21), all unreviewed: the ongoing loss (fluid balance -1 mL/s, compressed time) and starting urine output (20 mL/hour), the states and values (severe dehydration after 4 minutes: HR 124, BP 86/58, urine 5 mL/hour; rehydrating: HR 92, BP 110/70, urine 40 mL/hour), the 5-minute limit for starting rehydration, the dehydration classification ('some'), the ORS order (75 mL/kg over 4 hours, WHO Plan B) and its checks, the IV Plain Lactated Ringer's option for persistent vomiting, the history and examination findings, the stool and electrolyte results, the teaching options, the ISBAR options and the 'nothing by mouth' distractor. The scenario's open questions still apply: some versus severe dehydration for HR 105 and BP 100/65, the IV fluid choice, and zinc (recommended for children under 5; this patient is 19, so the teaching options leave zinc out).",
+  "baseline": { "urineOutput": 20, "fluidBalance": 0, "pain": 6, "gcs": 15 },
+  "initialState": "baseline",
+  "states": [
+    {
+      "id": "baseline", "label": "Some dehydration, ongoing losses", "kind": "baseline",
+      "description": "Watery diarrhoea and vomiting after street food: dry mouth, slow skin pinch, sunken eyes.",
+      "targets": { "heartRate": 105, "systolic": 100, "diastolic": 65, "urineOutput": 20 },
+      "flows": { "fluidBalance": -1 },
+      "timeLimitSeconds": 240,
+      "presentation": "Dry mucous membranes, skin pinch goes back slowly (> 2 seconds)"
+    },
+    {
+      "id": "severe", "label": "Severe dehydration", "kind": "worsening",
+      "description": "Losses continue without replacement: perfusion is falling.",
+      "targets": { "heartRate": 124, "systolic": 86, "diastolic": 58, "urineOutput": 5, "gcs": 14 },
+      "flows": { "fluidBalance": -1 },
+      "presentation": "Lethargic, very dry, skin pinch goes back very slowly"
+    },
+    {
+      "id": "rehydrating", "label": "Rehydrating", "kind": "improving",
+      "description": "Replacement is ahead of the losses: heart rate settling, urine output returning.",
+      "targets": { "heartRate": 92, "systolic": 110, "diastolic": 70, "urineOutput": 40, "gcs": 15 },
+      "flows": { "fluidBalance": -1 },
+      "presentation": "Mouth moister, more alert"
+    }
+  ],
+  "transitions": [
+    { "from": "baseline", "to": "rehydrating", "when": { "action": "ors" }, "message": "ORS started: he is keeping it down." },
+    { "from": "baseline", "to": "rehydrating", "when": { "action": "iv-plr" }, "message": "IV fluids running." },
+    { "from": "severe", "to": "rehydrating", "when": { "action": "iv-plr" }, "message": "IV fluids running: perfusion recovering." },
+    { "from": "baseline", "to": "severe", "when": { "afterSeconds": 240 }, "message": "No replacement yet: dehydration is now severe." },
+    { "from": "baseline", "to": "severe", "when": { "action": "npo" }, "message": "Nothing by mouth with ongoing losses: dehydration worsened." },
+    { "from": "rehydrating", "to": "baseline", "when": { "noneActive": ["iv-plr", "ors"] }, "message": "Replacement stopped while losses continue." }
+  ],
+  "findings": [
+    { "id": "hx-onset", "kind": "interview", "label": "Onset", "text": "\"Kumain po ako ng isaw at fishball kahapon. Mga walong beses na po akong nagtae, matubig, at nagsusuka rin.\"", "detail": "Food exposure 18 hours ago; more than 8 watery stools and vomiting." },
+    { "id": "hx-stool", "kind": "interview", "label": "Stool", "text": "\"Walang dugo po, puro tubig. Nakakainom po ako nang kaunti, pero minsan sinusuka ko.\"", "detail": "Watery without blood; can drink small amounts but vomits sometimes." },
+    { "id": "skin", "kind": "inspection", "label": "Hydration signs", "text": "Dry mouth and tongue, sunken eyes, skin pinch goes back slowly; drinks eagerly.", "byState": { "severe": "Very dry, lethargic, skin pinch goes back very slowly; drinks poorly.", "rehydrating": "Mouth moister; skin pinch returning faster." } },
+    { "id": "perfusion", "kind": "inspection", "label": "Perfusion", "text": "Capillary refill 2–3 seconds; radial pulse fast but full.", "byState": { "severe": "Capillary refill over 3 seconds; weak, rapid pulse." } },
+    { "id": "abdomen", "kind": "palpation", "label": "Abdomen", "text": "Soft, diffusely tender, hyperactive bowel sounds; no guarding." },
+    { "id": "labs", "kind": "lab", "label": "Electrolytes and stool exam", "text": "Sodium 134 mmol/L • Potassium 3.2 mmol/L • Stool: no blood, no ova or parasites seen" }
+  ],
+  "actions": [
+    { "id": "vitals", "use": "vitals" },
+    { "id": "urine-check", "use": "urine-check" },
+    { "id": "pain-assess", "use": "pain-assess" },
+    { "id": "ask-onset", "category": "assess", "group": "Interview", "label": "Kailan po nagsimula? Ano po ang kinain ninyo?", "reveals": ["hx-onset"] },
+    { "id": "ask-stool", "category": "assess", "group": "Interview", "label": "May dugo po ba ang dumi? Nakakainom po ba kayo?", "reveals": ["hx-stool"] },
+    { "id": "inspect-skin", "use": "inspect-skin", "label": "Check mouth, eyes and skin pinch", "repeatable": true, "reveals": ["skin"] },
+    { "id": "check-perfusion", "use": "check-perfusion", "reveals": ["perfusion"] },
+    { "id": "palpate-abdomen", "category": "assess", "group": "Examination", "label": "Palpate the abdomen", "reveals": ["abdomen"] },
+    { "id": "order-labs", "category": "assess", "group": "Diagnostics", "label": "Serum electrolytes and stool exam", "reveals": ["labs"] },
+
+    {
+      "id": "classify", "category": "interpret", "group": "Priority", "label": "Classify the dehydration",
+      "choices": [ { "id": "class", "prompt": "Using the WHO/DOH signs (thirst, eyes, skin pinch, alertness), which category fits?", "options": [
+        { "text": "Some dehydration: two or more signs, such as sunken eyes, drinks eagerly and slow skin pinch", "correct": true },
+        { "text": "No dehydration", "why": "He has several signs of dehydration." },
+        { "text": "Severe dehydration", "why": "He is alert and drinks eagerly; severe dehydration is lethargy, very slow skin pinch and drinking poorly." } ] } ]
+    },
+    {
+      "id": "fluid-plan", "category": "interpret", "group": "Priority", "label": "Plan the replacement",
+      "choices": [ { "id": "plan", "prompt": "For some dehydration, what replacement does WHO Plan B give in the first 4 hours?", "options": [
+        { "text": "ORS 75 mL/kg over 4 hours, plus replacing each further loose stool", "correct": true },
+        { "text": "Maintenance fluids only", "why": "Maintenance does not replace the deficit." },
+        { "text": "IV fluids for everyone", "why": "IV fluids are for severe dehydration or vomiting that stops ORS." } ] } ]
+    },
+
+    { "id": "iv-access", "use": "iv-access" },
+    { "id": "hand-hygiene", "use": "hand-hygiene" },
+    {
+      "id": "ors", "category": "medicate", "group": "Rehydration", "label": "Give oral rehydration salts", "continuous": true,
+      "medication": { "drug": "Low-osmolarity ORS", "dose": "75 mL/kg over 4 hours", "route": "Oral, small frequent sips", "frequency": "Over 4 hours, then reassess", "indication": "Some dehydration (WHO Plan B)" },
+      "effects": [ { "param": "fluidBalance", "flow": 2 } ],
+      "choices": [
+        { "id": "drug", "prompt": "Right drug: which solution?", "critical": true, "options": [
+          { "text": "Low-osmolarity ORS, one packet in the stated volume of clean water", "correct": true },
+          { "text": "A sports drink", "why": "Too much sugar and too little sodium; it can worsen diarrhoea." },
+          { "text": "Concentrated ORS (two packets in one glass)", "why": "Too concentrated: hypernatraemia risk." } ] },
+        { "id": "dose", "prompt": "Right dose?", "critical": true, "options": [
+          { "text": "75 mL/kg over 4 hours, plus the volume of each further stool", "correct": true },
+          { "text": "One glass, then wait", "why": "Far too little to replace the deficit." },
+          { "text": "Two litres in ten minutes", "why": "Large fast volumes trigger vomiting." } ] },
+        { "id": "route", "prompt": "Right route?", "critical": true, "options": [
+          { "text": "Oral, in small frequent sips (a spoonful every 1–2 minutes if vomiting)", "correct": true },
+          { "text": "Down an NG tube right away", "why": "Not needed for an alert patient who can drink." } ] },
+        { "id": "evaluation", "prompt": "Right evaluation?", "options": [
+          { "text": "Reassess hydration signs, heart rate and urine output; switch to IV fluids if vomiting stops ORS", "correct": true },
+          { "text": "Stop ORS once he says he feels better", "why": "Finish the planned volume and reassess." } ] }
+      ],
+      "feedback": "ORS started. Watch for vomiting and reassess hydration."
+    },
+    {
+      "id": "iv-plr", "category": "intervene", "group": "Access and fluids", "label": "Start IV Plain Lactated Ringer's (if vomiting stops ORS)", "continuous": true, "requires": ["iv-access"],
+      "effects": [ { "param": "fluidBalance", "flow": 3 } ],
+      "feedback": "IV fluids running at the ordered rate. Keep offering ORS as tolerated."
+    },
+    { "id": "npo", "category": "intervene", "group": "Nutrition", "label": "Keep him nothing by mouth to rest the bowel", "distractor": true, "feedback": "Not indicated: oral rehydration and continued feeding are the treatment; withholding fluids worsens dehydration." },
+
+    {
+      "id": "isbar-call", "use": "isbar-call",
+      "choices": [
+        { "id": "identify", "prompt": "Identify", "options": [
+          { "text": "This is the ED nurse caring for Kevin Morales, 19, Ambulatory Bed 05.", "correct": true },
+          { "text": "Doc, may LBM sa Bed 5.", "why": "Give your name, role and the patient's full name and location." } ] },
+        { "id": "situation", "prompt": "Situation", "options": [
+          { "text": "Acute watery diarrhoea over 8 times with vomiting; HR 105, BP 100/65, some dehydration.", "correct": true },
+          { "text": "He has diarrhoea.", "why": "Give the frequency, the vital signs and the dehydration category." } ] },
+        { "id": "background", "prompt": "Background", "options": [
+          { "text": "Ate street food 18 hours ago; no blood in stool; previously healthy.", "correct": true },
+          { "text": "Nothing important.", "why": "The food exposure and the absence of blood guide the plan." } ] },
+        { "id": "assessment", "prompt": "Assessment", "options": [
+          { "text": "Some dehydration; potassium 3.2. He is vomiting part of the ORS.", "correct": true },
+          { "text": "He needs an antibiotic now.", "why": "Most acute watery diarrhoea needs rehydration, not antibiotics." } ] },
+        { "id": "recommendation", "prompt": "Recommendation", "options": [
+          { "text": "I have started ORS. If vomiting continues, may I start IV Plain Lactated Ringer's? Please review the potassium.", "correct": true },
+          { "text": "Can you just prescribe something to stop the diarrhoea?", "why": "Ask for a rehydration plan and the orders you need." } ] }
+      ]
+    },
+    {
+      "id": "health-teaching", "use": "health-teaching", "label": "Teach about food safety and hygiene",
+      "choices": [
+        { "id": "teaching", "prompt": "What should he and his family remember?", "options": [
+          { "text": "Hand washing with soap, safe water and food handling, keep eating, and come back for blood in the stool or being unable to drink", "correct": true },
+          { "text": "Stop eating until the diarrhoea stops", "why": "Continued feeding helps recovery." } ] }
+      ]
+    },
+    { "id": "document", "use": "document" }
+  ],
+  "criticalActions": [
+    { "id": "rehydration-in-time", "kind": "must-do", "anyOf": ["ors", "iv-plr"], "withinSeconds": 300, "reason": "Dehydration with ongoing losses needs replacement started promptly." }
+  ],
+  "objectives": [
+    { "id": "obj-assess", "text": "Assess degree of dehydration based on WHO/DOH diarrhea assessment matrix.", "rubric": "interpreting", "evidence": ["inspect-skin", "classify"] },
+    { "id": "obj-deficit", "text": "Calculate fluid deficit and maintenance requirements.", "rubric": "interpreting", "evidence": ["fluid-plan"] },
+    { "id": "obj-rehydrate", "text": "Initiate Oral Rehydration Salts (ORS) or IV Plasmalyte / Ringer's Lactate if vomiting persists.", "rubric": "responding", "evidence": ["ors"] },
+    { "id": "obj-teach", "text": "Educate on food safety, personal hygiene, and zinc supplementation.", "rubric": "responding", "evidence": ["health-teaching"] },
+    { "id": "obj-history", "text": "Take a focused history and vital signs.", "rubric": "noticing", "evidence": ["ask-onset", "ask-stool", "vitals"] },
+    { "id": "obj-reassess", "text": "Reassess hydration after starting replacement.", "rubric": "responding", "evidence": ["inspect-skin"], "afterAny": ["ors", "iv-plr"] }
+  ],
+  "debrief": {
+    "takeaways": [
+      "Classify dehydration from the signs (thirst, eyes, skin pinch, alertness) before choosing the plan.",
+      "Some dehydration: ORS 75 mL/kg over 4 hours in small frequent sips; switch to IV if vomiting stops it.",
+      "Keep feeding and teach hand washing and safe food; do not keep the patient nothing by mouth."
+    ]
+  }
+}
