@@ -140,6 +140,8 @@
     public const string ScenePath = "data/bedside/scene.json";
 
     [Parameter, EditorRequired] public PatientPresentation P { get; set; } = default!;
+    /// <summary>Patient model id in scene.json "patients", or null for the default patient.</summary>
+    [Parameter] public string? PatientId { get; set; }
     /// <summary>Skin tone id from presentation.json (selects the skin texture).</summary>
     [Parameter] public string ToneId { get; set; } = "medium";
     /// <summary>Item id → region for devices on the patient.</summary>
@@ -194,7 +196,7 @@
                 if (disposed) { await ReleaseLateViewerAsync(); return; }
                 sentTone = ToneId;
                 await viewer.InvokeVoidAsync("setSkinTone", ToneId);
-                await viewer.InvokeAsync<object>("load", ScenePath);
+                await viewer.InvokeAsync<object>("load", ScenePath, PatientId);
                 loaded = true;
             }
             catch (JSException ex)

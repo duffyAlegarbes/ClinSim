@@ -53,19 +53,21 @@ These values may conflict with common guidance, or are missing details. They hav
 18. **Case engine, Pediatric Bronchial Asthma Exacerbation** (`wwwroot/data/cases/pediatric-asthma.json`): New in case engine v2 (Phase 21), all unreviewed: the states and values (tiring after 2 minutes: SpO2 87, HR 148, RR 44, GCS 14; after bronchodilator: HR 128, RR 28; settled: HR 120, RR 24, SpO2 96), the oxygen response (SpO2 95 by paediatric nasal cannula), the 3- and 5-minute limits for oxygen and salbutamol (compressed time), the ipratropium dose (250 micrograms per nebulisation, from common paediatric practice), the prednisolone maximum (40 mg, from GINA for ages 6-11, as the scenario note suggests), the respiratory score wording, the history answers, the ISBAR options and the diphenhydramine and chest-percussion distractors. Salbutamol 2.5 mg every 20 minutes for 3 doses and prednisolone 1-2 mg/kg are the case objectives'; the scenario's open questions (ipratropium dose, SpO2 target 94-98%) still apply.
 19. **Case engine, Postpartum Hemorrhage (PPH) — Uterine Atony** (`wwwroot/data/cases/postpartum-hemorrhage.json`): New in case engine v2 (Phase 21), all unreviewed: the blood volume (4,300 mL) and bleeding rates (4 mL/s untreated, 1 mL/s with massage, 0.2 mL/s with oxytocin running; compressed time), the 1,200 and 1,500 mL thresholds for deepening shock, the state values (shock: HR 138, BP 72/45, SpO2 93, GCS 13; slowing: HR 118, BP 92/58; controlled: HR 104, BP 100/64), the fundal findings by state, the 4 Ts question, the methylergonovine order (0.2 mg IM) and its checks, the ISBAR options and the 'wait and recheck' distractor. The oxytocin regimen (20 IU in 1 L normal saline at 60 drops/min) is the case objective's; the scenario's open question on it still applies. Objective 3 names second-line uterotonics: they are offered but not required for the objective; decide whether they should be.
 20. **Case engine, Pulmonary Tuberculosis (PTB) with Hemoptysis** (`wwwroot/data/cases/pulmonary-tuberculosis.json`): New in case engine v2 (Phase 21), all unreviewed: the states and values (coughing bout with fresh haemoptysis after 4 minutes: SpO2 90, HR 104, RR 26; on oxygen: SpO2 95 by nasal cannula; settled with paracetamol: temperature 37.6), the 1-minute limit for the N95 (before contact), the history answers, the chest X-ray and GeneXpert results, the sputum collection and teaching questions, the paracetamol order (500 mg orally) and its checks, the ISBAR options and the surgical-mask and open-ward distractors. The scenario's open question (airborne precautions and specimen steps against the NTP Manual of Procedures, 6th edition) still applies.
-21. **Bedside responses, hypoglycemia-t2dm** (`wwwroot/data/bedside/hypoglycemia-t2dm.json`): confirm in which states the patient looks sweaty (taken from the case's own state texts), that the fingertip is the taught site, and whether auscultation and oxygen should be available in this case.
-22. **Bedside responses, respiratory-distress** (`wwwroot/data/bedside/respiratory-distress.json`): The case gives a non-rebreather at 15 L/min a target of SpO2 97%. For COPD with CO2 retention, GOLD/BTS guidance targets SpO2 88-92% with controlled oxygen (Venturi or nasal cannula). Confirm the intended teaching point, add a Venturi response, and confirm the per-zone auscultation split before marking reviewed.
-23. **Patient appearance** (`wwwroot/data/bedside/presentation.json`): confirm the SpO2 range over which cyanosis is drawn, and the RR/SpO2 cut-offs for accessory muscle use, diaphoresis and facial distress.
-24. **Glossary: Non-Rebreather Mask** (`wwwroot/data/glossary.json`): The AI preceptor quotes this entry for the COPD case. For COPD with CO2 retention, GOLD/BTS target SpO2 88-92% with controlled oxygen rather than a non-rebreather; confirm how this entry should be worded for that case.
-25. `Models/AuthoredContent.cs:131` confirm the school tags items with these, and not with the 2012 National Nursing Core Competency Standards.
-26. `Models/CaseRun.cs:46` confirm the cut-offs used to show AVPU from GCS.
-27. `Models/Curriculum.cs:7` check the wording and numbering against the order.
-28. `Models/Flashcard.cs:112` confirm the titles against the Enhanced Table of Specifications (Board Resolution No. 10, s. 2025) when it is available; tags stay draft until then.
-29. `Models/WrittenWork.cs:62` confirm the criteria and their points.
-30. `Services/Analytics.cs:14` confirm the cut-offs the school uses.
-31. `Services/CaseScorer.cs:34` the level cut-offs (all met = Exemplary, at least 2/3 = Accomplished, at least 1/3 = Developing) and the pass rule (no critical failure and at least 70% of objectives met) are placeholders for faculty review.
-32. `Services/CurriculumGroundedAiCompanion.cs:54` this answer recommends a non-rebreather for the COPD case; GOLD/BTS target SpO2 88-92% with controlled oxygen when CO2 retention is a risk. Left unchanged pending review (docs/CLINICAL_REVIEW.md).
-33. `Services/VitalStatus.cs:9` confirm these display thresholds (Phase 17 review).
+21. **Bedside responses, community-acquired-pneumonia** (`wwwroot/data/bedside/community-acquired-pneumonia.json`): confirm whether the patient should look sweaty in the sepsis state, whether findings per lung zone are wanted, whether a fingertip glucose reading should be added (the case has diabetes and a laboratory glucose), and whether mask oxygen belongs in this case.
+22. **Bedside responses, hypoglycemia-t2dm** (`wwwroot/data/bedside/hypoglycemia-t2dm.json`): confirm in which states the patient looks sweaty (taken from the case's own state texts), that the fingertip is the taught site, and whether auscultation and oxygen should be available in this case.
+23. **Bedside responses, pediatric-asthma** (`wwwroot/data/bedside/pediatric-asthma.json`): confirm that the tray may stay without a nebuliser (salbutamol is given from the actions panel), whether the child should look sweaty in any state, whether findings per lung zone are wanted, and whether mask oxygen and IV access belong in this case. The patient model is about 7 years old; sitting upright in bed is a display pose.
+24. **Bedside responses, respiratory-distress** (`wwwroot/data/bedside/respiratory-distress.json`): The case gives a non-rebreather at 15 L/min a target of SpO2 97%. For COPD with CO2 retention, GOLD/BTS guidance targets SpO2 88-92% with controlled oxygen (Venturi or nasal cannula). Confirm the intended teaching point, add a Venturi response, and confirm the per-zone auscultation split before marking reviewed.
+25. **Patient appearance** (`wwwroot/data/bedside/presentation.json`): confirm the SpO2 range over which cyanosis is drawn, and the RR/SpO2 cut-offs for accessory muscle use, diaphoresis and facial distress.
+26. **Glossary: Non-Rebreather Mask** (`wwwroot/data/glossary.json`): The AI preceptor quotes this entry for the COPD case. For COPD with CO2 retention, GOLD/BTS target SpO2 88-92% with controlled oxygen rather than a non-rebreather; confirm how this entry should be worded for that case.
+27. `Models/AuthoredContent.cs:131` confirm the school tags items with these, and not with the 2012 National Nursing Core Competency Standards.
+28. `Models/CaseRun.cs:46` confirm the cut-offs used to show AVPU from GCS.
+29. `Models/Curriculum.cs:7` check the wording and numbering against the order.
+30. `Models/Flashcard.cs:112` confirm the titles against the Enhanced Table of Specifications (Board Resolution No. 10, s. 2025) when it is available; tags stay draft until then.
+31. `Models/WrittenWork.cs:62` confirm the criteria and their points.
+32. `Services/Analytics.cs:14` confirm the cut-offs the school uses.
+33. `Services/CaseScorer.cs:34` the level cut-offs (all met = Exemplary, at least 2/3 = Accomplished, at least 1/3 = Developing) and the pass rule (no critical failure and at least 70% of objectives met) are placeholders for faculty review.
+34. `Services/CurriculumGroundedAiCompanion.cs:54` this answer recommends a non-rebreather for the COPD case; GOLD/BTS target SpO2 88-92% with controlled oxygen when CO2 retention is a risk. Left unchanged pending review (docs/CLINICAL_REVIEW.md).
+35. `Services/VitalStatus.cs:9` confirm these display thresholds (Phase 17 review).
 
 ## Acute Gastroenteritis with Moderate Dehydration
 
@@ -193,11 +195,13 @@ None in this case.
 
 ### Vital targets
 
-None stated in the case. [ ] Confirm no target is needed, or supply one
 
 ### Oxygen device and flow
 
 None in this case.
+- [ ] nrb-mask: No oxygen response by non-rebreather mask is defined for this case.
+- [ ] venturi-mask: No oxygen response by Venturi mask is defined for this case.
+- [ ] glucometer: Glucose is reported with the blood tests in this case. No fingertip reading is defined.
 
 ### Medications, fluids and doses
 
@@ -271,6 +275,9 @@ None in this case.
 - [ ] Debrief take-home point: Bronchial breath sounds, egophony, increased fremitus and dullness mean consolidation.
 - [ ] Debrief take-home point: Score CURB-65 to decide where the patient is treated; age 65 or over counts.
 - [ ] Debrief take-home point: Take cultures first, then give the first antibiotic dose without waiting for the results.
+
+### Bedside auscultation points
+
 
 ### Sources
 
@@ -723,6 +730,10 @@ None in this case.
 ### Oxygen device and flow
 
 - [ ] Administer supplemental humidified oxygen via pediatric nasal cannula to maintain SpO₂ > 94%.
+- [ ] nrb-mask: No oxygen response by non-rebreather mask is defined for this case.
+- [ ] venturi-mask: No oxygen response by Venturi mask is defined for this case.
+- [ ] glucometer: No blood glucose is recorded for this case.
+- [ ] iv-set: No IV access is ordered in this case.
 
 ### Medications, fluids and doses
 
@@ -797,6 +808,9 @@ None in this case.
 - [ ] Debrief take-home point: A quiet chest, drowsiness and falling SpO₂ mean a child is tiring: escalate at once.
 - [ ] Debrief take-home point: Oxygen to SpO₂ 94–98% and repeated salbutamol with ipratropium in the first hour, then an oral steroid by weight.
 - [ ] Debrief take-home point: Never sedate a child in an asthma attack; let them sit up with a parent.
+
+### Bedside auscultation points
+
 
 ### Sources
 

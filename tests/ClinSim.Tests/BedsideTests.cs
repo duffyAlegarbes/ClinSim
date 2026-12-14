@@ -352,6 +352,68 @@ public class BedsidePanelTests : BunitContext
     }
 }
 
+/// <summary>The child and the older adult: their own patient model, and only what their cases define.</summary>
+public class PatientPerCaseTests : IDisposable
+{
+    private readonly PhysiologyEngine _engine = new();
+    public void Dispose() => _engine.Dispose();
+
+    private static BedsideCase Case(string id) => BedsideData.Load<BedsideCase>(BedsideDataService.CasePath(id));
+    private BedsideController Start(string id)
+    {
+        TestCases.Start(_engine, id);
+        return new BedsideController(_engine, BedsideData.Catalog(), Case(id));
+    }
+
+    [Theory]
+    [InlineData("pediatric-asthma", "boy")]
+    [InlineData("community-acquired-pneumonia", "older-woman")]
+    public void The_case_names_its_patient_and_stays_a_draft(string id, string patient)
+    {
+        Assert.Equal(patient, Case(id).Patient);
+        Assert.Equal("draft", Case(id).ReviewStatus);
+        Assert.Contains("TODO(faculty)", Case(id).ReviewNotes);
+    }
+
+    [Theory]
+    [InlineData("pediatric-asthma")]
+    [InlineData("community-acquired-pneumonia")]
+    public void The_stethoscope_gives_the_cases_own_lung_finding(string id)
+    {
+        var bedside = Start(id);
+        bedside.ApplyTo(BodyRegion.Chest, "stethoscope");
+        Assert.NotNull(_engine.LastPerformed("auscultate-lungs"));
+        Assert.Contains(_engine.Case!.Findings.Single(f => f.Id == "lungs").Text, bedside.Feedback!.Text);
+    }
+
+    [Theory]
+    [InlineData("pediatric-asthma")]
+    [InlineData("community-acquired-pneumonia")]
+    public void Oxygen_by_cannula_is_the_cases_action_and_the_masks_are_unavailable(string id)
+    {
+        var bedside = Start(id);
+        bedside.ApplyTo(BodyRegion.Face, "nrb-mask");
+        Assert.False(bedside.IsAttached("nrb-mask"));
+        Assert.NotNull(bedside.UnavailableReason("venturi-mask"));
+        bedside.ApplyTo(BodyRegion.Face, "nasal-cannula");
+        Assert.True(bedside.IsAttached("nasal-cannula"));
+        Assert.True(_engine.IsActive("o2-cannula"));
+    }
+
+    [Theory]
+    [InlineData("pediatric-asthma")]
+    [InlineData("community-acquired-pneumonia")]
+    public void Every_tray_item_works_or_says_why_not(string id)
+    {
+        var bedside = Start(id);
+        foreach (var item in bedside.Items.Where(i => bedside.UnavailableReason(i.Id) == null))
+        {
+            bedside.ApplyTo(item.Targets[0], item.Id);
+            Assert.True(bedside.Feedback!.Kind == BedsideFeedback.Success, $"{item.Id}: {bedside.Feedback.Text}");
+        }
+    }
+}
+
 /// <summary>Phase 27: the second bedside case uses the glucometer and the case's own actions.</summary>
 public class HypoglycemiaBedsideTests : IDisposable
 {

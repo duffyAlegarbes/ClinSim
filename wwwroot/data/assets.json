@@ -214,6 +214,61 @@
       "notes": "CC0: no attribution required; credited anyway. Skin textures for the five tones share the MakeHuman UV layout and are swapped at runtime."
     },
     {
+      "id": "makehuman-bedside-older-woman",
+      "category": "3D model",
+      "title": "Bedside patient, older woman (built with MakeHuman / MPFB)",
+      "files": [
+        "models/bedside/older-woman.glb",
+        "models/bedside/skins/older-woman/light.webp",
+        "models/bedside/skins/older-woman/light-medium.webp",
+        "models/bedside/skins/older-woman/medium.webp",
+        "models/bedside/skins/older-woman/medium-dark.webp",
+        "models/bedside/skins/older-woman/dark.webp"
+      ],
+      "source": "MakeHuman Community asset packs via MPFB 2 for Blender",
+      "url": "https://static.makehumancommunity.org/assets/assetpacks.html",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "MakeHuman team (base mesh, rig, old skins, eyes, eyebrow001, eyelashes01, teeth, tongue); OnlyTheGhosts (old Eurasian female skin); RehmanPolanski (hair bun); Margaret Toigo (shift dress); Mika Suominen (ARKit faceunits)",
+      "attribution": [
+        "MakeHuman system assets - CC0",
+        "Skins 01: \"Old Eurasian female\" by OnlyTheGhosts - CC0",
+        "Hair 01: \"Hair bun brown\" by RehmanPolanski - CC0 (recoloured grey)",
+        "Dress 01: \"Shift dress\" by Margaret Toigo - CC0 (recoloured as a hospital gown)",
+        "Faceunits 01 (ARKit-style face targets) by Mika Suominen - CC0"
+      ],
+      "retrievedOn": "2026-12-15",
+      "modified": "Character assembled headless by tools/blender/build-patient.py (female, about 66, mostly Asian macro mix), posed in High-Fowler's, 11 face morph targets, cyanosis mask as a vertex colour. tools/optimize-bedside.mjs: hair made grey, dark tone matched to the average colour of the middle-aged African female skin, medium-dark tone mixed from the old Asian and old African female skins, skin texture painted over where the gown hides it, meshopt and WebP.",
+      "notes": "CC0: no attribution required; credited anyway. Not a real person."
+    },
+    {
+      "id": "makehuman-bedside-boy",
+      "category": "3D model",
+      "title": "Bedside patient, boy of about 7 (built with MakeHuman / MPFB)",
+      "files": [
+        "models/bedside/boy.glb",
+        "models/bedside/skins/boy/light.webp",
+        "models/bedside/skins/boy/light-medium.webp",
+        "models/bedside/skins/boy/medium.webp",
+        "models/bedside/skins/boy/medium-dark.webp",
+        "models/bedside/skins/boy/dark.webp"
+      ],
+      "source": "MakeHuman Community asset packs via MPFB 2 for Blender",
+      "url": "https://static.makehumancommunity.org/assets/assetpacks.html",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "MakeHuman team (base mesh, rig, young male skins, short02 hair, eyes, eyebrow001, eyelashes01, teeth, tongue); Elvaerwyn (T-shirt, edited from MakeHuman); Margaret Toigo (wool pants); Mika Suominen (ARKit faceunits)",
+      "attribution": [
+        "MakeHuman system assets - CC0",
+        "Shirts 01: \"Crude T-shirt male\" by Elvaerwyn - CC0 (recoloured)",
+        "Pants 01: \"Wool pants\" by Margaret Toigo - CC0 (recoloured)",
+        "Faceunits 01 (ARKit-style face targets) by Mika Suominen - CC0"
+      ],
+      "retrievedOn": "2026-12-15",
+      "modified": "Character assembled headless by tools/blender/build-patient.py (male, about 7, mostly Asian macro mix), posed in High-Fowler's, body mesh cut away under the clothes, 11 face morph targets, cyanosis mask as a vertex colour. tools/optimize-bedside.mjs: hair darkened, two tones mixed from neighbouring young male skins, skin texture painted over where the clothes hide it, meshopt and WebP.",
+      "notes": "CC0: no attribution required; credited anyway. Not a real person."
+    },
+    {
       "id": "clinsim-bedside-equipment",
       "category": "3D model",
       "title": "Ward room and bedside equipment (made for ClinSim)",

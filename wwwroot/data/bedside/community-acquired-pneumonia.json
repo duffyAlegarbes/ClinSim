@@ -1,0 +1,14 @@
+{
+  "_comment": "Bedside data for the pneumonia case. It has no clinical numbers of its own: readings come from the engine, and the stethoscope, the nasal cannula and the IV set perform the case's own actions (equipment in data/cases).",
+  "scenarioId": "community-acquired-pneumonia",
+  "reviewStatus": "draft",
+  "reviewNotes": "TODO(faculty): confirm whether the patient should look sweaty in the sepsis state, whether findings per lung zone are wanted, whether a fingertip glucose reading should be added (the case has diabetes and a laboratory glucose), and whether mask oxygen belongs in this case.",
+  "patient": "older-woman",
+  "defaultSkinTone": "medium",
+  "unavailable": {
+    "nrb-mask": "No oxygen response by non-rebreather mask is defined for this case.",
+    "venturi-mask": "No oxygen response by Venturi mask is defined for this case.",
+    "glucometer": "Glucose is reported with the blood tests in this case. No fingertip reading is defined."
+  },
+  "auscultation": []
+}

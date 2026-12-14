@@ -1,12 +1,12 @@
-"""Build the bedside patient (Phase 14b, session B1) headless with Blender + MPFB.
+"""Build a bedside patient (Phase 14b, session B1) headless with Blender + MPFB.
 
-Run (from the repo root):
-  "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b \
-      --python tools/blender/build-patient.py -- wwwroot/models/bedside/patient.raw.glb
+Run (from the repo root; WHO is woman58, woman66 or boy7, see PATIENTS):
+  WHO=woman58 "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b \
+      --python tools/blender/build-patient.py -- <work folder>/patient.raw.glb
 
-Then optimise with `node tools/optimize-bedside.mjs`.
+Then optimise with `node tools/optimize-bedside.mjs [woman66|boy7]`.
 
-What it makes (all assets CC0 MakeHuman, see wwwroot/data/assets.json):
+What it makes (all assets CC0 MakeHuman, see wwwroot/data/assets.json), described for woman58:
 - Female, about 58 years old, mostly Asian macro mix, average build.
 - Skin: middleage_asian_female (the "medium" tone; the other tones are swapped at runtime).
 - Eyes, eyebrow001, eyelashes01, ponytail01 hair (keeps the face clear for masks), teeth and tongue.
@@ -18,9 +18,11 @@ What it makes (all assets CC0 MakeHuman, see wwwroot/data/assets.json):
 
 import math
 import os
+import re
 import sys
 
-import bpy  # noqa: F401  (Blender only)
+import bmesh
+import bpy
 from mathutils import Matrix, Vector
 
 from bl_ext.blender_org.mpfb.services.humanservice import HumanService
@@ -32,9 +34,34 @@ from bl_ext.blender_org.mpfb.services.locationservice import LocationService
 OUT = os.path.abspath(sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "wwwroot/models/bedside/patient.raw.glb")
 DATA = LocationService.get_user_data()
 
-# MakeHuman age macro: 0.5 = 25 years, 1.0 = 90 years (linear between).
-AGE_YEARS = 58
-AGE = 0.5 + (AGE_YEARS - 25) / (90 - 25) * 0.5
+GOWN_RGB = (0.62, 0.74, 0.84)  # pale hospital blue (linear-ish), no texture
+GOWN = ("toigo_shift_dress", GOWN_RGB)
+
+# Every patient is fully clothed. The skin under the clothes is removed from the mesh (the clothes' delete groups),
+# and for the child optimize-bedside.mjs also paints over the hidden part of the skin texture.
+# clothes: MPFB clothes folder and plain colour. covered: bones whose skin is cut away because clothes hide it, for
+# clothes without (complete) delete groups. Grey hair is made from the same texture in optimize-bedside.mjs.
+PATIENTS = {
+    "woman58": {
+        "years": 58, "macro": {}, "skin": "middleage_asian_female",
+        "hair": "ponytail01", "clothes": [GOWN],
+    },
+    "woman66": {
+        "years": 66, "macro": {"weight": 0.5, "muscle": 0.35, "height": 0.36, "firmness": 0.25}, "skin": "old_asian_female",
+        "hair": "rehmanpolanski_hair_bun_brown", "clothes": [GOWN],
+    },
+    "boy7": {
+        "years": 7, "macro": {"gender": 1.0, "weight": 0.5, "muscle": 0.45, "height": 0.5}, "skin": "young_asian_male",
+        "hair": "short02",
+        "clothes": [("elvs_crude_t-shirt_male", (0.45, 0.62, 0.78)), ("toigo_wool_pants", (0.2, 0.27, 0.4))],
+        "lift": ("elvs_crude_t-shirt_male", 0.012),  # metres, so the shirt lies over the trousers
+        "covered": r"^(pelvis.*|spine0[2-5]|breast.*|upperleg0[12].*|lowerleg01.*)$",
+    },
+}
+WHO = PATIENTS[os.environ.get("WHO", "woman58")]
+AGE_YEARS = WHO["years"]
+# MakeHuman age macro: 0 = 1 year, 0.5 = 25 years, 1.0 = 90 years (linear between).
+AGE = (AGE_YEARS - 1) / 24 * 0.5 if AGE_YEARS < 25 else 0.5 + (AGE_YEARS - 25) / (90 - 25) * 0.5
 
 MACRO = {
     "gender": 0.0,
@@ -46,6 +73,7 @@ MACRO = {
     "cupsize": 0.5,
     "firmness": 0.4,
     "race": {"asian": 0.8, "caucasian": 0.1, "african": 0.1},
+    **WHO["macro"],
 }
 
 # Faceunits the bedside drives. Pursed lips = mouthPucker (+ mouthFunnel), distress = browInnerUp + eyeSquint.
@@ -54,8 +82,6 @@ MORPHS = [
     "browInnerUp", "eyeSquintLeft", "eyeSquintRight",
     "eyeBlinkLeft", "eyeBlinkRight", "noseSneerLeft", "noseSneerRight",
 ]
-
-GOWN_RGB = (0.62, 0.74, 0.84)  # pale hospital blue (linear-ish), no texture
 
 # Pose. Directions are in armature space before export (Blender: -Y = the patient's front, +Z = up,
 # +X = the patient's left). Bones are aimed at directions rather than given Euler angles, so the
@@ -157,6 +183,28 @@ def _update():
     bpy.context.view_layer.update()
 
 
+def cut_covered_skin(basemesh, pattern):
+    """Remove the body's faces that follow the given bones only (the ones under the clothes)."""
+    rx = re.compile(pattern)
+    names = {g.index: g.name for g in basemesh.vertex_groups}
+    bones = {b.name for b in basemesh.parent.data.bones}
+
+    def covered(v):
+        joints = [g for g in v.groups if names.get(g.group) in bones and g.weight > 0]
+        total = sum(g.weight for g in joints)
+        return total > 0 and sum(g.weight for g in joints if rx.match(names[g.group])) / total > 0.6
+
+    bm = bmesh.new()
+    bm.from_mesh(basemesh.data)
+    flags = [covered(v) for v in basemesh.data.vertices]
+    bm.verts.ensure_lookup_table()
+    doomed = [v for v in bm.verts if flags[v.index]]
+    bmesh.ops.delete(bm, geom=doomed, context="VERTS")
+    bm.to_mesh(basemesh.data)
+    bm.free()
+    p("cut away skin under the clothes:", len(doomed), "of", len(flags), "vertices")
+
+
 def rotate_about_head(pb, axis, degrees):
     """Rotate a pose bone (and so its children) about its own head, axis in armature space."""
     h = pb.head.copy()
@@ -212,7 +260,7 @@ def main():
     rig.name = "PatientRig"
     dominant(basemesh, "after rig")
 
-    HumanService.set_character_skin(asset("skins", "middleage_asian_female", "middleage_asian_female.mhmat"),
+    HumanService.set_character_skin(asset("skins", WHO["skin"], WHO["skin"] + ".mhmat"),
                                     basemesh, skin_type="GAMEENGINE")
 
     for rel, kind in [
@@ -221,14 +269,15 @@ def main():
         (("eyelashes", "eyelashes01", "eyelashes01.mhclo"), "Eyelashes"),
         (("teeth", "teeth_base", "teeth_base.mhclo"), "Teeth"),
         (("tongue", "tongue01", "tongue01.mhclo"), "Tongue"),
-        (("hair", "ponytail01", "ponytail01.mhclo"), "Hair"),
-        (("clothes", "toigo_shift_dress", "toigo_shift_dress.mhclo"), "Clothes"),
+        (("hair", WHO["hair"], WHO["hair"] + ".mhclo"), "Hair"),
+        *((("clothes", folder, folder + ".mhclo"), "Clothes") for folder, _ in WHO["clothes"]),
     ]:
-        try:
-            HumanService.add_mhclo_asset(asset(*rel), basemesh, asset_type=kind, subdiv_levels=0, material_type="MAKESKIN")
-            p("added", kind, rel[-1])
-        except FileNotFoundError as e:
-            p("MISSING", e)
+        # A missing file stops the build: no patient may ship without clothes.
+        before = set(bpy.data.objects)
+        HumanService.add_mhclo_asset(asset(*rel), basemesh, asset_type=kind, subdiv_levels=0, material_type="MAKESKIN")
+        for o in set(bpy.data.objects) - before:
+            o["clinsim_kind"], o["clinsim_asset"] = kind, rel[1]
+        p("added", kind, rel[-1])
 
     # Morph targets (faceunits) on the body, then copied to the child meshes that follow the face.
     TargetService.bulk_load_targets(basemesh, [{"target": n, "value": 0.0} for n in MORPHS])
@@ -240,6 +289,8 @@ def main():
     # Bake helper masks and clothing delete-groups; keeps shape keys.
     ExportService.bake_modifiers_remove_helpers(basemesh, bake_masks=True, bake_subdiv=False, remove_helpers=True)
 
+    if WHO.get("covered"):
+        cut_covered_skin(basemesh, WHO["covered"])
     dominant(basemesh, "after bake")
     # Cyanosis mask as COLOR_0 (red channel) from the basemesh lips/fingernails groups.
     groups = {g.name: g.index for g in basemesh.vertex_groups}
@@ -269,20 +320,35 @@ def main():
     # glTF-friendly materials.
     skin_img = first_image(basemesh.active_material)
     replace_materials(basemesh, simple_material("skin", image=skin_img, roughness=0.55))
+    if WHO.get("lift"):
+        folder, metres = WHO["lift"]
+        for o in children(basemesh):
+            if o.get("clinsim_asset") == folder:
+                scale = o.matrix_world.to_scale().x
+                offsets = [v.normal * (metres / scale) for v in o.data.vertices]
+                for v, d in zip(o.data.vertices, offsets):
+                    v.co += d
+                if o.data.shape_keys:
+                    for key in o.data.shape_keys.key_blocks:
+                        for point, d in zip(key.data, offsets):
+                            point.co += d
+    colours = dict(WHO["clothes"])
     for o in children(basemesh):
-        n = o.name.lower()
+        kind = o.get("clinsim_kind", "")
         img = first_image(o.active_material)
-        if "dress" in n or "shift" in n:
-            o.name, mat = "PatientGown", simple_material("gown", rgb=GOWN_RGB, roughness=0.85)
-        elif "hair" in n or "ponytail" in n:
+        if kind == "Clothes":
+            rgb = colours[o["clinsim_asset"]]
+            # The viewer lets every material named gown* breathe with the chest.
+            o.name, mat = "PatientGown", simple_material("gown", rgb=rgb, roughness=0.85)
+        elif kind == "Hair":
             o.name, mat = "PatientHair", simple_material("hair", image=img, roughness=0.7, alpha_clip=True)
-        elif "lash" in n:
+        elif kind == "Eyelashes":
             o.name, mat = "PatientEyelashes", simple_material("eyelashes", image=img, roughness=0.8, alpha_clip=True)
-        elif "brow" in n:
+        elif kind == "Eyebrows":
             o.name, mat = "PatientEyebrows", simple_material("eyebrows", image=img, roughness=0.8, alpha_clip=True)
-        elif "teeth" in n:
+        elif kind == "Teeth":
             o.name, mat = "PatientTeeth", simple_material("teeth", image=img, roughness=0.35)
-        elif "tongue" in n:
+        elif kind == "Tongue":
             o.name, mat = "PatientTongue", simple_material("tongue", image=img, roughness=0.45)
         else:
             o.name, mat = "PatientEyes", simple_material("eyes", image=img, roughness=0.15)

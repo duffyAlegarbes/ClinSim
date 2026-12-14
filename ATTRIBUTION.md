@@ -123,6 +123,37 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
   - Dress 01: "Shift dress" by Margaret Toigo - CC0 (recoloured as a hospital gown)
   - Faceunits 01 (ARKit-style face targets) by Mika Suominen - CC0
 
+### Bedside patient, older woman (built with MakeHuman / MPFB)
+
+- Author: MakeHuman team (base mesh, rig, old skins, eyes, eyebrow001, eyelashes01, teeth, tongue); OnlyTheGhosts (old Eurasian female skin); RehmanPolanski (hair bun); Margaret Toigo (shift dress); Mika Suominen (ARKit faceunits)
+- Source: [MakeHuman Community asset packs via MPFB 2 for Blender](https://static.makehumancommunity.org/assets/assetpacks.html)
+- License: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+- Retrieved: 2026-12-15
+- Changes: Character assembled headless by tools/blender/build-patient.py (female, about 66, mostly Asian macro mix), posed in High-Fowler's, 11 face morph targets, cyanosis mask as a vertex colour. tools/optimize-bedside.mjs: hair made grey, dark tone matched to the average colour of the middle-aged African female skin, medium-dark tone mixed from the old Asian and old African female skins, skin texture painted over where the gown hides it, meshopt and WebP.
+- Files: `wwwroot/models/bedside/older-woman.glb`, `wwwroot/models/bedside/skins/older-woman/light.webp`, `wwwroot/models/bedside/skins/older-woman/light-medium.webp`, `wwwroot/models/bedside/skins/older-woman/medium.webp`, `wwwroot/models/bedside/skins/older-woman/medium-dark.webp`, `wwwroot/models/bedside/skins/older-woman/dark.webp`
+- Notes: CC0: no attribution required; credited anyway. Not a real person.
+- Required attribution:
+  - MakeHuman system assets - CC0
+  - Skins 01: "Old Eurasian female" by OnlyTheGhosts - CC0
+  - Hair 01: "Hair bun brown" by RehmanPolanski - CC0 (recoloured grey)
+  - Dress 01: "Shift dress" by Margaret Toigo - CC0 (recoloured as a hospital gown)
+  - Faceunits 01 (ARKit-style face targets) by Mika Suominen - CC0
+
+### Bedside patient, boy of about 7 (built with MakeHuman / MPFB)
+
+- Author: MakeHuman team (base mesh, rig, young male skins, short02 hair, eyes, eyebrow001, eyelashes01, teeth, tongue); Elvaerwyn (T-shirt, edited from MakeHuman); Margaret Toigo (wool pants); Mika Suominen (ARKit faceunits)
+- Source: [MakeHuman Community asset packs via MPFB 2 for Blender](https://static.makehumancommunity.org/assets/assetpacks.html)
+- License: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+- Retrieved: 2026-12-15
+- Changes: Character assembled headless by tools/blender/build-patient.py (male, about 7, mostly Asian macro mix), posed in High-Fowler's, body mesh cut away under the clothes, 11 face morph targets, cyanosis mask as a vertex colour. tools/optimize-bedside.mjs: hair darkened, two tones mixed from neighbouring young male skins, skin texture painted over where the clothes hide it, meshopt and WebP.
+- Files: `wwwroot/models/bedside/boy.glb`, `wwwroot/models/bedside/skins/boy/light.webp`, `wwwroot/models/bedside/skins/boy/light-medium.webp`, `wwwroot/models/bedside/skins/boy/medium.webp`, `wwwroot/models/bedside/skins/boy/medium-dark.webp`, `wwwroot/models/bedside/skins/boy/dark.webp`
+- Notes: CC0: no attribution required; credited anyway. Not a real person.
+- Required attribution:
+  - MakeHuman system assets - CC0
+  - Shirts 01: "Crude T-shirt male" by Elvaerwyn - CC0 (recoloured)
+  - Pants 01: "Wool pants" by Margaret Toigo - CC0 (recoloured)
+  - Faceunits 01 (ARKit-style face targets) by Mika Suominen - CC0
+
 ### Ward room and bedside equipment (made for ClinSim)
 
 - Author: ClinSim project
@@ -130,7 +161,7 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
 - License: [Original work of the ClinSim project](https://github.com/duffyAlegarbes/ClinSim)
 - Retrieved: 2026-12-14
 - Changes: Joined by material and compressed by tools/build-equipment.mjs (meshopt).
-- Files: `wwwroot/models/bedside/ward-room.glb`, `wwwroot/models/bedside/ward-bed.glb`, `wwwroot/models/bedside/iv-pole.glb`, `wwwroot/models/bedside/iv-line.glb`, `wwwroot/models/bedside/glucometer.glb`, `wwwroot/models/bedside/venturi-mask.glb`
+- Files: `wwwroot/models/bedside/ward-room.glb`, `wwwroot/models/bedside/ward-bed.glb`, `wwwroot/models/bedside/iv-pole.glb`, `wwwroot/models/bedside/iv-line.glb`, `wwwroot/models/bedside/glucometer.glb`, `wwwroot/models/bedside/venturi-mask.glb`, `wwwroot/images/bedside/venturi-mask.webp`
 - Notes: Generic equipment without brands or scale numbers. No organs or people.
 - Required attribution:
   - Ward room and bedside equipment by the ClinSim project

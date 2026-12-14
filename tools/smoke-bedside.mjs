@@ -136,6 +136,28 @@ check('hypoglycemia: IV access placed', /IV access placed/.test(await page.textC
 await page.waitForTimeout(1500);
 await shot('bedside-hypoglycemia', CANVAS_HOST);
 
+// Patients of their own: a boy and an older woman, never the default patient in their place.
+for (const [id, patient, devices] of [
+  ['pediatric-asthma', 'boy', ['pulse-oximeter', 'bp-cuff', 'nasal-cannula']],
+  ['community-acquired-pneumonia', 'older-woman', ['pulse-oximeter', 'bp-cuff', 'nasal-cannula', 'iv-set']],
+]) {
+  await page.goto(`${base}/simulation/${id}`, { waitUntil: 'load' });
+  await page.waitForSelector(`${VIEW}[data-viewer-state=ready]`, { timeout: 90000 }).catch(() => {});
+  const shown = await page.evaluate((sel) => document.querySelector(sel).bedsideViewer?.patientConfig, CANVAS_HOST);
+  check(`${id}: its own patient`, shown?.model === `models/bedside/${patient}.glb`, shown?.model);
+  await page.click('[data-equipment=stethoscope]');
+  await page.click('[data-region=chest]');
+  check(`${id}: the stethoscope gives the case's finding`, /Breath sounds/.test(await page.textContent('[data-feedback]')));
+  for (const d of devices) {
+    await page.click(`[data-equipment=${d}]`);
+    await page.click(`[data-region=${{ 'pulse-oximeter': 'finger', 'bp-cuff': 'upper-arm', 'nasal-cannula': 'face', 'iv-set': 'forearm' }[d]}]`);
+    await page.waitForSelector(`[data-device=${d}][data-model-state=ready]`, { state: 'attached', timeout: 30000 }).catch(() => {});
+    check(`${id}: ${d} on the patient`, await deviceOk(d));
+  }
+  await page.waitForTimeout(1500);
+  await shot(`bedside-${patient}`, CANVAS_HOST);
+}
+
 check('no console errors', errors.length === 0, errors.join(' | '));
 await browser.close();
 
