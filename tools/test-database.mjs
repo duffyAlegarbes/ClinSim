@@ -2,6 +2,7 @@
 // Runs supabase/migrations on a real Postgres (PGlite, in memory) and checks the security rules:
 //   node tools/test-database.mjs
 import { createDb } from './lib/local-supabase.mjs';
+import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
 
 const { db, as, rpc, addUser } = await createDb();
@@ -127,6 +128,109 @@ await rejects('a student cannot open the quiz', rpc(ana, 'get_content', { p_id: 
 await rejects('another instructor cannot unpublish', rpc(rival, 'unpublish_content', { p_id: note }), /not found/);
 await rpc(dean, 'unpublish_content', { p_id: note });
 ok('an admin can unpublish', (await published(ana)).length === 0);
+
+// ---------- Phase 25: assignments ----------
+await rpc(ben, 'join_class', { p_code: (await rpc(prof, 'my_classes'))[0].joinCode });
+const quiz = randomUUID();
+const items = [
+  { id: 'q1', kind: 'single', stem: 'One', options: ['a', 'b', 'c', 'd'], correct: [2], rationale: 'SECRET-WHY', reference: 'R', npArea: 'NP1' },
+  { id: 'q2', kind: 'multiple', stem: 'Two', options: ['a', 'b', 'c', 'd'], correct: [0, 3], rationale: 'SECRET-WHY', reference: 'R', npArea: 'NP1' },
+  { id: 'q3', kind: 'truefalse', stem: 'Three', options: ['True', 'False'], correct: [1], rationale: 'SECRET-WHY', reference: 'R', npArea: 'NP3' },
+];
+await rpc(prof, 'save_content', { p_id: quiz, p_kind: 'quiz', p_title: 'Quiz 1', p_body: { items }, p_sources: '[]', p_base: 0 });
+const assign = (u, o) => rpc(u, 'assign_content', { p: { classId: cls, kind: 'quiz', contentId: quiz, title: 'Quiz 1', points: 30, ...o } });
+await rejects('a student cannot assign', assign(ana, {}), /approved instructor/);
+await rejects('only the class teacher can assign', assign(rival, {}), /do not teach/);
+await rejects('showing answers after closing needs a closing date', assign(prof, { rationales: 'after_close' }), /check constraint/);
+const inAnHour = new Date(Date.now() + 3600e3).toISOString();
+const asg = await assign(prof, { maxAttempts: 2, closesAt: inAnHour, timeLimitMinutes: 30, rationales: 'after_close' });
+const mineOf = async (u, id) => (await rpc(u, 'my_assignments')).find((a) => a.id === id);
+ok('students of the class see the assignment', (await mineOf(ana, asg))?.maxAttempts === 2);
+ok('others do not', (await rpc(dean, 'my_assignments')).length === 0);
+await rejects('someone outside the class cannot start it', rpc(rival, 'start_assignment', { p_id: asg }), /not found/);
+const paper = await rpc(ana, 'start_assignment', { p_id: asg });
+ok('the paper has every question and no answers', paper.items.length === 3 && !/SECRET|correct|rationale/.test(JSON.stringify(paper)), JSON.stringify(paper));
+ok('the server keeps the time', paper.secondsLeft > 1700 && paper.secondsLeft <= 1800);
+const again = await rpc(ana, 'start_assignment', { p_id: asg });
+ok('starting again continues the same paper', again.id === paper.id && JSON.stringify(again.items) === JSON.stringify(paper.items));
+await rejects('the tables are closed to students', as(ana, (tx) => tx.query('select * from public.submissions')), /permission denied/);
+await rejects('so is the key', as(ana, (tx) => tx.query('select snapshot from public.assignments')), /permission denied/);
+const pick = (p, right) => Object.fromEntries(p.items.map((q) => {
+  const key = items.find((i) => i.id === q.id);
+  const texts = key.correct.map((c) => key.options[c]);
+  return [q.id, q.options.map((o, i) => (texts.includes(o) === (right ? true : false) ? i : -1)).filter((i) => i >= 0)];
+}));
+const answers = pick(paper, true);
+answers.q2 = answers.q2.slice(0, 1); // half of a several-answers question is not right
+await rejects('another student cannot answer for them', rpc(ben, 'submit_quiz', { p_id: paper.id, p_answers: answers }), /not found/);
+await rejects('nor open the attempt', rpc(ben, 'my_submission', { p_id: paper.id }), /not found/);
+await rpc(ana, 'submit_quiz', { p_id: paper.id, p_answers: answers });
+const seen = await rpc(ana, 'my_submission', { p_id: paper.id });
+ok('graded by the server: 2 of 3 right', seen.right === 2 && seen.total === 3 && Number(seen.autoPoints) === 20, JSON.stringify(seen));
+ok('answers stay hidden until it closes', seen.answersShown === false && !/SECRET/.test(JSON.stringify(seen)));
+await rpc(ana, 'submit_quiz', { p_id: paper.id, p_answers: pick(paper, true) });
+ok('a second hand-in changes nothing', (await rpc(ana, 'my_submission', { p_id: paper.id })).right === 2);
+await rejects('answers cannot change after handing in', rpc(ana, 'save_answers', { p_id: paper.id, p_answers: {} }), /already finished/);
+
+// The time runs out with the browser closed: the saved answers count, later ones do not.
+const second = await rpc(ana, 'start_assignment', { p_id: asg });
+await rpc(ana, 'save_answers', { p_id: second.id, p_answers: pick(second, true) });
+await db.query(`update public.submissions set due_at = now() - interval '5 minutes' where id = $1`, [second.id]);
+await rejects('no saving after the time', rpc(ana, 'save_answers', { p_id: second.id, p_answers: {} }), /time is over/);
+await rpc(ana, 'submit_quiz', { p_id: second.id, p_answers: {} });
+ok('late answers are ignored, saved ones are graded', (await rpc(ana, 'my_submission', { p_id: second.id })).right === 3);
+await rejects('the attempt limit holds', rpc(ana, 'start_assignment', { p_id: asg }), /all your attempts/);
+const bens = await rpc(ben, 'start_assignment', { p_id: asg });
+await db.query(`update public.submissions set due_at = now() - interval '5 minutes' where id = $1`, [bens.id]);
+let book = await rpc(prof, 'gradebook', { p_class: cls });
+const cell = (name, id) => book.students.find((s) => s.fullName === name).cells[id];
+ok('the gradebook keeps the best attempt', Number(cell('Ana Cruz', asg).score) === 30 && cell('Ana Cruz', asg).attempts === 2, JSON.stringify(book));
+ok('an abandoned quiz is closed and counted', Number(cell('Ben Diaz', asg).score) === 0);
+for (const [fn, args] of [['gradebook', { p_class: cls }], ['grading_queue', { p_class: cls, p_graded: false }], ['mastery', { p_class: cls }], ['class_assignments', { p_class: cls }], ['assignment_results', { p_id: asg }], ['delete_assignment', { p_id: asg }]]) {
+  await rejects(`a student cannot call ${fn}`, rpc(ana, fn, args), /approved instructor/);
+  await rejects(`another instructor cannot call ${fn}`, rpc(rival, fn, args), /do not teach|not found/);
+}
+const first = await rpc(prof, 'assignment_results', { p_id: asg });
+ok('item analysis uses first attempts', first.attempts.length === 2 && first.attempts[0].result.right === 2 && first.items[0].correct[0] === 2);
+const area = (await rpc(ana, 'mastery', { p_class: null })).reduce((m, r) => ({ ...m, [r.area]: [Number(r.right), Number(r.total)] }), {});
+ok('mastery counts right answers per area', JSON.stringify(area) === '{"NP1":[3,4],"NP3":[2,2]}', JSON.stringify(area));
+await rejects('closed means closed', (async () => {
+  const shut = await assign(prof, { opensAt: new Date(Date.now() - 7200e3).toISOString(), closesAt: new Date(Date.now() - 3600e3).toISOString() });
+  return rpc(ana, 'start_assignment', { p_id: shut });
+})(), /is closed/);
+ok('answers show after closing', await (async () => {
+  await db.query(`update public.assignments set opens_at = now() - interval '2 hours', closes_at = now() - interval '1 second' where id = $1`, [asg]);
+  const r = await rpc(ana, 'my_submission', { p_id: paper.id });
+  return r.answersShown && r.items.length === 3 && r.items[0].rationale === 'SECRET-WHY' && r.items.every((i) => Array.isArray(i.chosen));
+})());
+
+// A case: graded from the log, with a written part for the instructor. The expected results come from the C# engine.
+const runs = JSON.parse(fs.readFileSync(new URL('../tests/ClinSim.Tests/fixtures/case-grading.json', import.meta.url), 'utf8'));
+let same = 0;
+for (const run of runs) {
+  const g = (await db.query('select private.grade_case($1, $2, $3) as g', [run.key, JSON.stringify(run.log), run.elapsed])).rows[0].g;
+  const got = JSON.stringify([g.objectives.filter((o) => o.met).map((o) => o.id), [...g.critical].sort(), g.passed]);
+  const want = JSON.stringify([run.met, [...run.critical].sort(), run.passed]);
+  if (got === want) same++; else console.log(`  ${run.name}: server ${got}, app ${want}`);
+}
+ok(`server and app grade ${runs.length} runs of the built-in cases the same`, runs.length >= 30 && same === runs.length, `${same}`);
+const rubric = [{ id: 'r1', text: 'Reflection', points: 10 }];
+const caseAsg = await rpc(prof, 'assign_content', { p: { classId: cls, kind: 'case', title: 'Case', points: 50, rubric, snapshot: { caseId: 'x', key: runs[0].key } } });
+const run1 = await rpc(ana, 'start_assignment', { p_id: caseAsg });
+await rpc(ana, 'submit_case', { p_id: run1.id, p_log: JSON.stringify(runs[0].log), p_elapsed: runs[0].elapsed, p_written: { reflection: 'first' } });
+await rpc(ana, 'submit_case', { p_id: run1.id, p_log: '[]', p_elapsed: 0, p_written: { reflection: 'better' } });
+const queue = await rpc(prof, 'grading_queue', { p_class: cls, p_graded: false });
+ok('the written part waits for the instructor, with the latest text', queue.length === 1 && queue[0].written.reflection === 'better' && queue[0].result.total > 0, JSON.stringify(queue));
+book = await rpc(prof, 'gradebook', { p_class: cls });
+ok('the gradebook marks it as pending', cell('Ana Cruz', caseAsg).pending === true);
+await rejects('points cannot be above the criterion', rpc(prof, 'grade_submission', { p_id: run1.id, p_scores: { r1: 11 }, p_comment: '' }), /must be 0 to 10/);
+await rejects('another instructor cannot grade it', rpc(rival, 'grade_submission', { p_id: run1.id, p_scores: { r1: 5 }, p_comment: '' }), /not found/);
+await rpc(prof, 'grade_submission', { p_id: run1.id, p_scores: { r1: 8 }, p_comment: 'Good insight' });
+const graded = await rpc(ana, 'my_submission', { p_id: run1.id });
+ok('the student sees the grade and the comment', graded.graded && Number(graded.writtenScore) === 8 && graded.comment === 'Good insight');
+await rpc(ana, 'submit_case', { p_id: run1.id, p_log: '[]', p_elapsed: 0, p_written: { reflection: 'changed after grading' } });
+ok('graded work cannot be changed', (await rpc(ana, 'my_submission', { p_id: run1.id })).written.reflection === 'better');
+ok('the data export has assigned work', (await rpc(ana, 'export_my_data')).assignedWork.length === 3);
 
 // ---------- Privacy rights ----------
 const exported = await rpc(ana, 'export_my_data');
