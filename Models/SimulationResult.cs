@@ -1,20 +1,30 @@
 namespace ClinSim.Models;
 
+/// <summary>
+/// One finished attempt, saved on this device (IndexedDB "sessions") and uploaded when signed in. The numbers come
+/// from CaseScorer over the engine's run. They are the student's own practice record, not a grade.
+/// </summary>
 public class SimulationResult
 {
     public string Id { get; set; } = Guid.NewGuid().ToString();
+    /// <summary>case | quiz.</summary>
+    public string Kind { get; set; } = "case";
     public string ScenarioId { get; set; } = string.Empty;
-    public int Score { get; set; } = 100;
-    public int CorrectActionsCount { get; set; } = 0;
-    public int IncorrectActionsCount { get; set; } = 0;
-    public int SafetyMistakesCount { get; set; } = 0;
-    public int TimeElapsedSeconds { get; set; } = 0;
+    public string Title { get; set; } = string.Empty;
+    /// <summary>Percentage of objectives met (or of questions right).</summary>
+    public int Score { get; set; }
+    public int ObjectivesMet { get; set; }
+    public int ObjectivesTotal { get; set; }
+    public int CriticalFailures { get; set; }
+    public bool Passed { get; set; }
+    public int TimeElapsedSeconds { get; set; }
     public DateTime CompletedAt { get; set; } = DateTime.UtcNow;
-    public string StrengthsFeedback { get; set; } = string.Empty;
-    public string RemediationFeedback { get; set; } = string.Empty;
-    /// <summary>True for seeded demo records, shown with a "Sample data" label.</summary>
-    public bool IsSample { get; set; }
-
-    public double CalculatePercentage() => Math.Clamp(Score, 0, 100);
-    public bool HasPassed(int passingScore = 80) => Score >= passingScore;
+    public List<LoggedAction> Actions { get; set; } = new();
+    public string Reactions { get; set; } = string.Empty;
+    public string Reflection { get; set; } = string.Empty;
+    /// <summary>False until the server has this version (the attempt, and the latest notes).</summary>
+    public bool Synced { get; set; }
 }
+
+/// <summary>An action in an attempt's log: what was done, when (case seconds), and whether its questions were right.</summary>
+public sealed record LoggedAction(string Id, int Seconds, bool Correct, IReadOnlyList<string> Wrong);

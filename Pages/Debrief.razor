@@ -5,13 +5,15 @@
 @inject PhysiologyEngine Sim
 @inject NavigationManager Nav
 @inject OfflineStorageService Storage
+@inject SyncService Sync
+@inject AccountService Account
 
 @*
     Debrief (Phase 21), replacing Results. Follows the PEARLS phases (Eppich and Cheng 2015):
     Reactions, Description, Analysis and Summary. Everything comes from CaseScorer over the engine's
     run: objectives met or not with evidence, the Lasater dimensions, the timeline against the
     expected actions, critical failures and the case's take-home points. The student's written
-    reactions and reflection are saved on this device only.
+    reactions and reflection are saved with the attempt on this device, and uploaded when they are signed in.
 *@
 <PageTitle>Debrief · ClinSim</PageTitle>
 
@@ -184,13 +186,13 @@ else
         }
         <label for="reflection" class="block text-xs text-slate-600 pt-2">
             Reflection (Lasater: Reflecting). What went well, what would you do differently next time, and why?
-            Saved on this device; your instructor reviews it.
+            Do not write real patient details.
         </label>
         <textarea id="reflection" rows="5" @bind="reflection" @bind:after="SaveNotes" data-reflection
                   class="w-full rounded-2xl border border-studio-border p-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-studio-blue"></textarea>
         @if (saved)
         {
-            <p class="text-caption text-emerald-700" role="status" data-saved>Saved on this device.</p>
+            <p class="text-caption text-emerald-700" role="status" data-saved>@(Account.IsSignedIn ? "Saved. It uploads to your account." : "Saved on this device.")</p>
         }
     </section>
 </div>
@@ -202,21 +204,44 @@ else
     private string reflection = "";
     private bool saved;
 
-    private string ReactionsKey => $"debrief:{report?.ScenarioId}:reactions";
-    private string ReflectionKey => $"debrief:{report?.ScenarioId}:reflection";
+    private SimulationResult? attempt;
+    // Notes written while the case still runs: the attempt is saved only when it ends.
+    private string ReactionsKey => $"debrief:{Sim.RunId}:reactions";
+    private string ReflectionKey => $"debrief:{Sim.RunId}:reflection";
 
     protected override async Task OnInitializedAsync()
     {
         if (Sim.Case == null || string.IsNullOrEmpty(Sim.ScenarioId)) return;
         report = CaseScorer.Score(Sim);
-        reactions = await Storage.GetSettingAsync(ReactionsKey);
-        reflection = await Storage.GetSettingAsync(ReflectionKey);
+        var saved = Sim.Ended ? (await Storage.GetSessionsAsync()).FirstOrDefault(s => s.Id == Sim.RunId) : null;
+        reactions = saved?.Reactions ?? await Storage.GetSettingAsync(ReactionsKey);
+        reflection = saved?.Reflection ?? await Storage.GetSettingAsync(ReflectionKey);
+        if (!Sim.Ended) return;
+        attempt = saved ?? CaseScorer.ToResult(report, Sim);
+        if (saved == null) await SaveAttempt();
+    }
+
+    private async Task SaveAttempt()
+    {
+        if (attempt == null) return;
+        attempt.Reactions = reactions;
+        attempt.Reflection = reflection;
+        attempt.Synced = false;
+        await Storage.SaveSessionAsync(attempt);
+        Sync.Queue();
     }
 
     private async Task SaveNotes()
     {
-        await Storage.SaveSettingAsync(ReactionsKey, reactions);
-        await Storage.SaveSettingAsync(ReflectionKey, reflection);
+        if (attempt != null)
+        {
+            await SaveAttempt();
+        }
+        else
+        {
+            await Storage.SaveSettingAsync(ReactionsKey, reactions);
+            await Storage.SaveSettingAsync(ReflectionKey, reflection);
+        }
         saved = true;
     }
 

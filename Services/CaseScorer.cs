@@ -69,6 +69,21 @@ public static class CaseScorer
             Timeline(def, sim), sim.StateHistory.ToList(), def.Debrief.Takeaways, passed);
     }
 
+    /// <summary>The finished run as a saved attempt.</summary>
+    public static SimulationResult ToResult(DebriefReport r, PhysiologyEngine sim) => new()
+    {
+        Id = sim.RunId,
+        ScenarioId = r.ScenarioId,
+        Title = r.CaseTitle,
+        ObjectivesMet = r.ObjectivesMet,
+        ObjectivesTotal = r.Objectives.Count,
+        Score = r.Objectives.Count == 0 ? 0 : (int)Math.Round(100.0 * r.ObjectivesMet / r.Objectives.Count),
+        CriticalFailures = r.CriticalFailures.Count,
+        Passed = r.Passed,
+        TimeElapsedSeconds = r.ElapsedSeconds,
+        Actions = sim.PerformedActions.Select(p => new LoggedAction(p.ActionId, p.Seconds, p.Correct, p.WrongChoices)).ToList(),
+    };
+
     public static string Level(int met, int total)
     {
         if (total == 0) return "Not assessed";

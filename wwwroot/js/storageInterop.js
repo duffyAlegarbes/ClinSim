@@ -84,6 +84,27 @@ window.clinsimStorage = {
         });
     },
 
+    // Removes everything personal from this device; the settings named in keep stay.
+    clearPersonal: async function (keep) {
+        await this.initDb();
+        return new Promise((resolve, reject) => {
+            const tx = this.db.transaction(['sessions', 'settings'], 'readwrite');
+            tx.objectStore('sessions').clear();
+            const settings = tx.objectStore('settings');
+            const keys = settings.getAllKeys();
+            keys.onsuccess = () => keys.result.filter(k => !keep.includes(k)).forEach(k => settings.delete(k));
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => reject(false);
+        });
+    },
+
+    // Tells the app when the connection comes back or drops.
+    watchNetwork: function (dotNetRef) {
+        const tell = () => dotNetRef.invokeMethodAsync('OnNetworkChanged', navigator.onLine).catch(() => {});
+        window.addEventListener('online', tell);
+        window.addEventListener('offline', tell);
+    },
+
     // One-Click JSON Backup Download
     exportBackupFile: async function () {
         await this.initDb();

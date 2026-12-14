@@ -19,3 +19,14 @@ internal static class TestHttp
         }
     }
 }
+
+internal static class TestServices
+{
+    /// <summary>Accounts and sync, switched off (the shipped backend.json is empty). Needs storage, decks and HttpClient.</summary>
+    public static void AddAccounts(this Microsoft.Extensions.DependencyInjection.IServiceCollection s)
+    {
+        Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<ClinSim.Services.BackendClient>(s);
+        Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<ClinSim.Services.AccountService>(s);
+        Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<ClinSim.Services.SyncService>(s);
+    }
+}

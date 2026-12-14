@@ -43,6 +43,17 @@ jobs:
       - name: Test
         run: dotnet test tests/ClinSim.Tests/ClinSim.Tests.csproj -c Release
 
+      # The database rules (row-level security, roles) on a real Postgres in memory.
+      - name: Test the database
+        working-directory: tools
+        run: |
+          version=$(node -p "require('./package.json').devDependencies['@electric-sql/pglite']")
+          cp package.json "$RUNNER_TEMP/package.json.bak"
+          echo '{"private":true,"type":"module"}' > package.json
+          npm install --no-package-lock --no-save "@electric-sql/pglite@$version"
+          cp "$RUNNER_TEMP/package.json.bak" package.json
+          node test-database.mjs
+
       - name: Publish
         run: dotnet publish ClinSim.csproj -c Release -o publish
 

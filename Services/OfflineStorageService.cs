@@ -17,7 +17,8 @@ public class OfflineStorageService
     {
         try
         {
-            var json = JsonSerializer.Serialize(session);
+            // camelCase: the IndexedDB store's key is "id".
+            var json = JsonSerializer.Serialize(session, JsonSerializerOptions.Web);
             return await _js.InvokeAsync<bool>("clinsimStorage.saveSession", json);
         }
         catch
@@ -98,6 +99,13 @@ public class OfflineStorageService
         {
             // Storage is optional: private browsing or tests.
         }
+    }
+
+    /// <summary>Removes attempts, decks and notes from this device (a shared computer). Display settings and the session stay.</summary>
+    public async Task ClearPersonalAsync()
+    {
+        try { await _js.InvokeAsync<bool>("clinsimStorage.clearPersonal", (object)new[] { "lowBandwidthMode", OnboardedKey, BackendClient.SessionKey, AccountService.ProfileKey }); }
+        catch (Exception) { } // storage is optional
     }
 
     /// <summary>Setting keys used by the home page.</summary>

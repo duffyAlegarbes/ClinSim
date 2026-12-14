@@ -6,6 +6,7 @@ module.exports = {
     content: [
         './Pages/**/*.razor',
         './Components/**/*.razor',
+        './Components/**/*.cs',
         './Layout/**/*.razor',
         './App.razor',
         './Services/**/*.cs',

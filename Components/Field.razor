@@ -1,0 +1,28 @@
+@* A labelled text input for forms. *@
+<div class="space-y-1">
+    <label for="@Id" class="block text-xs font-bold text-slate-700">@Label</label>
+    @if (Rows > 1)
+    {
+        <textarea id="@Id" rows="@Rows" value="@Value" @onchange="Changed" placeholder="@Placeholder" class="@Box"></textarea>
+    }
+    else
+    {
+        <input id="@Id" type="@Type" value="@Value" @oninput="Changed" autocomplete="@Autocomplete" placeholder="@Placeholder" class="@Box" />
+    }
+</div>
+
+@code {
+    private const string Box = "w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900";
+
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter] public string Type { get; set; } = "text";
+    [Parameter] public string? Autocomplete { get; set; }
+    [Parameter] public string? Placeholder { get; set; }
+    /// <summary>More than 1 shows a text area.</summary>
+    [Parameter] public int Rows { get; set; } = 1;
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    private Task Changed(ChangeEventArgs e) => ValueChanged.InvokeAsync(e.Value?.ToString() ?? "");
+}

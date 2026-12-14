@@ -17,6 +17,7 @@ public class NavigationTests : BunitContext
         Services.AddSingleton<ScenarioProvider>();
         Services.AddSingleton<OfflineStorageService>();
         Services.AddSingleton<SpacedRepetitionService>();
+        Services.AddAccounts();
         Services.AddSingleton<ILearnerModel, LearnerModelService>();
         JSInterop.Mode = JSRuntimeMode.Loose;
     }

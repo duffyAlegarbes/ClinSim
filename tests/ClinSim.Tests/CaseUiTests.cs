@@ -19,6 +19,7 @@ public class CaseUiTests : BunitContext
         Services.AddSingleton(_engine);
         Services.AddSingleton(_deck);
         Services.AddSingleton<OfflineStorageService>();
+        Services.AddAccounts();
         Services.AddSingleton(TestHttp.Wwwroot());
         Services.AddSingleton<ScenarioProvider>();
         JSInterop.Mode = JSRuntimeMode.Loose;

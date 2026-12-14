@@ -197,3 +197,13 @@ Fonts: Plus Jakarta Sans (UI), JetBrains Mono (data, labels).
 - On-screen vitals come from `PhysiologyEngine.CurrentVitals`, never hard-coded.
 - The simulator has no nav item; link to a case as `simulation/{id}` (or its briefing, `briefing/{id}`).
 - New Tailwind classes need a stylesheet rebuild (README, "Rebuild the stylesheet").
+
+## Accounts, classes and sync (Batch 2, Phase 23)
+
+- **Off until configured.** `wwwroot/data/backend.json` ships empty; then the Account page says so and everything else works. Setup: [docs/BACKEND_SETUP.md](docs/BACKEND_SETUP.md).
+- **Database.** `supabase/migrations/` holds the tables, row-level security and the functions the app calls. The app's role can only read; every change is a `security definer` function that starts with `private.require_user()`, `require_instructor()`, `require_class()` or `require_admin()`. New functions must do the same, and need a `grant execute ... to authenticated`.
+- **Client.** `BackendClient` (HTTP, session, one refresh at a time), `AccountService` (who is signed in, kept for offline use) and `SyncService` (uploads attempts, syncs decks by revision; when both devices changed, they are merged).
+- **Shared computers.** The device remembers whose work it holds. Another account must remove that work before syncing.
+- **Attempts.** The debrief saves each finished run once (`PhysiologyEngine.RunId`), with the action log, reactions and reflection.
+- **Privacy.** `Pages/Privacy.razor` is a draft for the school's data protection officer. Change `AccountService.PrivacyVersion` when it changes in substance.
+- **Checks.** `tests/ClinSim.Tests/AccountTests.cs`, `node tools/test-database.mjs`, `node tools/smoke-accounts.mjs <baseUrl>`.

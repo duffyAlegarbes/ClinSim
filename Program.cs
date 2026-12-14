@@ -24,9 +24,14 @@ builder.Services.AddScoped<PhysiologyEngine>();
 builder.Services.AddScoped<OfflineStorageService>();
 builder.Services.AddScoped<LowDataModeService>();
 
+// Accounts, classes and sync (Phase 23). They do nothing until wwwroot/data/backend.json is filled in.
+builder.Services.AddScoped<BackendClient>();
+builder.Services.AddScoped<AccountService>();
+builder.Services.AddScoped<SyncService>();
+
 builder.Services.AddScoped<IAiCompanion, CurriculumGroundedAiCompanion>();
 
-builder.Services.AddSingleton<SpacedRepetitionService>();
+builder.Services.AddScoped<SpacedRepetitionService>();
 
 builder.Services.AddSingleton<PnleService>();
 

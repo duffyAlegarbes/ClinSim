@@ -333,7 +333,8 @@ public class SpacedRepetitionService
     {
         Decks = _decks.Where(d => !d.ReadOnly).ToList(),
         Cards = _deck.Where(c => c.DeckId != FlashcardDeck.StarterId).ToList(),
-        Starter = _deck.Where(c => c.DeckId == FlashcardDeck.StarterId)
+        // Only reviewed starter cards: a new one is due "now", which would differ on every start.
+        Starter = _deck.Where(c => c.DeckId == FlashcardDeck.StarterId && c.Repetitions + c.IntervalDays > 0)
             .ToDictionary(c => c.Id, c => new StarterSchedule(c.EaseFactor, c.IntervalDays, c.Repetitions, c.DueDate)),
     }, DeckFiles.Json);
 
@@ -378,6 +379,47 @@ public class SpacedRepetitionService
         }
         OnChanged?.Invoke();
     }
+
+    /// <summary>
+    /// Combines a copy saved on another device with this one (both changed): decks and cards from both are kept, and a
+    /// card on both takes the schedule of the later review. A card deleted on one side only comes back.
+    /// </summary>
+    public void MergeState(string json)
+    {
+        StoredState? other;
+        try { other = JsonSerializer.Deserialize<StoredState>(json, DeckFiles.Json); }
+        catch (JsonException) { return; }
+        if (other == null) return;
+        ImportState(json, replace: false);
+        foreach (var theirs in other.Cards)
+            if (_deck.FirstOrDefault(c => c.Id == theirs.Id) is { } c)
+                TakeLater(c, new StarterSchedule(theirs.EaseFactor, theirs.IntervalDays, theirs.Repetitions, theirs.DueDate));
+        foreach (var (id, s) in other.Starter)
+            if (_deck.FirstOrDefault(c => c.Id == id) is { } c)
+                TakeLater(c, s);
+        OnChanged?.Invoke();
+
+        static void TakeLater(Flashcard c, StarterSchedule s)
+        {
+            if (s.Repetitions + s.IntervalDays == 0) return;
+            if (c.Repetitions + c.IntervalDays > 0 && c.DueDate.AddDays(-c.IntervalDays) >= s.DueDate.AddDays(-s.IntervalDays)) return;
+            (c.EaseFactor, c.IntervalDays, c.Repetitions, c.DueDate) = (s.EaseFactor, s.IntervalDays, s.Repetitions, s.DueDate);
+        }
+    }
+
+    /// <summary>Back to the built-in starter deck, unreviewed (when someone else signs in on this device).</summary>
+    public async Task ResetAsync()
+    {
+        await LoadAsync();
+        _decks.RemoveAll(d => !d.ReadOnly);
+        _deck.RemoveAll(c => c.DeckId != FlashcardDeck.StarterId);
+        foreach (var c in _deck) (c.EaseFactor, c.IntervalDays, c.Repetitions, c.DueDate) = (2.5, 0, 0, DateTime.UtcNow);
+        Changed();
+        await SavedAsync();
+    }
+
+    /// <summary>Writes the current decks to this device and waits for it.</summary>
+    public Task StoreAsync() => _saves = SaveAfter(_saves);
 
     /// <summary>Loads the saved decks once per app start (safe to call from every page).</summary>
     public Task LoadAsync() => _loading ??= LoadCoreAsync();
