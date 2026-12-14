@@ -4,7 +4,7 @@
 //
 //   const mod = await import('./js/bedsideViewer.js');
 //   const v = mod.createBedsideViewer(container, { quality: 'auto' }, dotNetRef);
-//   await v.load('data/bedside/scene.json');
+//   await v.load('data/bedside/scene.json', 'boy');  // patient id from scene.json "patients"; null = the default one
 //   v.setPresentation({ cyanosis, skinCyanosis, cyanoticColor, accessoryMuscles, distress, diaphoresis, breathSeconds });
 //   v.setSkinTone('medium'); await v.setDevices(['nrb-mask']); v.setActiveRegions(['face']);
 //   v.dispose();
@@ -92,7 +92,7 @@ flat varying float vRegion;
 uniform float uBreath;
 ${cyan ? 'attribute float aCyan;\nvarying float vCyan;' : ''}`)
             .replace('#include <begin_vertex>', `#include <begin_vertex>
-transformed += normal * aBreath * uBreath;
+transformed += normal * aBreath * ${cyan ? 'uBreath' : '(uBreath * 1.2 + 0.004)'}; // clothes stay outside the skin
 vRegion = aRegion;
 ${cyan ? 'vCyan = aCyan;' : ''}`);
         shader.fragmentShader = shader.fragmentShader
@@ -236,7 +236,9 @@ function keepParts(root, seeds, tolerance) {
             if (keep.has(find(rep[idx.getX(3 * t)]))) out.push(idx.getX(3 * t), idx.getX(3 * t + 1), idx.getX(3 * t + 2));
         }
         g.setIndex(out);
-        g.computeBoundingBox();
+        // Bounds of the kept pieces only: computeBoundingBox would count the vertices no triangle uses any more.
+        g.boundingBox = new THREE.Box3();
+        for (const i of out) g.boundingBox.expandByPoint(v.fromBufferAttribute(pos, i));
         g.computeBoundingSphere();
     });
 }
@@ -258,6 +260,7 @@ export class BedsideViewer {
         this.scene.add(this.world);
         this.uniforms = createPatientUniforms();
         this.config = null;
+        this.patientConfig = null;
         this.patient = null;
         this.pickables = [];
         this.morphMeshes = [];
@@ -352,8 +355,8 @@ export class BedsideViewer {
 
     // ---------- loading ----------
 
-    /** Load scene.json, the patient and the optional bed and props. */
-    async load(sceneUrl) {
+    /** Load scene.json, the patient (an id from "patients", or the default one) and the optional bed and props. */
+    async load(sceneUrl, patientId = null) {
         if (this.disposed) return { status: 'cancelled', missing: [] };
         this.status('loading', '');
         try {
@@ -365,6 +368,12 @@ export class BedsideViewer {
             return { status: 'missing', missing: [sceneUrl] };
         }
         const cfg = this.config;
+        if (patientId && !cfg.patients?.[patientId]) {
+            // Never show another patient in place of the one the case asks for.
+            this.status('missing', `Model not installed: patient "${patientId}" in ${sceneUrl}`);
+            return { status: 'missing', missing: [patientId] };
+        }
+        this.patientConfig = patientId ? cfg.patients[patientId] : cfg.patient;
         // Which optional models are installed (written by tools/bedside-manifest.mjs).
         this.installed = await fetch(new URL(cfg.installed ?? 'data/bedside/installed-models.json', document.baseURI).href)
             .then((r) => (r.ok && !(r.headers.get('content-type') ?? '').includes('text/html') ? r.json() : null))
@@ -374,7 +383,7 @@ export class BedsideViewer {
 
         let patientGltf;
         try {
-            patientGltf = await this.loadGltf(cfg.patient.model);
+            patientGltf = await this.loadGltf(this.patientConfig.model);
         } catch (err) {
             if (this.disposed) return { status: 'cancelled', missing: [] };
             if (err instanceof ModelMissingError) {
@@ -458,18 +467,19 @@ export class BedsideViewer {
                 o.material = makeSkinMaterial(o.material);
                 this.skinMaterial = o.material;
                 patchPatientMaterial(o.material, this.uniforms, { cyan: true });
-            } else if (name === 'gown') {
+            } else if (name.startsWith('gown')) { // a patient in shirt and trousers has two
                 o.material.roughness = 0.85;
                 o.material.sheen = 0;
                 patchPatientMaterial(o.material, this.uniforms, { cyan: false });
             } else if (/hair|eyebrows|eyelashes/.test(name)) {
-                // Fine hair strands are mostly half transparent: a high cut-off leaves the patient bald.
-                const hair = name === 'hair';
-                o.material.alphaTest = hair ? 0.08 : 0.5;
-                o.material.transparent = hair;
-                o.material.depthWrite = true;
+                // Fine strands are mostly half transparent: a high cut-off leaves the patient bald, or with patchy brows.
+                // Brows lie flat on the skin, so they can simply blend; alpha to coverage would make them solid black.
+                const brows = name === 'eyebrows';
+                o.material.alphaTest = name === 'eyelashes' ? 0.5 : brows ? 0.02 : 0.08;
+                o.material.transparent = name !== 'eyelashes';
+                o.material.depthWrite = !brows;
                 o.material.side = THREE.DoubleSide;
-                o.material.alphaToCoverage = this.quality !== 'low';
+                o.material.alphaToCoverage = !brows && this.quality !== 'low';
             }
             if (o.morphTargetDictionary && Object.keys(o.morphTargetDictionary).length) this.morphMeshes.push(o);
             this.pickables.push(o);
@@ -500,14 +510,14 @@ export class BedsideViewer {
         const boneName = (i) => body.skeleton.bones[dominantJoint(g, i)].name;
         const acc = () => ({ sum: new THREE.Vector3(), n: 0 });
         const mouth = acc(), finger = acc(), upperArm = acc(), forearm = acc();
-        let nose = null;
+        const midline = []; // face points on the midline, candidates for the tip of the nose
         for (let i = 0; i < n; i++) {
             body.getVertexPosition(i, v);
             v.applyMatrix4(body.matrixWorld).applyMatrix4(toLocal);
             const region = REGIONS[regionAttr.getX(i) - 1];
             const bone = boneName(i);
             if (region === 'face') {
-                if (Math.abs(v.x) < 0.012 && (!nose || v.z > nose.z)) nose = v.clone();
+                if (Math.abs(v.x) < 0.012) midline.push(v.clone());
                 if (cyan && cyan.getX(i) > 0.5) (mouth.sum.add(v), mouth.n++);
             }
             if (bone === 'finger2-3R') (finger.sum.add(v), finger.n++);
@@ -525,8 +535,11 @@ export class BedsideViewer {
         const frame = (axis) => new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis);
         const identity = new THREE.Quaternion();
         const anchors = {};
+        const lips = mean(mouth);
+        // On a child the lips reach further forward than the nose, so only look above them.
+        const nose = midline.filter((p) => !lips || p.y > lips.y + 0.015).reduce((a, p) => (!a || p.z > a.z ? p : a), null);
         if (nose) anchors.nose = { position: nose, quaternion: identity };
-        if (mouth.n) anchors.mouth = { position: mean(mouth), quaternion: identity };
+        if (lips) anchors.mouth = { position: lips, quaternion: identity };
         if (finger.n) anchors.rightIndexTip = { position: mean(finger), quaternion: frame(boneAxis('finger2-1R', 'finger2-3R')) };
         if (upperArm.n) anchors.leftUpperArm = { position: mean(upperArm), quaternion: frame(boneAxis('upperarm01L', 'lowerarm01L')) };
         if (forearm.n) anchors.rightForearm = { position: mean(forearm), quaternion: frame(boneAxis('lowerarm01R', 'wristR')) };
@@ -600,7 +613,8 @@ export class BedsideViewer {
         if (this.devices.has(id)) return Promise.resolve(this.devices.get(id));
         if (this.deviceLoads.has(id)) return this.deviceLoads.get(id);
         const p = (async () => {
-            const cfg = this.config?.devices?.[id];
+            const base = this.config?.devices?.[id];
+            const cfg = base && { ...base, ...this.patientConfig?.devices?.[id] };
             if (!cfg) return this.rememberDevice(id, { status: 'none', path: '', pivot: null });
             const anchor = this.anchors[cfg.anchor];
             const bone = this.bones.get(ANCHOR_BONES[cfg.anchor]);
@@ -627,6 +641,7 @@ export class BedsideViewer {
             const holder = new THREE.Group();
             holder.add(model);
             holder.scale.setScalar(cfg.size / Math.max(dims.x, dims.y, dims.z, 1e-6));
+            if (cfg.stretch) holder.scale.multiply(new THREE.Vector3(...cfg.stretch)); // model axes
             const pivot = new THREE.Group();
             pivot.name = `device:${id}`;
             pivot.add(holder);
@@ -667,10 +682,10 @@ export class BedsideViewer {
 
     async setSkinTone(toneId) {
         this.toneId = toneId;
-        if (!this.skinMaterial || !this.config) return;
+        if (!this.skinMaterial || !this.patientConfig) return;
         let tex = this.skinTextures.get(toneId);
         if (!tex) {
-            const path = this.config.patient.skins?.[toneId];
+            const path = this.patientConfig?.skins?.[toneId];
             if (!path) return;
             if (!this.isInstalled(path)) {
                 this.missing.add(path);

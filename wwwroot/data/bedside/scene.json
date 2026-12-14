@@ -1,5 +1,5 @@
 {
-  "_comment": "3D bedside scene for js/bedsideViewer.js. tray: the model each tray item is rendered from by tools/render-thumbnails.mjs. Paths are relative to wwwroot. Region bone patterns match three.js node names, which drop the dots of Blender bone names (upperarm01.L becomes upperarm01L). Anchors are measured from the posed mesh at load time (see bedsideViewer.js). Files built by tools/build-equipment.mjs have placed: true, because they are made at their place in the scene; with shows a prop only while that device is on the patient. Device offset is metres in patient space (+Y up, +Z the patient's front, -X the patient's right); rotation is degrees XYZ applied after the anchor's frame; size is the longest edge in metres. keepNodes keeps meshes whose name matches; keepParts keeps the connected pieces whose centre (model units) is near a seed point, for models that hold several items in one mesh. Placements were measured from each model (tools/README.md, bedside section) and should be checked by eye.",
+  "_comment": "3D bedside scene for js/bedsideViewer.js. tray: the model each tray item is rendered from by tools/render-thumbnails.mjs. Paths are relative to wwwroot. Region bone patterns match three.js node names, which drop the dots of Blender bone names (upperarm01.L becomes upperarm01L). Anchors are measured from the posed mesh at load time (see bedsideViewer.js). Files built by tools/build-equipment.mjs have placed: true, because they are made at their place in the scene; with shows a prop only while that device is on the patient. Device offset is metres in patient space (+Y up, +Z the patient's front, -X the patient's right); rotation is degrees XYZ applied after the anchor's frame; size is the longest edge in metres; stretch scales the model's own axes after that. keepNodes keeps meshes whose name matches; keepParts keeps the connected pieces whose centre (model units) is near a seed point, for models that hold several items in one mesh. patients holds the patients other than the default one, chosen by patient in the bedside case; their devices override the size, offset and rotation below, because those were fitted to the default patient. Placements were measured from each model (tools/README.md, bedside section) and should be checked by eye.",
   "patient": {
     "model": "models/bedside/patient.glb",
     "skins": {
@@ -8,6 +8,33 @@
       "medium": "models/bedside/skins/medium.webp",
       "medium-dark": "models/bedside/skins/medium-dark.webp",
       "dark": "models/bedside/skins/dark.webp"
+    }
+  },
+  "patients": {
+    "older-woman": {
+      "model": "models/bedside/older-woman.glb",
+      "skins": {
+        "light": "models/bedside/skins/older-woman/light.webp",
+        "light-medium": "models/bedside/skins/older-woman/light-medium.webp",
+        "medium": "models/bedside/skins/older-woman/medium.webp",
+        "medium-dark": "models/bedside/skins/older-woman/medium-dark.webp",
+        "dark": "models/bedside/skins/older-woman/dark.webp"
+      }
+    },
+    "boy": {
+      "model": "models/bedside/boy.glb",
+      "skins": {
+        "light": "models/bedside/skins/boy/light.webp",
+        "light-medium": "models/bedside/skins/boy/light-medium.webp",
+        "medium": "models/bedside/skins/boy/medium.webp",
+        "medium-dark": "models/bedside/skins/boy/medium-dark.webp",
+        "dark": "models/bedside/skins/boy/dark.webp"
+      },
+      "devices": {
+        "nasal-cannula": { "size": 0.145, "offset": [0, 0.004, -0.031] },
+        "pulse-oximeter": { "size": 0.043 },
+        "bp-cuff": { "size": 0.09, "stretch": [1, 2, 1.25] }
+      }
     }
   },
   "bed": { "model": "models/bedside/ward-bed.glb", "placed": true, "mattressTop": 0.65 },
@@ -40,7 +67,7 @@
     "nrb-mask": { "model": "models/bedside/nrb-mask.glb", "anchor": "mouth", "size": 0.28, "offset": [0, -0.054, 0.012], "rotation": [0, 0, 0] },
     "venturi-mask": { "model": "models/bedside/venturi-mask.glb", "anchor": "mouth", "size": 0.29, "offset": [0, -0.07, 0.03], "rotation": [0, 0, 0] },
     "pulse-oximeter": { "model": "models/bedside/pulse-oximeter.glb", "anchor": "rightIndexTip", "size": 0.055, "offset": [0, 0, 0], "rotation": [-90, 0, 0] },
-    "bp-cuff": { "model": "models/bedside/bp-cuff.glb", "anchor": "leftUpperArm", "keepParts": [[-0.015, 0.255, -0.705]], "size": 0.15, "offset": [0, 0, 0], "rotation": [0, 0, 90] },
+    "bp-cuff": { "model": "models/bedside/bp-cuff.glb", "anchor": "leftUpperArm", "keepParts": [[-0.015, 0.255, -0.705]], "size": 0.13, "stretch": [1, 1.6, 1.02], "offset": [0, 0, 0], "rotation": [0, 0, 90] },
     "iv-set": { "model": "models/bedside/iv-cannula.glb", "anchor": "rightForearm", "keepNodes": "^(Catheter1|blue_thingy|Split|clamp|tube)_", "size": 0.06, "offset": [0, 0.03, 0], "rotation": [-90, 0, 0] }
   }
 }

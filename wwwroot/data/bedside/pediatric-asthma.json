@@ -1,0 +1,15 @@
+{
+  "_comment": "Bedside data for the paediatric asthma case. It has no clinical numbers of its own: readings come from the engine, and the stethoscope and the nasal cannula perform the case's own actions (equipment in data/cases).",
+  "scenarioId": "pediatric-asthma",
+  "reviewStatus": "draft",
+  "reviewNotes": "TODO(faculty): confirm that the tray may stay without a nebuliser (salbutamol is given from the actions panel), whether the child should look sweaty in any state, whether findings per lung zone are wanted, and whether mask oxygen and IV access belong in this case. The patient model is about 7 years old; sitting upright in bed is a display pose.",
+  "patient": "boy",
+  "defaultSkinTone": "medium",
+  "unavailable": {
+    "nrb-mask": "No oxygen response by non-rebreather mask is defined for this case.",
+    "venturi-mask": "No oxygen response by Venturi mask is defined for this case.",
+    "glucometer": "No blood glucose is recorded for this case.",
+    "iv-set": "No IV access is ordered in this case."
+  },
+  "auscultation": []
+}

@@ -31,7 +31,7 @@ public class BedsideViewportTests : BunitContext
         var cut = Render<BedsideViewport>(c => c.Add(x => x.P, p).Add(x => x.ToneId, "dark"));
 
         cut.WaitForAssertion(() => Assert.Single(viewer.Invocations["setPresentation"]));
-        Assert.Equal(BedsideViewport.ScenePath, viewer.Invocations["load"].Single().Arguments[0]);
+        Assert.Equal(new object?[] { BedsideViewport.ScenePath, null }, viewer.Invocations["load"].Single().Arguments);
         Assert.Equal("dark", viewer.Invocations["setSkinTone"].First().Arguments[0]);
         var json = JsonSerializer.Serialize(viewer.Invocations["setPresentation"].Single().Arguments[0]);
         Assert.Contains($"\"cyanosis\":{p.LipCyanosisMix.ToString(System.Globalization.CultureInfo.InvariantCulture)}", json);
@@ -131,10 +131,22 @@ public class BedsideSceneTests
         }
     }
 
+    public static IEnumerable<object?[]> Patients() =>
+        new object?[][] { new object?[] { null } }.Concat(Scene().GetProperty("patients").EnumerateObject().Select(p => new object?[] { p.Name }));
+
     [Fact]
-    public void Patient_and_skins_are_installed_and_credited()
+    public void Every_case_patient_exists_in_the_scene()
     {
-        var patient = Scene().GetProperty("patient");
+        foreach (var id in BedsideDataService.CaseIds)
+            if (BedsideData.Load<BedsideCase>(BedsideDataService.CasePath(id)).Patient is { } patient)
+                Assert.True(Scene().GetProperty("patients").TryGetProperty(patient, out _), $"{id}: {patient}");
+    }
+
+    [Theory]
+    [MemberData(nameof(Patients))]
+    public void Patient_and_skins_are_installed_and_credited(string? id)
+    {
+        var patient = id == null ? Scene().GetProperty("patient") : Scene().GetProperty("patients").GetProperty(id);
         var files = new List<string> { patient.GetProperty("model").GetString()! };
         var rules = BedsideData.Rules();
         foreach (var tone in rules.SkinTones) files.Add(patient.GetProperty("skins").GetProperty(tone.Id).GetString()!);

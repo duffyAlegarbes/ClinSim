@@ -136,6 +136,14 @@ public class BedsideController
         var v = _sim.CurrentVitals;
         switch (item.Action)
         {
+            // A case with one general lung finding and no finding per zone: listening is the case's own action.
+            case "auscultate" when _case.Auscultation.Count == 0 && _sim.Case?.Action("auscultate-lungs") != null:
+                var listened = _sim.Perform("auscultate-lungs");
+                Feedback = !listened.Accepted
+                    ? new(BedsideFeedback.Warning, item.Name, listened.Message)
+                    : new(BedsideFeedback.Success, "Breath sounds", string.Join(" ", listened.Findings.Select(f => f.Text)));
+                break;
+
             case "auscultate":
                 Feedback = new(BedsideFeedback.Info, "Stethoscope ready", "Choose a lung field or cardiac area on the auscultation map.");
                 break;
