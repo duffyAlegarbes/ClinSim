@@ -39,6 +39,8 @@ public partial class PhysiologyEngine : IDisposable
     /// <summary>The case being run (null before a case is loaded).</summary>
     public CaseDefinition? Case { get; private set; }
     public string CaseTitle { get; private set; } = "";
+    /// <summary>A new id for each run, so its attempt is saved and uploaded once.</summary>
+    public string RunId { get; private set; } = Guid.NewGuid().ToString();
     public string ScenarioId => Case?.ScenarioId ?? "";
     public CaseState? CurrentState { get; private set; }
     public int StateEnteredAt { get; private set; }
@@ -67,6 +69,7 @@ public partial class PhysiologyEngine : IDisposable
     /// <summary>Starts a v2 case. Vitals start from the scenario's patient vitals; other parameters from the case baseline.</summary>
     public void LoadCase(CaseDefinition definition, PatientVitals start, string title)
     {
+        RunId = Guid.NewGuid().ToString();
         Reset();
         Case = definition;
         CaseTitle = title;

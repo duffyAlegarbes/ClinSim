@@ -12,12 +12,9 @@
         <div>
             <div class="flex items-center gap-2">
                 <span class="text-xs font-mono font-bold text-studio-blue uppercase">Local Clinical Portfolio</span>
-                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-caption font-mono font-bold">
-                    RA 10173 Data Privacy Local-First
-                </span>
             </div>
             <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">Trainee Competency & Storage</h1>
-            <p class="text-xs text-slate-500 font-mono">Offline-capable IndexedDB persistence • On-device clinical audit log</p>
+            <p class="text-xs text-slate-600">Saved on this device, and in your account when you are signed in. <a href="privacy" class="text-studio-blue underline">Privacy notice</a></p>
         </div>
 
         <!-- Export & Import Buttons -->
@@ -61,7 +58,7 @@
             <div>
                 <span class="text-caption text-slate-500 block uppercase font-bold">Database Storage</span>
                 <span class="text-sm font-bold text-slate-800">IndexedDB: Healthy</span>
-                <span class="text-caption text-slate-500 block">ClinSimDB (Local-Only)</span>
+                <span class="text-caption text-slate-500 block">ClinSimDB (this device)</span>
             </div>
         </div>
 
@@ -119,51 +116,37 @@
         </div>
     </div>
 
-    <!-- Attempt History Log (Loaded dynamically from IndexedDB) -->
-    <div class="bg-white border border-studio-border rounded-panel p-6 shadow-soft space-y-4">
+    <!-- Attempts saved on this device (and from the account's other devices) -->
+    <section class="bg-white border border-studio-border rounded-panel p-6 shadow-soft space-y-4" aria-labelledby="attempts-title" data-attempts>
         <div class="flex justify-between items-center border-b border-slate-100 pb-3">
-            <span class="text-xs font-bold text-slate-800 font-mono uppercase">
-                <span class="text-studio-blue mr-1">•</span> IndexedDB Simulation Attempt Records
-            </span>
-            <span class="text-xs text-slate-500 font-mono">@savedSessions.Count recorded sessions</span>
+            <h2 id="attempts-title" class="text-sm font-bold text-slate-800">Your attempts</h2>
+            <span class="text-xs text-slate-500">@savedSessions.Count saved</span>
         </div>
-
-        <div class="space-y-2.5 font-mono text-xs">
-            @if (savedSessions.Count == 0)
-            {
-                <div class="py-8 text-center text-slate-500 font-sans text-xs">
-                    No simulation records stored yet. Completed clinical debriefs will persist here locally.
-                </div>
-            }
-            else
-            {
-                @foreach (var s in savedSessions)
+        @if (savedSessions.Count == 0)
+        {
+            <p class="py-6 text-center text-sm text-slate-600">Nothing yet. Finish a case and its result appears here.</p>
+        }
+        else
+        {
+            <ul class="space-y-2.5 text-xs">
+                @foreach (var s in savedSessions.OrderByDescending(s => s.CompletedAt))
                 {
-                    <div class="p-4 bg-slate-50/80 border border-slate-200/80 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                    <li class="p-4 bg-slate-50/80 border border-slate-200/80 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3" data-attempt="@s.ScenarioId">
                         <div>
-                            <div class="flex items-center gap-2">
-                                <strong class="text-slate-900 text-sm">@s.ScenarioId</strong>
-                                @if (s.IsSample) { <SampleDataBadge /> }
-                            </div>
-                            <span class="text-caption text-slate-500">Date: @s.CompletedAt.ToLocalTime().ToString("MMM dd, yyyy • hh:mm tt")</span>
+                            <p class="text-slate-900 text-sm font-bold">@(s.Title.Length > 0 ? s.Title : s.ScenarioId)</p>
+                            <p class="text-caption text-slate-500">@s.CompletedAt.ToLocalTime().ToString("MMM dd, yyyy, HH:mm") · @(s.Synced ? "in your account" : "on this device")</p>
                         </div>
-
                         <div class="flex items-center gap-4">
-                            <div class="text-right">
-                                <span class="text-caption text-slate-500 block uppercase font-bold">Performance</span>
-                                <strong class="text-sm @(s.HasPassed() ? "text-emerald-700" : "text-amber-700")">
-                                    @s.Score / 100
-                                </strong>
-                            </div>
-                            <span class="px-2.5 py-1 rounded-full text-caption font-bold @(s.HasPassed() ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-amber-50 text-amber-700 border border-amber-200")">
-                                @(s.HasPassed() ? "PASSED" : "REMEDIATION")
+                            <p class="text-sm font-bold text-slate-900">@s.ObjectivesMet of @s.ObjectivesTotal @(s.Kind == "quiz" ? "right" : "objectives")</p>
+                            <span class="px-2.5 py-1 rounded-full text-caption font-bold border @(s.Passed ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200")">
+                                @(s.Passed ? "Passed" : "Needs review")
                             </span>
                         </div>
-                    </div>
+                    </li>
                 }
-            }
-        </div>
-    </div>
+            </ul>
+        }
+    </section>
 
 </div>
 
@@ -178,22 +161,6 @@
         isOnline = await Storage.IsOnlineAsync();
         lowBandwidth = await LowData.IsEnabledAsync();
         savedSessions = await Storage.GetSessionsAsync();
-
-        // Seed initial sample session if IndexedDB is brand new
-        if (!savedSessions.Any())
-        {
-            var initialSession = new SimulationResult
-            {
-                ScenarioId = "Respiratory Distress — Maria Santos",
-                Score = 87,
-                CorrectActionsCount = 8,
-                IncorrectActionsCount = 1,
-                CompletedAt = DateTime.UtcNow.AddHours(-2),
-                IsSample = true
-            };
-            await Storage.SaveSessionAsync(initialSession);
-            savedSessions = await Storage.GetSessionsAsync();
-        }
     }
 
     private async Task ToggleLowBandwidth()

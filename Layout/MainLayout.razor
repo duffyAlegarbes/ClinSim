@@ -4,6 +4,9 @@
 @inject OfflineStorageService Storage
 @inject SpacedRepetitionService DeckService
 @inject NavigationManager Nav
+@inject AccountService Account
+@inject SyncService Sync
+@inject IJSRuntime JS
 @implements IDisposable
 
 @*
@@ -50,6 +53,21 @@
                 @if (menuOpen)
                 {
                     <div id="profile-menu" class="absolute right-0 mt-2 w-56 rounded-2xl border border-studio-border bg-white shadow-floating p-1.5 text-sm z-50" data-profile-menu>
+                        <a href="account" @onclick="CloseMenu" class="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-slate-50 text-slate-800" data-account-link>
+                            <LucideIcon Name="circle-user" Size="16" /> <span class="truncate">@(Account.Me?.FullName ?? "Sign in or create account")</span>
+                        </a>
+                        @if (Account.IsSignedIn)
+                        {
+                            <a href="classes" @onclick="CloseMenu" class="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-slate-50 text-slate-800">
+                                <LucideIcon Name="hospital" Size="16" /> Classes
+                            </a>
+                        }
+                        @if (Account.IsAdmin)
+                        {
+                            <a href="admin" @onclick="CloseMenu" class="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-slate-50 text-slate-800">
+                                <LucideIcon Name="shield-check" Size="16" /> Admin
+                            </a>
+                        }
                         <a href="progress" @onclick="CloseMenu" class="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-slate-50 text-slate-800">
                             <LucideIcon Name="chart-line" Size="16" /> Progress and settings
                         </a>
@@ -82,7 +100,10 @@
 
     <footer class="border-t border-slate-200/80 bg-white px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-2 text-caption text-slate-500">
         <span>ClinSim is for nursing education only. Cases are fictional and marked Draft until faculty review.</span>
-        <a href="credits" class="hover:text-studio-blue hover:underline">Credits and licences</a>
+        <span class="flex gap-4">
+            <a href="privacy" class="hover:text-studio-blue hover:underline">Privacy notice</a>
+            <a href="credits" class="hover:text-studio-blue hover:underline">Credits and licences</a>
+        </span>
     </footer>
 </div>
 
@@ -103,9 +124,32 @@
     {
         Nav.LocationChanged += OnLocationChanged;
         DeckService.OnChanged += OnDeckChanged;
+        Account.Changed += OnAccountChanged;
         isOnline = await Storage.IsOnlineAsync();
         await DeckService.LoadAsync(); // the saved decks, for the due badge
+        await Account.LoadAsync();
+        Sync.Queue(1500);
     }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        self = DotNetObjectReference.Create(this);
+        try { await JS.InvokeVoidAsync("clinsimStorage.watchNetwork", self); }
+        catch (JSException) { } // an old cached script: the pill then updates on the next visit
+    }
+
+    [JSInvokable]
+    public void OnNetworkChanged(bool online)
+    {
+        isOnline = online;
+        if (online) Sync.Queue(1000);
+        StateHasChanged();
+    }
+
+    private DotNetObjectReference<MainLayout>? self;
+
+    private void OnAccountChanged() => InvokeAsync(StateHasChanged);
 
     private void ToggleMenu() => menuOpen = !menuOpen;
     private void CloseMenu() => menuOpen = false;
@@ -117,11 +161,17 @@
         InvokeAsync(StateHasChanged);
     }
 
-    private void OnDeckChanged() => InvokeAsync(StateHasChanged);
+    private void OnDeckChanged()
+    {
+        Sync.Queue();
+        InvokeAsync(StateHasChanged);
+    }
 
     public void Dispose()
     {
         Nav.LocationChanged -= OnLocationChanged;
         DeckService.OnChanged -= OnDeckChanged;
+        Account.Changed -= OnAccountChanged;
+        self?.Dispose();
     }
 }

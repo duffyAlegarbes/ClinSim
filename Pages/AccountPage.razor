@@ -1,0 +1,332 @@
+@page "/account"
+@inject AccountService Account
+@inject BackendClient Backend
+@inject SyncService Sync
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@implements IDisposable
+
+@* Batch 2, Phase 23: sign in, create an account, and the signed-in person's data rights (RA 10173). *@
+<PageTitle>Account · ClinSim</PageTitle>
+
+<div class="max-w-2xl mx-auto space-y-6 pb-20" data-account="@(Account.IsSignedIn ? "in" : "out")">
+    <header class="border-b border-studio-border pb-4">
+        <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Account</h1>
+        <p class="text-sm text-slate-600">An account lets you join a class and keeps your decks and attempts on all your devices. Everything else works without one.</p>
+    </header>
+
+    <Notice Text="@error" Tone="error" />
+    <Notice Text="@info" Tone="info" />
+
+    @if (!ready)
+    {
+        <p class="text-sm text-slate-600" role="status">Loading...</p>
+    }
+    else if (!configured)
+    {
+        <section class="@Ui.Card" data-backend-off>
+            <h2 class="text-lg font-bold text-slate-900">Accounts are not set up on this site yet</h2>
+            <p class="text-sm text-slate-600">You can use every case, the 3D body and your flashcards now. Your work is saved on this device.</p>
+        </section>
+    }
+    else if (newPassword != null)
+    {
+        <EditForm Model="this" OnSubmit="SaveNewPassword" class="@Ui.Card">
+            <h2 class="text-lg font-bold text-slate-900">Choose a new password</h2>
+            <Field Label="New password (at least 8 characters)" Id="new-password" Type="password" Autocomplete="new-password" @bind-Value="newPassword" />
+            <button type="submit" disabled="@busy" class="@Ui.Primary">Save password</button>
+        </EditForm>
+    }
+    else if (!Account.IsSignedIn)
+    {
+        <div role="group" aria-label="Sign in or create an account" class="inline-flex rounded-full border border-studio-border bg-white p-1 text-sm font-semibold">
+            <button type="button" aria-pressed="@Pressed(Mode.SignIn)" @onclick="() => Show(Mode.SignIn)" class="@Tab(Mode.SignIn)" data-tab="sign-in">Sign in</button>
+            <button type="button" aria-pressed="@Pressed(Mode.SignUp)" @onclick="() => Show(Mode.SignUp)" class="@Tab(Mode.SignUp)" data-tab="sign-up">Create an account</button>
+        </div>
+
+        @if (mode == Mode.SignIn)
+        {
+            <EditForm Model="form" OnSubmit="SignIn" class="@Ui.Card" data-sign-in>
+                <Field Label="Email" Id="email" Type="email" Autocomplete="username" @bind-Value="form.Email" />
+                <Field Label="Password" Id="password" Type="password" Autocomplete="current-password" @bind-Value="form.Password" />
+                <div class="flex flex-wrap items-center gap-4">
+                    <button type="submit" disabled="@busy" class="@Ui.Primary">Sign in</button>
+                    <button type="button" disabled="@busy" @onclick="ForgotPassword" class="text-sm font-semibold text-studio-blue hover:underline">Forgot password</button>
+                </div>
+            </EditForm>
+        }
+        else
+        {
+            <EditForm Model="form" OnSubmit="SignUp" class="@Ui.Card" data-sign-up>
+                <Field Label="Full name" Id="full-name" Autocomplete="name" @bind-Value="form.FullName" />
+                <Field Label="Student number (leave blank if you teach)" Id="student-number" @bind-Value="form.StudentNumber" />
+                <Field Label="School email" Id="email" Type="email" Autocomplete="username" @bind-Value="form.Email" />
+                <Field Label="Password (at least 8 characters)" Id="password" Type="password" Autocomplete="new-password" @bind-Value="form.Password" />
+                <label class="flex items-start gap-2 text-sm text-slate-700">
+                    <InputCheckbox @bind-Value="form.WantsInstructor" class="mt-1" id="wants-instructor" />
+                    I teach. Ask an admin to approve me as an instructor.
+                </label>
+                <label class="flex items-start gap-2 text-sm text-slate-700">
+                    <InputCheckbox @bind-Value="form.Consent" class="mt-1" id="consent" />
+                    <span>I have read the <a href="privacy" class="text-studio-blue underline">privacy notice</a> and agree to ClinSim storing the data it lists.</span>
+                </label>
+                <button type="submit" disabled="@busy" class="@Ui.Primary">Create account</button>
+            </EditForm>
+        }
+    }
+    else if (Account.NeedsConsent)
+    {
+        <section class="@Ui.Card" data-consent-needed>
+            <h2 class="text-lg font-bold text-slate-900">Please read the privacy notice</h2>
+            <p class="text-sm text-slate-600">Read the <a href="privacy" class="text-studio-blue underline">privacy notice</a>. Classes and sync stay off until you accept it.</p>
+            <div class="flex flex-wrap gap-3">
+                <button type="button" disabled="@busy" @onclick="Accept" class="@Ui.Primary" data-accept>I accept</button>
+                <button type="button" disabled="@busy" @onclick="() => SignOut(false)" class="@Ui.Secondary">Sign out</button>
+            </div>
+        </section>
+    }
+    else
+    {
+        var me = Account.Me!;
+        @if (Sync.State == SyncState.OtherAccount)
+        {
+            <section class="rounded-panel border border-amber-200 bg-amber-50 p-6 space-y-3" data-other-account>
+                <h2 class="text-lg font-bold text-amber-900">This device holds another account's work</h2>
+                <p class="text-sm text-amber-900">To keep it private, ClinSim will not mix it with yours. Remove it to use this device. Work that person has not synced will be lost.</p>
+                <button type="button" disabled="@busy" @onclick="TakeOverDevice" class="@Ui.Primary" data-take-over>Remove their work and continue</button>
+            </section>
+        }
+
+        <section class="@Ui.Card" aria-labelledby="profile-title">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="profile-title" class="text-lg font-bold text-slate-900">@me.FullName</h2>
+                <span class="px-2.5 py-1 rounded-full text-caption font-bold bg-blue-50 text-studio-blue" data-role="@me.Role">@RoleLabel(me.Role)</span>
+            </div>
+            <p class="text-sm text-slate-600">@me.Email</p>
+            <EditForm Model="profile" OnSubmit="SaveProfile" class="space-y-3">
+                <Field Label="Full name" Id="profile-name" @bind-Value="profile.FullName" />
+                <Field Label="Student number" Id="profile-number" @bind-Value="profile.StudentNumber" />
+                @if (Account.CanTeach)
+                {
+                    <Field Label="PRC licence number (optional, shown when you review content)" Id="profile-licence" @bind-Value="licence" />
+                }
+                <button type="submit" disabled="@busy" class="@Ui.Secondary">Save changes</button>
+            </EditForm>
+            @if (me.Role == "student")
+            {
+                @if (me.InstructorRequested)
+                {
+                    <p class="text-sm text-slate-600" data-instructor-pending>Waiting for an admin to approve you as an instructor.</p>
+                }
+                else
+                {
+                    <button type="button" disabled="@busy" @onclick="AskToTeach" class="text-sm font-semibold text-studio-blue hover:underline">I teach: ask for instructor access</button>
+                }
+            }
+        </section>
+
+        <section class="@Ui.Card" aria-labelledby="sync-title">
+            <h2 id="sync-title" class="text-lg font-bold text-slate-900">Sync</h2>
+            <p class="text-sm text-slate-600" role="status" data-sync-state="@Sync.State">@SyncText()</p>
+            <button type="button" disabled="@(busy || Sync.State == SyncState.Syncing)" @onclick="SyncNow" class="@Ui.Secondary" data-sync-now>Sync now</button>
+        </section>
+
+        <section class="@Ui.Card" aria-labelledby="data-title">
+            <h2 id="data-title" class="text-lg font-bold text-slate-900">Your data</h2>
+            <p class="text-sm text-slate-600">Under the Data Privacy Act (RA 10173) you can get a copy of your data or have it deleted. See the <a href="privacy" class="text-studio-blue underline">privacy notice</a>.</p>
+            <div class="flex flex-wrap gap-3">
+                <button type="button" disabled="@busy" @onclick="Export" class="@Ui.Secondary" data-export>Download my data</button>
+                <button type="button" disabled="@busy" @onclick="() => askSignOut = true" class="@Ui.Secondary" data-sign-out>Sign out</button>
+                <button type="button" disabled="@busy" @onclick="() => askDelete = true" class="px-4 py-2 rounded-full border border-red-200 text-red-700 text-sm font-bold hover:bg-red-50" data-delete>Delete my account</button>
+            </div>
+            @if (askSignOut)
+            {
+                <div class="rounded-2xl border border-studio-border p-4 space-y-3" role="group" aria-label="Sign out">
+                    <p class="text-sm text-slate-700">
+                        @(waiting > 0 ? $"{waiting} attempt{(waiting == 1 ? " is" : "s are")} not uploaded yet. " : "")Is this a shared computer? Remove your decks and attempts from it when you sign out. What is synced stays in your account.
+                    </p>
+                    <div class="flex flex-wrap gap-3">
+                        <button type="button" disabled="@busy" @onclick="() => SignOut(true)" class="@Ui.Primary" data-sign-out-clear>Sign out and remove my work</button>
+                        <button type="button" disabled="@busy" @onclick="() => SignOut(false)" class="@Ui.Secondary" data-sign-out-keep>Sign out, keep it here</button>
+                        <button type="button" @onclick="() => askSignOut = false" class="text-sm font-semibold text-slate-600 hover:underline">Cancel</button>
+                    </div>
+                </div>
+            }
+            @if (askDelete)
+            {
+                <div class="rounded-2xl border border-red-200 bg-red-50 p-4 space-y-3" role="group" aria-label="Delete account">
+                    <p class="text-sm text-red-900">This deletes your account, class memberships, attempts, grades and decks, here and on the server. It cannot be undone. Type DELETE to confirm.</p>
+                    <Field Label="Type DELETE" Id="confirm-delete" @bind-Value="confirmDelete" />
+                    <div class="flex flex-wrap gap-3">
+                        <button type="button" disabled="@(busy || confirmDelete.Trim() != "DELETE")" @onclick="Delete" class="px-5 py-2.5 rounded-full bg-red-700 text-white text-sm font-bold disabled:opacity-50" data-delete-confirm>Delete everything</button>
+                        <button type="button" @onclick="() => askDelete = false" class="text-sm font-semibold text-slate-600 hover:underline">Cancel</button>
+                    </div>
+                </div>
+            }
+        </section>
+    }
+</div>
+
+@code {
+    private enum Mode { SignIn, SignUp }
+
+
+    private readonly SignUpForm form = new();
+    private SignUpForm profile = new();
+    private string licence = "";
+    private Mode mode = Mode.SignIn;
+    private bool ready, configured, busy, askDelete, askSignOut;
+    private string confirmDelete = "";
+    private string? newPassword;
+    private string? error, info;
+    private int waiting;
+
+    private string RedirectTo => Nav.ToAbsoluteUri("account").ToString();
+
+    protected override async Task OnInitializedAsync()
+    {
+        Sync.Changed += Refresh;
+        Account.Changed += Refresh;
+        configured = (await Backend.ConfigAsync()).IsSet;
+        await Account.LoadAsync();
+        if (configured) await ReadEmailLinkAsync();
+        FillProfile();
+        waiting = Account.IsSignedIn ? await Sync.WaitingAsync() : 0;
+        ready = true;
+    }
+
+    /// <summary>Links in confirmation and reset emails come back as #refresh_token=...&amp;type=recovery.</summary>
+    private async Task ReadEmailLinkAsync()
+    {
+        var hash = new Uri(Nav.Uri).Fragment.TrimStart('#');
+        if (hash.Length == 0) return;
+        var parts = hash.Split('&').Select(p => p.Split('=', 2)).Where(p => p.Length == 2)
+            .GroupBy(p => p[0]).ToDictionary(g => g.Key, g => Uri.UnescapeDataString(g.First()[1].Replace('+', ' ')));
+        if (!parts.ContainsKey("refresh_token") && !parts.ContainsKey("error_description")) return;
+        Nav.NavigateTo("account", replace: true); // the token must not stay in the address bar or history
+        if (parts.TryGetValue("error_description", out var problem)) error = problem;
+        else if (parts.TryGetValue("refresh_token", out var token))
+            await Run(async () =>
+            {
+                await Account.AdoptAsync(token);
+                if (parts.GetValueOrDefault("type") == "recovery") newPassword = "";
+                else Sync.Queue(0);
+            });
+    }
+
+    private void FillProfile()
+    {
+        if (Account.Me is not { } me) return;
+        profile = new() { FullName = me.FullName, StudentNumber = me.StudentNumber };
+        licence = me.LicenceNo ?? "";
+    }
+
+    /// <summary>Runs a request once at a time and shows why it failed.</summary>
+    private async Task Run(Func<Task> work)
+    {
+        if (busy) return;
+        busy = true;
+        error = info = null;
+        try { await work(); }
+        catch (BackendException ex) { error = ex.Message; }
+        finally { busy = false; }
+        waiting = Account.IsSignedIn ? await Sync.WaitingAsync() : 0;
+    }
+
+    private Task SignIn() => Run(async () =>
+    {
+        await Account.SignInAsync(form.Email, form.Password);
+        form.Password = "";
+        FillProfile();
+        await Sync.SyncAsync();
+    });
+
+    private Task SignUp() => Run(async () =>
+    {
+        if (form.Problem() is { } problem) { error = problem; return; }
+        var signedIn = await Account.SignUpAsync(form, RedirectTo);
+        form.Password = "";
+        if (!signedIn)
+        {
+            mode = Mode.SignIn;
+            info = $"Almost done. Open the link we sent to {form.Email}, then sign in.";
+            return;
+        }
+        FillProfile();
+        await Sync.SyncAsync();
+    });
+
+    private Task ForgotPassword() => Run(async () =>
+    {
+        if (!form.Email.Contains('@')) { error = "Enter your email first."; return; }
+        await Backend.SendPasswordResetAsync(form.Email, RedirectTo);
+        info = "If an account uses that email, a reset link is on its way.";
+    });
+
+    private Task SaveNewPassword() => Run(async () =>
+    {
+        if ((newPassword ?? "").Length < 8) { error = "Use a password of at least 8 characters."; return; }
+        await Backend.ChangePasswordAsync(newPassword!);
+        newPassword = null;
+        info = "Password changed. You are signed in.";
+        FillProfile();
+        await Sync.SyncAsync();
+    });
+
+    private Task Accept() => Run(async () => { await Account.AcceptPrivacyAsync(); await Sync.SyncAsync(); });
+    private Task AskToTeach() => Run(Account.RequestInstructorAsync);
+    private Task SyncNow() => Run(async () => { await Account.TryRefreshAsync(); await Sync.SyncAsync(); });
+    private Task TakeOverDevice() => Run(async () => { await Account.ClearDeviceAsync(); await Sync.SyncAsync(); });
+
+    private Task SaveProfile() => Run(async () =>
+    {
+        await Account.UpdateProfileAsync(profile.FullName, profile.StudentNumber, licence);
+        info = "Saved.";
+    });
+
+    private Task Export() => Run(async () =>
+    {
+        var data = await Backend.RpcAsync<System.Text.Json.JsonElement>("export_my_data");
+        await JS.InvokeAsync<bool>("clinsimStorage.downloadText", "clinsim-my-data.json",
+            System.Text.Json.JsonSerializer.Serialize(data, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }), "application/json");
+    });
+
+    private Task SignOut(bool clear) => Run(async () =>
+    {
+        await Sync.SyncAsync(); // last chance to upload; offline this does nothing
+        await Account.SignOutAsync(clear);
+        askSignOut = false;
+    });
+
+    private Task Delete() => Run(async () =>
+    {
+        await Account.DeleteAccountAsync();
+        askDelete = false;
+        confirmDelete = "";
+        info = "Your account and its data are deleted.";
+    });
+
+    private void Show(Mode m) { mode = m; error = info = null; }
+    private string Pressed(Mode m) => mode == m ? "true" : "false";
+    private string Tab(Mode m) => "px-4 py-1.5 rounded-full " + (mode == m ? "bg-studio-blue text-white" : "text-slate-700 hover:bg-slate-50");
+
+    private static string RoleLabel(string role) => role switch { "admin" => "Admin", "instructor" => "Instructor", _ => "Student" };
+
+    private string SyncText() => Sync.State switch
+    {
+        SyncState.Syncing => "Syncing...",
+        SyncState.Offline => $"Offline. Your work is saved here and goes up when you are back online. {(waiting > 0 ? $"{waiting} waiting." : "")}",
+        SyncState.Failed => Sync.Message ?? "Sync did not finish.",
+        SyncState.OtherAccount => "Off: this device holds another account's work.",
+        SyncState.Synced => $"Up to date. Last sync {Sync.LastSync?.ToLocalTime():HH:mm}.",
+        _ => "Your decks and attempts are the same on all your devices.",
+    };
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Sync.Changed -= Refresh;
+        Account.Changed -= Refresh;
+    }
+}

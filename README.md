@@ -41,6 +41,8 @@ The 3D models are already in the repository (optimised GLB files in `wwwroot/mod
 | Build | `dotnet build` |
 | Unit tests | `dotnet test` |
 | Rebuild the stylesheet after adding Tailwind classes | `npx --yes tailwindcss@3.4.19 -c tailwind.config.js -i Styles/tailwind.css -o wwwroot/css/tailwind.css --minify` |
+| Turn on accounts and classes | Follow [docs/BACKEND_SETUP.md](docs/BACKEND_SETUP.md) |
+| Test the database rules | `node tools/test-database.mjs` (after `npm install` in `tools/`) |
 | Install the browser test tools (once) | `cd tools && npm install` |
 | Browser smoke tests (app running) | `node tools/smoke-routes.mjs http://localhost:5086` (see `tools/README.md` for the rest) |
 | Offline test (published build) | `dotnet publish -c Release -o out`, serve `out/wwwroot`, then `node tools/smoke-offline.mjs <url>` |

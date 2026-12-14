@@ -1,0 +1,53 @@
+@page "/privacy"
+
+@* Privacy notice for accounts (RA 10173). When it changes in substance, change AccountService.PrivacyVersion:
+   everyone is then asked to accept it again.
+   TODO(school): the data protection officer must review this text, name the school as the personal information
+   controller, add a contact, and confirm the retention periods. *@
+<PageTitle>Privacy notice · ClinSim</PageTitle>
+
+<article class="max-w-3xl mx-auto bg-white border border-studio-border rounded-panel p-6 sm:p-8 shadow-soft space-y-6 text-sm text-slate-700 leading-relaxed" data-privacy="@AccountService.PrivacyVersion">
+    <header class="space-y-2">
+        <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Privacy notice</h1>
+        <p class="text-xs text-slate-500">Version @AccountService.PrivacyVersion · Data Privacy Act of 2012 (RA 10173)</p>
+        <p class="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900">Draft. The school's data protection officer has not reviewed this notice yet.</p>
+    </header>
+
+    <section class="space-y-2">
+        <h2 class="text-lg font-bold text-slate-900">Without an account</h2>
+        <p>Your attempts, reflections and flashcards stay in this browser. ClinSim sends them nowhere. Clearing your browser data deletes them.</p>
+    </section>
+
+    <section class="space-y-2">
+        <h2 class="text-lg font-bold text-slate-900">What an account stores</h2>
+        <ul class="list-disc pl-5 space-y-1">
+            <li>Your name, school email and student number, and your role.</li>
+            <li>The classes you join or teach.</li>
+            <li>Your attempts at cases and quizzes: the actions you took, your answers, times, reflections and grades.</li>
+            <li>The flashcards and decks you make, and when each card is due.</li>
+            <li>For instructors who review content: an optional PRC licence number.</li>
+            <li>When you accepted this notice.</li>
+        </ul>
+        <p>Your password is stored only as a hash by the sign-in service. ClinSim never asks for health information about you. Patients in the cases are fictional. Do not type real patient details into reflections, charting or flashcards.</p>
+    </section>
+
+    <section class="space-y-2">
+        <h2 class="text-lg font-bold text-slate-900">Why, and who sees it</h2>
+        <ul class="list-disc pl-5 space-y-1">
+            <li><strong>You</strong> see all of it.</li>
+            <li><strong>Your instructor</strong> sees your name, student number and email, and the work you do for an assignment in their class. Your practice attempts and decks stay private.</li>
+            <li><strong>An admin</strong> sees names, emails, roles and class lists, to approve instructors.</li>
+        </ul>
+        <p>It is used for teaching, grading and keeping your work on all your devices. It is not sold, used for advertising or used to train AI.</p>
+    </section>
+
+    <section class="space-y-2">
+        <h2 class="text-lg font-bold text-slate-900">Where, and for how long</h2>
+        <p>Data is held in a Supabase database and sent over an encrypted connection. The servers may be outside the Philippines. Classes are deleted one year after they are archived, and attempts after two years. Whoever runs the database for the school can also reach the stored data.</p>
+    </section>
+
+    <section class="space-y-2">
+        <h2 class="text-lg font-bold text-slate-900">Your rights</h2>
+        <p>On your <a href="account" class="text-studio-blue underline">account page</a> you can correct your details, download a copy of your data, and delete your account with everything in it. You may also object, or complain to the National Privacy Commission (privacy.gov.ph). For questions, ask your instructor or the school's data protection officer.</p>
+    </section>
+</article>
