@@ -207,3 +207,13 @@ Fonts: Plus Jakarta Sans (UI), JetBrains Mono (data, labels).
 - **Attempts.** The debrief saves each finished run once (`PhysiologyEngine.RunId`), with the action log, reactions and reflection.
 - **Privacy.** `Pages/Privacy.razor` is a draft for the school's data protection officer. Change `AccountService.PrivacyVersion` when it changes in substance.
 - **Checks.** `tests/ClinSim.Tests/AccountTests.cs`, `node tools/test-database.mjs`, `node tools/smoke-accounts.mjs <baseUrl>`.
+
+## Instructor content (Batch 2, Phase 24)
+
+- **Where.** `Pages/Author.razor` (list, review queue) and `Pages/AuthorItem.razor` (edit, check, preview, review), with one editor per kind in `Components/Author/`. Models: `Models/AuthoredContent.cs`.
+- **Database.** `0002_content.sql`: `content` is the working copy, `content_versions` the reviewed versions students get. Approving copies the version the reviewer read. The author cannot review their own work. Editing after publishing starts a new draft; students keep the reviewed version. `published_content()` never returns quizzes, because their body holds the answers.
+- **In the app.** `ContentService` caches the published content (setting `content:published`). `ScenarioProvider`, `CaseService` and `AnatomyCatalogService` add it to the built-in files, and decks go to `SpacedRepetitionService.SetInstructorDecks`. Authored case ids start with `c-`. A note with a built-in id replaces the built-in note.
+- **Checks.** `CaseValidator` and `QuizValidator`. Every built-in case must pass `CaseValidator` (tested).
+- **Preview** runs as the case id `preview`. It is never saved as an attempt.
+- **Form events.** Blazor does not bubble `change`, so `AuthorItem` listens to input, click and focusout and checks 150 ms later.
+- **Tests.** `tests/ClinSim.Tests/AuthoringTests.cs`, `node tools/test-database.mjs`, `node tools/smoke-authoring.mjs <baseUrl>`.

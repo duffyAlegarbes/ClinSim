@@ -1,0 +1,153 @@
+@page "/author"
+@using System.Text.Json
+@inject AccountService Account
+@inject BackendClient Backend
+@inject ScenarioProvider Scenarios
+@inject CaseService Cases
+@inject AnatomyCatalogService Catalog
+@inject AnatomyStageService Stages
+@inject NavigationManager Nav
+
+@* Batch 2, Phase 24: an instructor's own cases, quizzes, decks and notes, and the review queue. *@
+<PageTitle>Teaching content · ClinSim</PageTitle>
+
+<div class="max-w-4xl mx-auto space-y-6 pb-20" data-author>
+    <header class="border-b border-studio-border pb-4">
+        <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Teaching content</h1>
+        <p class="text-sm text-slate-600 mt-1">Write cases, quizzes, flashcards and anatomy notes. Another instructor reviews each one before students see it in the library.</p>
+    </header>
+
+    <Notice Text="@error" Tone="error" />
+
+    @if (!ready)
+    {
+        <p class="text-sm text-slate-600" role="status">Loading...</p>
+    }
+    else if (!Account.CanTeach)
+    {
+        <section class="@Ui.Card">
+            <p class="text-sm text-slate-600">This page is for approved instructors.</p>
+            <a href="account" class="@Ui.Primary inline-block">Go to your account</a>
+        </section>
+    }
+    else
+    {
+        <EditForm Model="this" OnSubmit="Create" class="@Ui.Card">
+            <h2 class="text-lg font-bold text-slate-900">Start something new</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <SelectField Label="Kind" Id="new-kind" Options="Kinds" Value="@kind" ValueChanged="k => { kind = k; from = null; }" />
+                @if (kind == ContentKind.Case)
+                {
+                    <SelectField Label="Start from" Id="new-from" Empty="An empty case" Options='cases.Select(s => (s.Id, $"A copy of: {s.Title}"))' @bind-Value="from" />
+                }
+                else if (kind == ContentKind.Note)
+                {
+                    <SelectField Label="Start from" Id="new-from" Empty="An empty note" Options='notes.Select(s => (s.Id, $"Correct the note: {s.Name}"))' @bind-Value="from" />
+                }
+                <Field Label="Title" Id="new-title" Placeholder="@(from == null ? "" : "Leave empty to keep the title")" @bind-Value="title" />
+            </div>
+            <button type="submit" disabled="@(busy || (from == null && string.IsNullOrWhiteSpace(title)))" class="@Ui.Primary" data-create-content>Start</button>
+        </EditForm>
+
+        @if (queue.Count > 0)
+        {
+            <section class="@Ui.Card" data-review-queue>
+                <h2 class="text-lg font-bold text-slate-900">Waiting for your review</h2>
+                <ul class="divide-y divide-slate-100">@foreach (var c in queue) { @Row(c) }</ul>
+            </section>
+        }
+
+        <section class="@Ui.Card" data-my-content>
+            <h2 class="text-lg font-bold text-slate-900">Your content</h2>
+            @if (mine.Count == 0)
+            {
+                <p class="text-sm text-slate-600">Nothing yet.</p>
+            }
+            <ul class="divide-y divide-slate-100">@foreach (var c in mine) { @Row(c) }</ul>
+        </section>
+    }
+</div>
+
+@code {
+    private static readonly (string, string)[] Kinds = new[] { ContentKind.Case, ContentKind.Quiz, ContentKind.Deck, ContentKind.Note }.Select(k => (k, ContentKind.Label(k))).ToArray();
+
+    private List<ContentRow> mine = new(), queue = new();
+    private List<Scenario> cases = new();
+    private List<AnatomyStructure> notes = new();
+    private string kind = ContentKind.Case, title = "";
+    private string? from, error;
+    private bool ready, busy;
+
+    private RenderFragment Row(ContentRow c) => @<li class="py-3 flex flex-wrap items-center justify-between gap-3" data-content="@c.Title">
+        <div class="min-w-0">
+            <a href="@($"author/{c.Id}")" class="text-sm font-bold text-studio-blue hover:underline break-words">@c.Title</a>
+            <p class="text-xs text-slate-600">@ContentKind.Label(c.Kind) · version @c.Version@(c.Mine ? "" : $" · by {c.Author}")</p>
+            @if (c.Mine && c.ReviewComment.Length > 0)
+            {
+                <p class="text-xs text-amber-900">Reviewer: @c.ReviewComment</p>
+            }
+        </div>
+        <span class="text-caption font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700" data-status="@c.Status">@c.StatusLabel</span>
+    </li>;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Account.LoadAsync();
+        if (Account.CanTeach && !Account.NeedsConsent)
+        {
+            try
+            {
+                mine = await Backend.RpcAsync<List<ContentRow>>("my_content") ?? new();
+                queue = await Backend.RpcAsync<List<ContentRow>>("review_queue") ?? new();
+            }
+            catch (BackendException ex) { error = ex.Message; }
+            cases = (await Scenarios.GetScenariosAsync()).Where(s => !ContentService.IsAuthoredCase(s.Id)).ToList();
+            notes = await Catalog.GetBuiltInAsync();
+        }
+        ready = true;
+    }
+
+    private async Task Create()
+    {
+        if (busy) return;
+        busy = true;
+        error = null;
+        try
+        {
+            var (body, name, sources) = await StartAsync();
+            var id = Guid.NewGuid().ToString();
+            await Backend.RpcAsync("save_content", new
+            {
+                p_id = id, p_kind = kind, p_title = string.IsNullOrWhiteSpace(title) ? name : title.Trim(),
+                p_body = JsonSerializer.SerializeToElement(body, ContentService.Json), p_sources = sources, p_base = 0,
+            });
+            Nav.NavigateTo($"author/{id}");
+        }
+        catch (BackendException ex) { error = ex.Message; }
+        finally { busy = false; }
+    }
+
+    /// <summary>The first version: empty, or a copy of a built-in case or note.</summary>
+    private async Task<(object Body, string Title, List<string> Sources)> StartAsync()
+    {
+        switch (kind)
+        {
+            case ContentKind.Quiz: return (new Quiz(), "", new());
+            case ContentKind.Deck: return (new AuthoredDeck(), "", new());
+            case ContentKind.Note:
+                if (notes.FirstOrDefault(n => n.Id == from) is not { } note)
+                    return (new AuthoredNote { Structure = new() { Id = Guid.NewGuid().ToString(), System = "", Layer = "", License = "Text: ClinSim instructor", Provenance = "Instructor note" } }, "", new());
+                var parts = (await Stages.GetStageAsync("body"))?.Structures.GetValueOrDefault(note.Id) ?? new();
+                return (new AuthoredNote { Structure = ContentService.Copy(note), Parts = new(parts) }, note.Name, new(note.Sources));
+            default:
+                if (cases.FirstOrDefault(s => s.Id == from) is { } scenario && await Cases.GetRawAsync(scenario.Id) is { } raw)
+                {
+                    var copy = new AuthoredCase { Scenario = ContentService.Copy(scenario), Case = CaseService.Flatten(raw, await Cases.GetCatalogAsync()) };
+                    return (copy, $"{scenario.Title} (copy)", new(scenario.Sources));
+                }
+                var blank = new AuthoredCase();
+                blank.Case.States.Add(new() { Id = "baseline", Label = "On arrival", Kind = "baseline" });
+                return (blank, "", new());
+        }
+    }
+}

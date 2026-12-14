@@ -89,7 +89,7 @@ public static class CardKind
     };
 }
 
-/// <summary>A deck. The starter deck is built in and read-only; students own the rest (instructor decks come in Phase 24).</summary>
+/// <summary>A deck. The starter deck is built in and read-only; students own the rest and reviewed instructor decks are read-only too.</summary>
 public class FlashcardDeck
 {
     public const string StarterId = "starter";
@@ -97,11 +97,14 @@ public class FlashcardDeck
 
     public string Id { get; set; } = Guid.NewGuid().ToString();
     public string Name { get; set; } = string.Empty;
-    /// <summary>starter | student.</summary>
+    /// <summary>starter | student | instructor.</summary>
     public string Owner { get; set; } = "student";
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-    public bool ReadOnly => Owner == "starter";
+    /// <summary>Who wrote and reviewed an instructor deck.</summary>
+    public string? Credit { get; set; }
+
+    public bool ReadOnly => Owner != "student";
 }
 
 /// <summary>

@@ -1,0 +1,18 @@
+@* A labelled number input; empty is null. *@
+@using System.Globalization
+<div class="space-y-1">
+    <label for="@Id" class="block text-xs font-bold text-slate-700">@Label</label>
+    <input id="@Id" type="number" step="any" value="@Value?.ToString(CultureInfo.InvariantCulture)" @onchange="Changed" placeholder="@Placeholder"
+           class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900" />
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public double? Value { get; set; }
+    [Parameter] public EventCallback<double?> ValueChanged { get; set; }
+
+    private Task Changed(ChangeEventArgs e) =>
+        ValueChanged.InvokeAsync(double.TryParse(e.Value?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : null);
+}

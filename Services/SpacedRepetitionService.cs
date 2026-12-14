@@ -164,9 +164,9 @@ public class SpacedRepetitionService
     public IReadOnlyList<Flashcard> SaveCard(Flashcard card)
     {
         var deck = GetDeck(card.DeckId) ?? throw new InvalidOperationException("Choose a deck.");
-        if (deck.ReadOnly) throw new InvalidOperationException("The starter deck is read-only.");
+        if (deck.ReadOnly) throw new InvalidOperationException("This deck is read-only.");
         var existing = _deck.FirstOrDefault(c => c.Id == card.Id);
-        if (existing != null && GetDeck(existing.DeckId)?.ReadOnly == true) throw new InvalidOperationException("The starter deck is read-only.");
+        if (existing != null && GetDeck(existing.DeckId)?.ReadOnly == true) throw new InvalidOperationException("This deck is read-only.");
         if (Validate(card) is { } error) throw new InvalidOperationException(error);
 
         card.Tags = card.Tags.Select(t => t.Trim()).Where(t => t.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
@@ -332,11 +332,42 @@ public class SpacedRepetitionService
     public string ExportState() => JsonSerializer.Serialize(new StoredState
     {
         Decks = _decks.Where(d => !d.ReadOnly).ToList(),
-        Cards = _deck.Where(c => c.DeckId != FlashcardDeck.StarterId).ToList(),
-        // Only reviewed starter cards: a new one is due "now", which would differ on every start.
-        Starter = _deck.Where(c => c.DeckId == FlashcardDeck.StarterId && c.Repetitions + c.IntervalDays > 0)
-            .ToDictionary(c => c.Id, c => new StarterSchedule(c.EaseFactor, c.IntervalDays, c.Repetitions, c.DueDate)),
+        Cards = _deck.Where(c => !IsReadOnly(c)).ToList(),
+        // Only reviewed cards: a new one is due "now", which would differ on every start.
+        Starter = _deck.Where(c => IsReadOnly(c) && c.Repetitions + c.IntervalDays > 0)
+            .Select(c => KeyValuePair.Create(c.Id, Schedule(c))).Concat(_waiting).ToDictionary(),
     }, DeckFiles.Json);
+
+    /// <summary>Schedules of instructor deck cards that are not here (yet): the deck loads later, or was taken back.</summary>
+    private readonly Dictionary<string, StarterSchedule> _waiting = new();
+
+    private bool IsReadOnly(Flashcard c) => GetDeck(c.DeckId)?.ReadOnly == true;
+    private static StarterSchedule Schedule(Flashcard c) => new(c.EaseFactor, c.IntervalDays, c.Repetitions, c.DueDate);
+    private static void Apply(Flashcard c, StarterSchedule s) =>
+        (c.EaseFactor, c.IntervalDays, c.Repetitions, c.DueDate) = (s.EaseFactor, s.IntervalDays, s.Repetitions, s.DueDate);
+
+    /// <summary>Puts the instructors' reviewed decks next to the student's own, keeping each card's schedule.</summary>
+    public void SetInstructorDecks(IEnumerable<(FlashcardDeck Deck, List<Flashcard> Cards)> decks)
+    {
+        foreach (var old in _decks.Where(d => d.Owner == "instructor").ToList())
+        {
+            foreach (var c in _deck.Where(c => c.DeckId == old.Id && c.Repetitions + c.IntervalDays > 0)) _waiting[c.Id] = Schedule(c);
+            _deck.RemoveAll(c => c.DeckId == old.Id);
+            _decks.Remove(old);
+        }
+        foreach (var (deck, cards) in decks)
+        {
+            deck.Owner = "instructor";
+            _decks.Add(deck);
+            foreach (var c in cards)
+            {
+                c.DeckId = deck.Id;
+                if (_waiting.Remove(c.Id, out var s)) Apply(c, s);
+                _deck.Add(c);
+            }
+        }
+        OnChanged?.Invoke();
+    }
 
     /// <summary>
     /// Restores saved decks, cards and starter schedules. With <paramref name="replace"/> the student's current
@@ -350,8 +381,9 @@ public class SpacedRepetitionService
         if (state == null) return;
         if (replace)
         {
+            _deck.RemoveAll(c => !IsReadOnly(c));
             _decks.RemoveAll(d => !d.ReadOnly);
-            _deck.RemoveAll(c => c.DeckId != FlashcardDeck.StarterId);
+            _waiting.Clear();
         }
         foreach (var d in state.Decks.Where(d => d.Id != FlashcardDeck.StarterId && GetDeck(d.Id) == null))
         {
@@ -367,15 +399,12 @@ public class SpacedRepetitionService
         }
         var deckIds = _decks.Select(d => d.Id).ToHashSet();
         var have = _deck.Select(c => c.Id).ToHashSet();
-        _deck.AddRange(state.Cards.Where(c => deckIds.Contains(c.DeckId) && c.DeckId != FlashcardDeck.StarterId && !have.Contains(c.Id)));
-        foreach (var c in _deck.Where(c => c.DeckId == FlashcardDeck.StarterId))
+        _deck.AddRange(state.Cards.Where(c => deckIds.Contains(c.DeckId) && !IsReadOnly(c) && !have.Contains(c.Id)));
+        foreach (var (id, s) in state.Starter)
         {
-            if (!state.Starter.TryGetValue(c.Id, out var s)) continue;
-            if (!replace && c.Repetitions + c.IntervalDays > 0) continue; // reviewed before the load finished
-            c.EaseFactor = s.EaseFactor;
-            c.IntervalDays = s.IntervalDays;
-            c.Repetitions = s.Repetitions;
-            c.DueDate = s.DueDate;
+            var c = _deck.FirstOrDefault(c => c.Id == id);
+            if (c == null) _waiting.TryAdd(id, s);
+            else if (replace || c.Repetitions + c.IntervalDays == 0) Apply(c, s); // else reviewed before the load finished
         }
         OnChanged?.Invoke();
     }
@@ -395,15 +424,15 @@ public class SpacedRepetitionService
             if (_deck.FirstOrDefault(c => c.Id == theirs.Id) is { } c)
                 TakeLater(c, new StarterSchedule(theirs.EaseFactor, theirs.IntervalDays, theirs.Repetitions, theirs.DueDate));
         foreach (var (id, s) in other.Starter)
-            if (_deck.FirstOrDefault(c => c.Id == id) is { } c)
-                TakeLater(c, s);
+            if (_deck.FirstOrDefault(c => c.Id == id) is { } c) TakeLater(c, s);
+            else if (_waiting.TryGetValue(id, out var ours) && s.DueDate.AddDays(-s.IntervalDays) > ours.DueDate.AddDays(-ours.IntervalDays)) _waiting[id] = s;
         OnChanged?.Invoke();
 
         static void TakeLater(Flashcard c, StarterSchedule s)
         {
             if (s.Repetitions + s.IntervalDays == 0) return;
             if (c.Repetitions + c.IntervalDays > 0 && c.DueDate.AddDays(-c.IntervalDays) >= s.DueDate.AddDays(-s.IntervalDays)) return;
-            (c.EaseFactor, c.IntervalDays, c.Repetitions, c.DueDate) = (s.EaseFactor, s.IntervalDays, s.Repetitions, s.DueDate);
+            Apply(c, s);
         }
     }
 
@@ -411,8 +440,9 @@ public class SpacedRepetitionService
     public async Task ResetAsync()
     {
         await LoadAsync();
+        _deck.RemoveAll(c => !IsReadOnly(c));
         _decks.RemoveAll(d => !d.ReadOnly);
-        _deck.RemoveAll(c => c.DeckId != FlashcardDeck.StarterId);
+        _waiting.Clear();
         foreach (var c in _deck) (c.EaseFactor, c.IntervalDays, c.Repetitions, c.DueDate) = (2.5, 0, 0, DateTime.UtcNow);
         Changed();
         await SavedAsync();

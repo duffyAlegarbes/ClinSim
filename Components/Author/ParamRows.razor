@@ -1,0 +1,46 @@
+@* Rows of "measurement: value" for a case state or the starting values (Phase 24). *@
+@using System.Globalization
+<fieldset class="space-y-2" data-params="@Id">
+    <legend class="text-xs font-bold text-slate-700">@Label</legend>
+    @foreach (var (param, value) in Values.ToList())
+    {
+        var spec = CaseParams.Spec(param);
+        <div class="flex items-center gap-2" data-param="@param" @key="param">
+            <span class="flex-1 text-sm text-slate-800">@spec.Label</span>
+            <input type="number" step="any" value="@value.ToString(CultureInfo.InvariantCulture)" aria-label="@($"{spec.Label}, {Label}")"
+                   @onchange="e => Set(param, e.Value?.ToString())" class="w-24 rounded-xl border border-slate-300 px-2 py-1.5 text-sm" />
+            <span class="w-20 text-xs text-slate-500">@spec.Unit@(PerSecond ? " per s" : "")</span>
+            <button type="button" @onclick="() => Changed(param, null)" aria-label="@($"Remove {spec.Label}")" class="p-1 text-slate-500 hover:text-slate-900"><LucideIcon Name="x" Size="14" /></button>
+        </div>
+    }
+    @* A new key after each row added, so the box goes back to its first line. *@
+    <select @key="Values.Count" @onchange="Add" aria-label="@($"Add a measurement: {Label}")" data-add-param class="rounded-xl border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-800">
+        <option value="">Add a measurement...</option>
+        @foreach (var (id, spec) in CaseParams.Specs.Where(s => !Values.ContainsKey(s.Key) && !Without.Contains(s.Key)))
+        {
+            <option value="@id">@spec.Label (@spec.Unit)</option>
+        }
+    </select>
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyDictionary<string, double> Values { get; set; } = new Dictionary<string, double>();
+    /// <summary>Sets a value, or removes it when null.</summary>
+    [Parameter, EditorRequired] public Action<string, double?> Changed { get; set; } = (_, _) => { };
+    /// <summary>Starting number of a measurement that is added.</summary>
+    [Parameter] public Func<string, double> Start { get; set; } = _ => 0;
+    [Parameter] public IReadOnlyCollection<string> Without { get; set; } = Array.Empty<string>();
+    [Parameter] public bool PerSecond { get; set; }
+
+    private void Set(string param, string? text)
+    {
+        if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var v)) Changed(param, v);
+    }
+
+    private void Add(ChangeEventArgs e)
+    {
+        if (e.Value?.ToString() is { Length: > 0 } p) Changed(p, Start(p));
+    }
+}

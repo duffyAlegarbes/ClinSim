@@ -10,6 +10,7 @@
 @inject AnatomyStageService Stages
 @inject OfflineStorageService Storage
 @inject CaseService Cases
+@inject ContentService Content
 
 @*
     Layout (Phase 15).
@@ -37,6 +38,13 @@
 }
 else
 {
+@if (Id == ContentService.PreviewId)
+{
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-slate-800" data-preview-bar>
+        <span>Preview: this run is not recorded.</span>
+        <a href="@($"author/{Content.PreviewFrom}")" class="font-bold text-studio-blue hover:underline">Back to the case builder</a>
+    </div>
+}
 <AiCompanionDrawer />
 <div class="flex flex-col gap-6 pb-24 lg:pb-16 lg:grid lg:grid-cols-12 lg:items-start" data-simulation-layout>
 
@@ -206,7 +214,8 @@ else
     // Every case in data/cases/ is playable (ScenarioProvider.PlayableScenarioIds); unknown ids show a
     // notice instead of silently running another case.
     private string ScenarioId => Id ?? ScenarioProvider.ActiveScenarioId;
-    private bool playable => Id is null || ScenarioProvider.IsPlayable(Id);
+    private bool playable => !notFound && (Id is null || ScenarioProvider.IsPlayable(Id));
+    private bool notFound;
     /// <summary>True once the case is loaded into the engine.</summary>
     private bool caseReady;
     /// <summary>Only cases with data/bedside/&lt;id&gt;.json have the bedside scene.</summary>
@@ -230,8 +239,9 @@ else
     protected override async Task OnInitializedAsync()
     {
         scenario = await Scenarios.GetScenarioByIdAsync(ScenarioId);
+        notFound = scenario == null; // an instructor's case that was taken back
         if (!playable) return;
-        await Storage.SaveSettingAsync(OfflineStorageService.LastCaseKey, ScenarioId);
+        if (ScenarioId != ContentService.PreviewId) await Storage.SaveSettingAsync(OfflineStorageService.LastCaseKey, ScenarioId);
         hasBedside = BedsideDataService.HasCase(ScenarioId);
         if (!hasBedside) stageMode = StageMode.Body;
 

@@ -42,7 +42,7 @@
                 {
                     <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight break-words" data-deck-title>@deck.Name</h1>
                 }
-                <p class="text-xs text-slate-500 font-mono">@cards.Count card@(cards.Count == 1 ? "" : "s") · @Decks.GetDueCount(deck.Id) due@(deck.ReadOnly ? " · built in, read-only" : "")</p>
+                <p class="text-xs text-slate-500 font-mono">@cards.Count card@(cards.Count == 1 ? "" : "s") · @Decks.GetDueCount(deck.Id) due@(deck.Credit != null ? $" · {deck.Credit}" : deck.ReadOnly ? " · built in, read-only" : "")</p>
             </div>
             <div class="flex flex-wrap gap-2">
                 <a href="@($"review/study/{deck.Id}")" class="px-4 py-2 rounded-full bg-studio-blue text-white text-xs font-bold hover:bg-blue-600">Study</a>

@@ -1,0 +1,305 @@
+@page "/author/{Id}"
+@using System.Text.Json
+@using ClinSim.Components.Author
+@inject AccountService Account
+@inject BackendClient Backend
+@inject CaseService Cases
+@inject ContentService Content
+@inject PhysiologyEngine Sim
+@inject NavigationManager Nav
+
+@* Batch 2, Phase 24: one case, quiz, deck or note. The author edits, checks, previews and sends it for review;
+   another instructor reads it here and approves it or sends it back. *@
+<PageTitle>@(row?.Title ?? "Teaching content") · ClinSim</PageTitle>
+
+<div class="max-w-4xl mx-auto space-y-6 pb-20" data-author-item>
+    <a href="author" class="@Ui.Link">&larr; Teaching content</a>
+    <Notice Text="@error" Tone="error" />
+
+    @if (row == null)
+    {
+        <p class="text-sm text-slate-600" role="status">@(ready ? "This content could not be opened." : "Loading...")</p>
+    }
+    else
+    {
+        <header class="space-y-2 border-b border-studio-border pb-4">
+            <p class="text-xs font-bold text-studio-blue uppercase">@ContentKind.Label(row.Kind)</p>
+            <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight break-words">@row.Title</h1>
+            <p class="text-sm text-slate-600" data-item-status="@row.Status">@row.StatusLabel · version @row.Version@(row.Mine ? "" : $" · by {row.Author}")</p>
+            @if (row.ReviewComment.Length > 0)
+            {
+                <p class="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" data-review-comment><strong>The reviewer asks:</strong> @row.ReviewComment</p>
+            }
+        </header>
+
+        @* Blazor does not bubble "change", so input, click and leaving a field are watched; the check runs just after them. *@
+        <div class="space-y-6" @oninput="Edited" @onclick="Edited" @onfocusout="Edited">
+            <fieldset disabled="@(!CanEdit)" class="@Ui.Card">
+                <Field Label="Title" Id="item-title" @bind-Value="title" />
+                <Field Label="Sources (guidelines or books), one per line" Id="item-sources" Rows="3" @bind-Value="sources" />
+            </fieldset>
+            @if (body is AuthoredCase c)
+            {
+                <CaseEditor Item="c" Catalog="catalog" Problems="problems" ReadOnly="@(!CanEdit)" />
+            }
+            else if (body is Quiz quiz)
+            {
+                <fieldset disabled="@(!CanEdit)" class="space-y-6"><QuizEditor Quiz="quiz" ShowAll="@(!CanEdit)" /></fieldset>
+            }
+            else if (body is AuthoredDeck deck)
+            {
+                <fieldset disabled="@(!CanEdit)" class="space-y-6"><DeckEditor Deck="deck" /></fieldset>
+            }
+            else if (body is AuthoredNote note)
+            {
+                <fieldset disabled="@(!CanEdit)" class="space-y-6"><NoteEditor Note="note" /></fieldset>
+            }
+        </div>
+
+        <section class="@Ui.Card" data-problems="@problems.Count(p => p.Blocks)" aria-labelledby="check-title">
+            <h2 id="check-title" class="text-lg font-bold text-slate-900">@(Blocking == 0 ? "Ready for review" : $"{Blocking} thing{(Blocking == 1 ? "" : "s")} to fix before review")</h2>
+            @if (problems.Count > 0)
+            {
+                <ul class="space-y-1 text-sm">
+                    @foreach (var p in problems.OrderBy(p => !p.Blocks).Take(40))
+                    {
+                        <li class="@(p.Blocks ? "text-slate-900" : "text-slate-600")"><strong>@p.Where@(p.Blocks ? "" : " (advice)"):</strong> @p.Message</li>
+                    }
+                </ul>
+            }
+        </section>
+
+        <div class="sticky bottom-0 z-40 flex flex-wrap items-center gap-3 rounded-2xl border border-studio-border bg-white p-3 shadow-floating">
+            @if (CanEdit)
+            {
+                <button type="button" disabled="@busy" @onclick="Save" class="@Ui.Primary" data-save-content>Save</button>
+            }
+            @if (body is AuthoredCase)
+            {
+                <button type="button" disabled="@busy" @onclick="Preview" class="@Ui.Secondary" data-preview>Preview in the simulator</button>
+            }
+            @if (row.Mine)
+            {
+                @if (row.Status == "in_review")
+                {
+                    <button type="button" disabled="@busy" @onclick='() => Act("withdraw_from_review", "Back to a draft.")' class="@Ui.Secondary" data-withdraw>Take back from review</button>
+                }
+                else if (row.Status == "draft")
+                {
+                    <button type="button" disabled="@(busy || Blocking > 0)" @onclick="Submit" class="@Ui.Secondary" data-submit-review>Send for review</button>
+                }
+                @if (row.PublishedVersion != null)
+                {
+                    <button type="button" disabled="@busy" @onclick='() => Act("unpublish_content", "Students no longer see it.")' class="@Ui.Secondary">Unpublish</button>
+                }
+                <button type="button" disabled="@busy" @onclick="() => confirmDelete = true" class="text-sm font-semibold text-red-700 hover:underline">Delete</button>
+            }
+            <span class="text-sm text-slate-600" role="status" data-save-state>@(dirty ? "Changes not saved" : info)</span>
+        </div>
+
+        @if (confirmDelete)
+        {
+            <div class="rounded-2xl border border-red-200 bg-red-50 p-4 space-y-3" role="group" aria-label="Confirm">
+                <p class="text-sm text-red-900">Delete "@row.Title" for good? Students lose it too.</p>
+                <button type="button" disabled="@busy" @onclick="Delete" class="@Ui.Danger" data-confirm>Delete</button>
+                <button type="button" @onclick="() => confirmDelete = false" class="ml-3 text-sm font-semibold text-slate-600 hover:underline">Cancel</button>
+            </div>
+        }
+
+        @if (!row.Mine && row.Status == "in_review")
+        {
+            <section class="@Ui.Card" data-review>
+                <h2 class="text-lg font-bold text-slate-900">Your review</h2>
+                <p class="text-sm text-slate-600">Approving puts your name, licence number and today's date on version @row.Version, and students see it as Faculty Verified. Check every clinical value against the sources first.</p>
+                <Field Label="What needs to change" Id="review-comment" Rows="3" @bind-Value="comment" />
+                <div class="flex flex-wrap gap-3">
+                    <button type="button" disabled="@busy" @onclick="() => Review(true)" class="@Ui.Primary" data-approve>Approve and publish</button>
+                    <button type="button" disabled="@(busy || string.IsNullOrWhiteSpace(comment))" @onclick="() => Review(false)" class="@Ui.Secondary" data-send-back>Send back</button>
+                </div>
+            </section>
+        }
+    }
+</div>
+<NavigationLock ConfirmExternalNavigation="@dirty" OnBeforeInternalNavigation="Leaving" />
+@if (leavingTo != null)
+{
+    <div class="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4" role="dialog" aria-modal="true" aria-label="Changes not saved">
+        <div class="max-w-sm rounded-3xl bg-white p-6 space-y-4 shadow-2xl">
+            <p class="text-sm text-slate-800">Your changes are not saved.</p>
+            <div class="flex flex-wrap gap-3">
+                <button type="button" class="@Ui.Primary" @onclick="() => leavingTo = null">Stay</button>
+                <button type="button" class="@Ui.Secondary" @onclick="Leave" data-leave>Leave without saving</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public string Id { get; set; } = "";
+
+    private ContentRow? row;
+    private object? body;
+    private ActionCatalog catalog = new();
+    private List<ContentProblem> problems = new();
+    private string title = "", sources = "", comment = "", saved = "";
+    private string? error, info, leavingTo;
+    private bool ready, busy, dirty, confirmDelete;
+
+    private bool CanEdit => row is { Mine: true };
+    private int Blocking => problems.Count(p => p.Blocks);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Account.LoadAsync();
+        catalog = await Cases.GetCatalogAsync();
+        await Run(LoadAsync);
+        ready = true;
+    }
+
+    private async Task LoadAsync()
+    {
+        row = await Backend.RpcAsync<ContentRow>("get_content", new { p_id = Id });
+        if (row?.Body is not { } json) return;
+        try
+        {
+            body = row.Kind switch
+            {
+                ContentKind.Case => json.Deserialize<AuthoredCase>(ContentService.Json),
+                ContentKind.Quiz => json.Deserialize<Quiz>(ContentService.Json),
+                ContentKind.Deck => json.Deserialize<AuthoredDeck>(ContentService.Json),
+                _ => json.Deserialize<AuthoredNote>(ContentService.Json),
+            };
+        }
+        catch (JsonException) { error = "This content was made by a newer version of ClinSim. Reload the page."; row = null; return; }
+        title = row.Title;
+        sources = string.Join("\n", row.Sources);
+        Recheck();
+        saved = Snapshot();
+        dirty = false;
+    }
+
+    private int edits;
+
+    private async Task Edited()
+    {
+        var mine = ++edits;
+        await Task.Delay(150);
+        if (mine == edits) Recheck();
+    }
+
+    private string Snapshot() => title + "\n" + sources + "\n" + JsonSerializer.Serialize(body, ContentService.Json);
+
+    private void Recheck()
+    {
+        if (row == null || body == null) return;
+        var list = CaseEditor.Lines(sources);
+        switch (body)
+        {
+            case AuthoredCase c:
+                c.Scenario.Title = title.Trim();
+                c.Scenario.Sources = list;
+                c.Scenario.Objectives = c.Case.Objectives.Select(o => o.Text).ToList();
+                problems = CaseValidator.Check(c, catalog);
+                break;
+            case Quiz q: problems = QuizValidator.Check(q); break;
+            case AuthoredDeck d: problems = d.Cards.Count == 0 ? new() { new("Cards", "Add at least one card.") } : new(); break;
+            case AuthoredNote n:
+                problems = new();
+                if (new[] { n.Structure.Name, n.Structure.Description, n.Structure.Function, n.Structure.ClinicalNotes }.Any(string.IsNullOrWhiteSpace)) problems.Add(new("Note", "Write the name, what it is, what it does, and the clinical note."));
+                if (n.Parts.Count == 0) problems.Add(new("Parts", "Choose at least one part of the body model, so students can find the note."));
+                break;
+        }
+        if (string.IsNullOrWhiteSpace(title)) problems.Add(new("Title", "Give it a title."));
+        if (list.Count == 0 && body is not AuthoredCase) problems.Add(new("Sources", "List at least one source."));
+        dirty = CanEdit && saved.Length > 0 && Snapshot() != saved;
+    }
+
+    private async Task Run(Func<Task> work)
+    {
+        if (busy) return;
+        busy = true;
+        error = info = null;
+        try { await work(); }
+        catch (BackendException ex) { error = ex.Message; }
+        finally { busy = false; }
+    }
+
+    private async Task SaveCore()
+    {
+        Recheck();
+        await Backend.RpcAsync("save_content", new
+        {
+            p_id = Id, p_kind = row!.Kind, p_title = title, p_body = JsonSerializer.SerializeToElement(body, ContentService.Json),
+            p_sources = CaseEditor.Lines(sources), p_base = row.Version,
+        });
+        await Reload("Saved.");
+    }
+
+    /// <summary>Reads the status and version again; the body stays as it is on the page.</summary>
+    private async Task Reload(string message)
+    {
+        row = await Backend.RpcAsync<ContentRow>("get_content", new { p_id = Id });
+        saved = Snapshot();
+        dirty = false;
+        info = message;
+    }
+
+    private Task Save() => Run(SaveCore);
+
+    private Task Submit() => Run(async () =>
+    {
+        if (dirty) await SaveCore();
+        await Backend.RpcAsync("submit_for_review", new { p_id = Id, p_version = row!.Version });
+        await Reload("Sent. Another instructor can now review it.");
+    });
+
+    private Task Act(string function, string done) => Run(async () =>
+    {
+        await Backend.RpcAsync(function, new { p_id = Id });
+        row = await Backend.RpcAsync<ContentRow>("get_content", new { p_id = Id });
+        info = done;
+        _ = Content.RefreshAsync();
+    });
+
+    private Task Review(bool approve) => Run(async () =>
+    {
+        await Backend.RpcAsync("review_content", new { p_id = Id, p_version = row!.Version, p_approve = approve, p_comment = comment });
+        await Content.RefreshAsync();
+        Nav.NavigateTo("author");
+    });
+
+    private Task Delete() => Run(async () =>
+    {
+        await Backend.RpcAsync("delete_content", new { p_id = Id });
+        row = null; // nothing left to save
+        _ = Content.RefreshAsync();
+        Nav.NavigateTo("author");
+    });
+
+    /// <summary>Saves, then runs the case in the real simulator. No attempt is recorded.</summary>
+    private Task Preview() => Run(async () =>
+    {
+        if (body is not AuthoredCase c) return;
+        Recheck();
+        if (c.Case.State(c.Case.InitialState) == null) { error = "Choose the state the case starts in first."; return; }
+        if (dirty) await SaveCore();
+        Content.Preview = ContentService.Copy(c);
+        Content.PreviewFrom = Id;
+        if (Sim.ScenarioId == ContentService.PreviewId) Sim.EndCase(); // start again with the new version
+        Nav.NavigateTo($"simulation/{ContentService.PreviewId}");
+    });
+
+    private void Leaving(Microsoft.AspNetCore.Components.Routing.LocationChangingContext e)
+    {
+        Recheck();
+        if (!dirty) return;
+        e.PreventNavigation();
+        leavingTo = e.TargetLocation;
+    }
+
+    private void Leave()
+    {
+        saved = "";
+        Nav.NavigateTo(leavingTo!);
+    }
+}

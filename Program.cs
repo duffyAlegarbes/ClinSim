@@ -28,6 +28,7 @@ builder.Services.AddScoped<LowDataModeService>();
 builder.Services.AddScoped<BackendClient>();
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<SyncService>();
+builder.Services.AddScoped<ContentService>();
 
 builder.Services.AddScoped<IAiCompanion, CurriculumGroundedAiCompanion>();
 

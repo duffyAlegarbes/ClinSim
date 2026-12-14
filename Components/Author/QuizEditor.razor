@@ -1,0 +1,124 @@
+@* Quiz builder (Phase 24): questions with rationale, reference and tags; import from Moodle GIFT, Aiken or CSV. *@
+
+<section class="@Ui.Card">
+    <h2 class="text-lg font-bold text-slate-900">Questions (@Quiz.Items.Count)</h2>
+    <Field Label="Instructions for students" Id="quiz-description" Rows="2" @bind-Value="Quiz.Description" />
+    <div class="space-y-1">
+        <label for="quiz-import" class="block text-xs font-bold text-slate-700">Import questions you own</label>
+        <p class="text-xs text-slate-600">Moodle GIFT or Aiken (.txt), or CSV with the columns @string.Join(", ", QuizFiles.CsvColumns). Separate options with | and give the right ones as numbers from 1.</p>
+        <InputFile id="quiz-import" OnChange="Import" accept=".txt,.gift,.csv,text/plain,text/csv" class="block w-full text-xs text-slate-600 file:mr-3 file:px-4 file:py-2 file:rounded-full file:border-0 file:bg-slate-100 file:text-slate-800 file:font-bold" />
+    </div>
+    <Notice Text="@message" Tone="@(skipped.Count > 0 ? "error" : "info")" />
+    @if (skipped.Count > 0)
+    {
+        <ul class="list-disc pl-5 text-xs text-slate-700" data-skipped>@foreach (var s in skipped) { <li>@s</li> }</ul>
+    }
+</section>
+
+@for (var n = 0; n < Quiz.Items.Count; n++)
+{
+    var i = n;
+    var q = Quiz.Items[i];
+    <section class="@Ui.Card" @key="q" data-question="@(i + 1)" aria-label="@($"Question {i + 1}")">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <button type="button" class="text-left text-base font-bold text-slate-900 hover:text-studio-blue" aria-expanded="@(open == q || ShowAll ? "true" : "false")" @onclick="() => open = open == q ? null : q" data-open-question>
+                @(i + 1). @(string.IsNullOrWhiteSpace(q.Stem) ? "New question" : q.Stem)
+            </button>
+            <div class="flex gap-3">
+                <button type="button" class="@Ui.Link" disabled="@(i == 0)" @onclick="() => Move(i, -1)" aria-label="@($"Move question {i + 1} up")">Up</button>
+                <button type="button" class="@Ui.Link" disabled="@(i == Quiz.Items.Count - 1)" @onclick="() => Move(i, 1)" aria-label="@($"Move question {i + 1} down")">Down</button>
+                <button type="button" class="text-sm font-semibold text-red-700 hover:underline" @onclick="() => Quiz.Items.RemoveAt(i)" aria-label="@($"Remove question {i + 1}")">Remove</button>
+            </div>
+        </div>
+        @if (open == q || ShowAll)
+        {
+            <div class="sm:w-1/2"><SelectField Label="Type" Id="@($"q{i}-kind")" Options="Kinds" Value="@q.Kind" ValueChanged="k => SetKind(q, k)" /></div>
+            <Field Label="Question" Id="@($"q{i}-stem")" Rows="3" @bind-Value="q.Stem" />
+            <fieldset class="space-y-2">
+                <legend class="text-xs font-bold text-slate-700">@(q.Kind == "multiple" ? "Options (tick every right one)" : "Options (mark the right one)")</legend>
+                @for (var m = 0; m < q.Options.Count; m++)
+                {
+                    var o = m;
+                    <div class="flex items-center gap-2">
+                        <input type="@(q.Kind == "multiple" ? "checkbox" : "radio")" name="@($"q{i}-correct")" checked="@q.Correct.Contains(o)" @onchange="e => Mark(q, o, e.Value is true or not bool)" aria-label="@($"Option {o + 1} is right")" class="accent-blue-600" data-correct="@o" />
+                        <input type="text" value="@q.Options[o]" @onchange='e => q.Options[o] = e.Value?.ToString() ?? ""' readonly="@(q.Kind == "truefalse")" aria-label="@($"Option {o + 1}")" data-option="@o" class="flex-1 min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" />
+                        @if (q.Kind != "truefalse")
+                        {
+                            <button type="button" disabled="@(q.Options.Count <= 2)" @onclick="() => RemoveOption(q, o)" aria-label="@($"Remove option {o + 1}")" class="p-2 rounded-full text-slate-500 hover:bg-slate-100 disabled:opacity-40"><LucideIcon Name="x" Size="14" /></button>
+                        }
+                    </div>
+                }
+                @if (q.Kind != "truefalse" && q.Options.Count < 8)
+                {
+                    <button type="button" class="@Ui.Link" @onclick='() => q.Options.Add("")' data-add-option>Add an option</button>
+                }
+            </fieldset>
+            <Field Label="Rationale (shown after answering)" Id="@($"q{i}-rationale")" Rows="3" @bind-Value="q.Rationale" />
+            <Field Label="Reference (book, edition, page or guideline)" Id="@($"q{i}-reference")" @bind-Value="q.Reference" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <SelectField Label="PNLE area" Id="@($"q{i}-np")" Empty="None" Options="PnleArea.All.Select(a => (a.Id, a.Short))" @bind-Value="q.NpArea" />
+                <SelectField Label="Key Area of Responsibility" Id="@($"q{i}-kra")" Empty="None" Options="KeyAreas.All.Select(k => (k, k))" @bind-Value="q.KeyArea" />
+                <Field Label="Competency" Id="@($"q{i}-competency")" Placeholder="e.g. NCM 112: oxygenation" @bind-Value="q.Competency" />
+                <SelectField Label="Expected difficulty" Id="@($"q{i}-difficulty")" Options="Levels" @bind-Value="q.Difficulty" />
+            </div>
+        }
+        else
+        {
+            <p class="text-xs text-slate-600">@QuizItem.KindLabel(q.Kind) · Answer: @(q.Correct.Count == 0 ? "not marked" : string.Join(", ", q.Correct.Where(c => c < q.Options.Count).Select(c => q.Options[c])))</p>
+        }
+    </section>
+}
+<button type="button" class="@Ui.Secondary" @onclick="Add" data-add-question>Add a question</button>
+
+@code {
+    [Parameter, EditorRequired] public Quiz Quiz { get; set; } = new();
+
+    /// <summary>For the reviewer, who reads every question.</summary>
+    [Parameter] public bool ShowAll { get; set; }
+
+    private static readonly (string, string)[] Kinds = { ("single", "Multiple choice, one answer"), ("multiple", "Multiple choice, several answers"), ("truefalse", "True or false") };
+    private static readonly (string, string)[] Levels = { ("easy", "Easy"), ("moderate", "Moderate"), ("difficult", "Difficult") };
+    private QuizItem? open;
+    private string? message;
+    private List<string> skipped = new();
+
+    private void Add() => Quiz.Items.Add(open = new QuizItem { Options = new() { "", "", "", "" } });
+
+    private void Move(int i, int by) => (Quiz.Items[i], Quiz.Items[i + by]) = (Quiz.Items[i + by], Quiz.Items[i]);
+
+    private static void SetKind(QuizItem q, string kind)
+    {
+        if (kind == "truefalse") (q.Options, q.Correct) = (new() { "True", "False" }, new());
+        else if (q.Kind == "truefalse") (q.Options, q.Correct) = (new() { "", "", "", "" }, new());
+        else if (kind == "single") q.Correct = q.Correct.Take(1).ToList();
+        q.Kind = kind;
+    }
+
+    private static void Mark(QuizItem q, int option, bool on)
+    {
+        if (q.Kind != "multiple") { q.Correct = new() { option }; return; }
+        q.Correct.Remove(option);
+        if (on) q.Correct.Add(option);
+        q.Correct.Sort();
+    }
+
+    private static void RemoveOption(QuizItem q, int o)
+    {
+        q.Options.RemoveAt(o);
+        q.Correct = q.Correct.Where(c => c != o).Select(c => c > o ? c - 1 : c).ToList();
+    }
+
+    private async Task Import(InputFileChangeEventArgs e)
+    {
+        try
+        {
+            using var reader = new StreamReader(e.File.OpenReadStream(2 * 1024 * 1024));
+            var result = QuizFiles.Read(await reader.ReadToEndAsync(), e.File.Name);
+            Quiz.Items.AddRange(result.Items);
+            skipped = result.Skipped;
+            message = $"{result.Items.Count} question{(result.Items.Count == 1 ? "" : "s")} added."
+                + (skipped.Count > 0 ? $" {skipped.Count} could not be read (only choice and true or false questions are supported):" : " Check the rationale and reference of each one.");
+        }
+        catch (IOException) { (message, skipped) = ("That file is too large (2 MB at most) or could not be read.", new() { e.File.Name }); }
+    }
+}

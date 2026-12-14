@@ -1,0 +1,51 @@
+@* The questions asked before an action counts (Phase 24). *@
+<fieldset class="space-y-3">
+    <legend class="text-xs font-bold text-slate-700">Questions before it counts</legend>
+    @for (var n = 0; n < Action.Choices.Count; n++)
+    {
+        var i = n;
+        var c = Action.Choices[i];
+        <div class="rounded-2xl border border-slate-200 p-3 space-y-2" data-choice="@i">
+            <Field Label="Question" Id="@($"{Id}-c{i}")" @bind-Value="c.Prompt" />
+            @for (var m = 0; m < c.Options.Count; m++)
+            {
+                var j = m;
+                var o = c.Options[j];
+                <div class="flex flex-wrap items-center gap-2">
+                    <input type="radio" name="@($"{Id}-c{i}-right")" checked="@o.Correct" @onchange="() => c.Options.ForEach(x => x.Correct = x == o)" aria-label="@($"Option {j + 1} is right")" class="accent-blue-600" />
+                    <input type="text" value="@o.Text" @onchange='e => o.Text = e.Value?.ToString() ?? ""' aria-label="@($"Option {j + 1}")" class="flex-1 min-w-[8rem] rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
+                    <input type="text" value="@o.Why" @onchange="e => o.Why = e.Value?.ToString()" aria-label="@($"Why option {j + 1} is right or wrong")" placeholder="Why" class="flex-1 min-w-[8rem] rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
+                    <button type="button" disabled="@(c.Options.Count <= 2)" @onclick="() => c.Options.RemoveAt(j)" aria-label="@($"Remove option {j + 1}")" class="p-1 text-slate-500 disabled:opacity-40"><LucideIcon Name="x" Size="14" /></button>
+                </div>
+            }
+            <div class="flex flex-wrap items-center gap-4">
+                <button type="button" class="@Ui.Link" @onclick="() => c.Options.Add(new())">Add an option</button>
+                <label class="inline-flex items-center gap-2 text-sm text-slate-800"><input type="checkbox" @bind="c.Critical" class="accent-blue-600" /> A wrong answer is a safety error</label>
+                <button type="button" class="text-sm font-semibold text-red-700 hover:underline" @onclick="() => Action.Choices.RemoveAt(i)">Remove question</button>
+            </div>
+        </div>
+    }
+    <button type="button" class="@Ui.Link" @onclick="() => Add(string.Empty, string.Empty, false)">Add a question</button>
+    @if (Action.Medication is { } order && !Action.Choices.Any(c => c.Critical))
+    {
+        <button type="button" class="@Ui.Link" @onclick="() => AddOrderChecks(order)" data-order-checks>Add dose and route checks from the order</button>
+    }
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public CaseAction Action { get; set; } = new();
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    private void Add(string prompt, string right, bool critical) => Action.Choices.Add(new()
+    {
+        Id = CaseEditor.NewId("question"), Prompt = prompt, Critical = critical,
+        Options = new() { new() { Text = right, Correct = true }, new(), new() },
+    });
+
+    /// <summary>The wrong options stay empty: only the author knows which mistakes are plausible.</summary>
+    private void AddOrderChecks(MedicationOrder m)
+    {
+        Add($"What dose of {m.Drug} was ordered?", m.Dose, true);
+        Add($"By which route is {m.Drug} given?", m.Route, true);
+    }
+}

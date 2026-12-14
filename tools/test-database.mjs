@@ -86,7 +86,49 @@ const clash = await push(ana, 'old', 1);
 ok('a stale save returns the current copy', clash.saved === false && clash.revision === 2 && clash.value.v === 2, JSON.stringify(clash));
 ok('saved data is private', (await rpc(ben, 'pull_user_data', { p_key: 'flashcards' })) === null);
 
-// Privacy rights
+// ---------- Phase 24: content ----------
+const note = randomUUID();
+const save = (u, v, base, sources = ['OpenStax A&P 2e']) => rpc(u, 'save_content', { p_id: note, p_kind: 'note', p_title: 'Liver', p_body: { v }, p_sources: JSON.stringify(sources), p_base: base });
+const review = (u, v, approve = true, comment = '') => rpc(u, 'review_content', { p_id: note, p_version: v, p_approve: approve, p_comment: comment });
+const published = async (u) => rpc(u, 'published_content');
+await rejects('a student cannot write content', save(ana, 1, 0), /approved instructor/);
+await save(prof, 1, 0, []);
+await rejects('content cannot be read from the table', as(prof, (tx) => tx.query('select * from public.content')), /permission denied/);
+await rejects('published versions cannot be read from the table', as(ana, (tx) => tx.query('select * from public.content_versions')), /permission denied/);
+await rejects('another instructor cannot edit it', save(rival, 'x', 1), /Only the author/);
+await rejects('another instructor cannot open a draft', rpc(rival, 'get_content', { p_id: note }), /not found/);
+await rejects('review needs a source', rpc(prof, 'submit_for_review', { p_id: note, p_version: 1 }), /at least one source/);
+await save(prof, 2, 1);
+await rejects('a stale window cannot overwrite', save(prof, 'old', 1), /another window/);
+await rejects('a draft cannot be approved', review(rival, 2), /not waiting/);
+await rpc(prof, 'submit_for_review', { p_id: note, p_version: 2 });
+ok('it is in the other instructor\'s queue, not the author\'s', (await rpc(rival, 'review_queue')).length === 1 && (await rpc(prof, 'review_queue')).length === 0);
+await rejects('the author cannot approve their own work', review(prof, 2), /Someone else/);
+await rejects('a student cannot approve', review(ana, 2), /approved instructor/);
+await rejects('sending back needs a comment', review(rival, 2, false), /what needs to change/);
+await rejects('a version the reviewer did not read cannot be approved', review(rival, 1), /changed this/);
+await review(rival, 2, false, 'Fix the pearl');
+ok('sent back as a draft with the comment', (await rpc(prof, 'get_content', { p_id: note })).reviewComment === 'Fix the pearl' && (await published(ana)).length === 0);
+await save(prof, 3, 2);
+await rpc(prof, 'submit_for_review', { p_id: note, p_version: 3 });
+await rpc(rival, 'update_profile', { p_full_name: 'Other Prof', p_student_number: '', p_licence_no: '0123' });
+await review(rival, 3);
+const pub = (await published(ana))[0];
+ok('published with the reviewer, licence, date and source', pub.body.v === 3 && pub.reviewedBy === 'Other Prof, PRC licence 0123' && /^\d{4}-\d\d-\d\d$/.test(pub.reviewedOn) && pub.sources.length === 1, JSON.stringify(pub));
+await save(prof, 4, 3);
+ok('editing starts a new draft; students keep the reviewed version', (await published(ana))[0].body.v === 3 && (await rpc(prof, 'get_content', { p_id: note })).status === 'draft');
+const quizId = randomUUID();
+const quizBody = { items: [{ id: 'q1', stem: 'S', options: ['a', 'b'], correct: [1], rationale: 'because' }] };
+await rpc(prof, 'save_content', { p_id: quizId, p_kind: 'quiz', p_title: 'Quiz', p_body: quizBody, p_sources: JSON.stringify(['x']), p_base: 0 });
+await rpc(prof, 'submit_for_review', { p_id: quizId, p_version: 1 });
+await rpc(rival, 'review_content', { p_id: quizId, p_version: 1, p_approve: true, p_comment: '' });
+ok('a published quiz and its answers never appear in the student list', (await published(ana)).every((c) => c.kind !== 'quiz'));
+await rejects('a student cannot open the quiz', rpc(ana, 'get_content', { p_id: quizId }), /approved instructor/);
+await rejects('another instructor cannot unpublish', rpc(rival, 'unpublish_content', { p_id: note }), /not found/);
+await rpc(dean, 'unpublish_content', { p_id: note });
+ok('an admin can unpublish', (await published(ana)).length === 0);
+
+// ---------- Privacy rights ----------
 const exported = await rpc(ana, 'export_my_data');
 ok('export has the profile, class, attempt and decks', exported.profile.full_name === 'Ana Cruz' && exported.classesJoined.length === 1 && exported.attempts.length === 1 && exported.savedData.length === 1);
 await rejects('an instructor with classes cannot delete the account', rpc(prof, 'delete_my_account'), /still have classes/);

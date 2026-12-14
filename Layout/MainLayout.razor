@@ -6,6 +6,7 @@
 @inject NavigationManager Nav
 @inject AccountService Account
 @inject SyncService Sync
+@inject ContentService Content
 @inject IJSRuntime JS
 @implements IDisposable
 
@@ -60,6 +61,12 @@
                         {
                             <a href="classes" @onclick="CloseMenu" class="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-slate-50 text-slate-800">
                                 <LucideIcon Name="hospital" Size="16" /> Classes
+                            </a>
+                        }
+                        @if (Account.CanTeach)
+                        {
+                            <a href="author" @onclick="CloseMenu" class="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-slate-50 text-slate-800" data-author-link>
+                                <LucideIcon Name="file-pen-line" Size="16" /> Teaching content
                             </a>
                         }
                         @if (Account.IsAdmin)
@@ -128,6 +135,7 @@
         isOnline = await Storage.IsOnlineAsync();
         await DeckService.LoadAsync(); // the saved decks, for the due badge
         await Account.LoadAsync();
+        _ = Content.LoadAsync(); // instructor decks, cases and notes
         Sync.Queue(1500);
     }
 

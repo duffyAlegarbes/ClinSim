@@ -1,0 +1,32 @@
+@* Tick boxes that add to and take from a list of ids. *@
+<fieldset class="space-y-1" data-check-group="@Id">
+    <legend class="text-xs font-bold text-slate-700">@Label</legend>
+    @if (!Options.Any())
+    {
+        <p class="text-xs text-slate-500">@Empty</p>
+    }
+    <div class="max-h-44 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 space-y-1">
+        @foreach (var (id, text) in Options)
+        {
+            <label class="flex items-start gap-2 text-sm text-slate-800">
+                <input type="checkbox" checked="@Selected.Contains(id)" @onchange="e => Toggle(id, e.Value is true)" value="@id" class="mt-1 accent-blue-600" />
+                <span>@text</span>
+            </label>
+        }
+    </div>
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public string Id { get; set; } = "";
+    [Parameter] public string Empty { get; set; } = "None yet.";
+    [Parameter, EditorRequired] public IEnumerable<(string Id, string Text)> Options { get; set; } = Array.Empty<(string, string)>();
+    /// <summary>Changed in place.</summary>
+    [Parameter, EditorRequired] public List<string> Selected { get; set; } = new();
+
+    private void Toggle(string id, bool on)
+    {
+        Selected.Remove(id);
+        if (on) Selected.Add(id);
+    }
+}

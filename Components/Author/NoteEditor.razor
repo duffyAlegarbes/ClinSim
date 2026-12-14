@@ -1,0 +1,57 @@
+@* Anatomy note editor (Phase 24): the text of a study note and the parts of the whole-body model it covers. *@
+@inject BodyService Body
+
+<section class="@Ui.Card">
+    <h2 class="text-lg font-bold text-slate-900">Note</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <Field Label="Name" Id="note-name" @bind-Value="Note.Structure.Name" />
+        <Field Label="Latin name (Terminologia Anatomica)" Id="note-ta" @bind-Value="Note.Structure.TaName" />
+        <Field Label="Filipino name" Id="note-fil" @bind-Value="Note.Structure.FilipinoName" />
+        <Field Label="Body system" Id="note-system" @bind-Value="Note.Structure.System" />
+    </div>
+    <Field Label="What it is" Id="note-description" Rows="3" @bind-Value="Note.Structure.Description" />
+    <Field Label="What it does" Id="note-function" Rows="3" @bind-Value="Note.Structure.Function" />
+    <Field Label="Clinical note for nurses" Id="note-clinical" Rows="4" @bind-Value="Note.Structure.ClinicalNotes" />
+</section>
+
+<section class="@Ui.Card">
+    <div>
+        <h2 class="text-lg font-bold text-slate-900">Parts of the body model</h2>
+        <p class="text-sm text-slate-600">Students see this note when they select any of these parts in Learn.</p>
+    </div>
+    @if (Note.Parts.Count > 0)
+    {
+        <ul class="flex flex-wrap gap-2" data-parts>
+            @foreach (var p in Note.Parts.ToList())
+            {
+                <li class="inline-flex items-center gap-1 rounded-full bg-slate-100 pl-3 pr-1 py-1 text-sm text-slate-800" data-part="@p">
+                    @BodyLabels.Pretty(p)
+                    <button type="button" @onclick="() => Note.Parts.Remove(p)" aria-label="@($"Remove {BodyLabels.Pretty(p)}")" class="p-1 rounded-full hover:bg-slate-200"><LucideIcon Name="x" Size="12" /></button>
+                </li>
+            }
+        </ul>
+    }
+    <div class="space-y-1">
+        <label for="part-search" class="block text-xs font-bold text-slate-700">Find a part</label>
+        <input id="part-search" type="search" @oninput="Search" placeholder="e.g. left ventricle" autocomplete="off" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900" />
+    </div>
+    @if (found.Count > 0)
+    {
+        <ul class="divide-y divide-slate-100" data-part-results>
+            @foreach (var s in found)
+            {
+                <li class="flex items-center justify-between gap-3 py-1.5 text-sm">
+                    <span>@s.Label</span>
+                    <button type="button" class="@Ui.Link" disabled="@Note.Parts.Contains(s.Name)" @onclick="() => Note.Parts.Add(s.Name)" data-add-part="@s.Name">@(Note.Parts.Contains(s.Name) ? "Added" : "Add")</button>
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public AuthoredNote Note { get; set; } = new();
+    private IReadOnlyList<BodyStructure> found = Array.Empty<BodyStructure>();
+
+    private async Task Search(ChangeEventArgs e) => found = (await Body.SearchAsync(e.Value?.ToString(), 12)).Items;
+}

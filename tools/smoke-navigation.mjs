@@ -52,6 +52,7 @@ await page.click('[data-primary-nav] a:has-text("Home")');
 await page.waitForSelector('[data-primary-action]', { timeout: 60000 });
 check('home: offers to continue the case', (await page.textContent('[data-primary-action]')).includes('Continue this case'));
 await page.click('[data-dismiss-guide]');
+await page.waitForTimeout(500); // the setting is stored just after the click
 await page.reload({ waitUntil: 'networkidle' });
 await page.waitForSelector('[data-primary-action]', { timeout: 60000 });
 check('home: guide stays dismissed after reload', !(await page.isVisible('[data-first-run-guide]')));
