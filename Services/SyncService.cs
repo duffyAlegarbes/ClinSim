@@ -86,10 +86,23 @@ public class SyncService(BackendClient backend, AccountService account, OfflineS
             await backend.RpcAsync("submit_attempt", new { p_attempt = Upload(s) });
             // Notes typed during the upload stay unsynced, so they go up next time.
             var now = (await storage.GetSessionsAsync()).FirstOrDefault(x => x.Id == s.Id);
+            if (now != null && s.SubmissionId != null) await HandInAsync(now);
             if (now == null || now.Reactions != s.Reactions || now.Reflection != s.Reflection) continue;
             now.Synced = true;
             await storage.SaveSessionAsync(now);
         }
+    }
+
+    /// <summary>Hands an assigned case in. The server grades it; sent again, only the written part changes.</summary>
+    private async Task HandInAsync(SimulationResult s)
+    {
+        try
+        {
+            await backend.RpcAsync("submit_case", new { p_id = s.SubmissionId, p_log = s.Actions, p_elapsed = s.TimeElapsedSeconds, p_written = new WrittenWork { Reactions = s.Reactions, Reflection = s.Reflection } });
+            (s.HandedIn, s.HandInError) = (true, null);
+        }
+        catch (BackendException ex) when (ex.Kind == BackendErrorKind.Rejected) { s.HandInError = ex.Message; } // do not block the other work
+        await storage.SaveSessionAsync(s);
     }
 
     private static AttemptDto Upload(SimulationResult s) => new()

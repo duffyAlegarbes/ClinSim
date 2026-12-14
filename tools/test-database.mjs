@@ -138,6 +138,9 @@ const items = [
   { id: 'q3', kind: 'truefalse', stem: 'Three', options: ['True', 'False'], correct: [1], rationale: 'SECRET-WHY', reference: 'R', npArea: 'NP3' },
 ];
 await rpc(prof, 'save_content', { p_id: quiz, p_kind: 'quiz', p_title: 'Quiz 1', p_body: { items }, p_sources: '[]', p_base: 0 });
+await rejects('a student cannot list what can be assigned', rpc(ana, 'assignable'), /approved instructor/);
+ok('an instructor can assign their own draft quiz', (await rpc(prof, 'assignable')).some((c) => c.id === quiz && c.mine && !c.reviewed));
+ok('but not see the draft of another', !(await rpc(rival, 'assignable')).some((c) => c.id === quiz));
 const assign = (u, o) => rpc(u, 'assign_content', { p: { classId: cls, kind: 'quiz', contentId: quiz, title: 'Quiz 1', points: 30, ...o } });
 await rejects('a student cannot assign', assign(ana, {}), /approved instructor/);
 await rejects('only the class teacher can assign', assign(rival, {}), /do not teach/);

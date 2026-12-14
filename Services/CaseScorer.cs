@@ -73,6 +73,7 @@ public static class CaseScorer
     public static SimulationResult ToResult(DebriefReport r, PhysiologyEngine sim) => new()
     {
         Id = sim.RunId,
+        SubmissionId = sim.SubmissionId,
         ScenarioId = r.ScenarioId,
         Title = r.CaseTitle,
         ObjectivesMet = r.ObjectivesMet,

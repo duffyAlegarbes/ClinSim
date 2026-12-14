@@ -1,0 +1,87 @@
+@page "/assignments/result/{Id}"
+@inject AccountService Account
+@inject BackendClient Backend
+
+@* Batch 2, Phase 25: a finished attempt: the grade, the instructor's comment, and the answers once they are released. *@
+<PageTitle>@(work?.Title ?? "Result") · ClinSim</PageTitle>
+
+<div class="max-w-3xl mx-auto space-y-6 pb-20" data-result>
+    <Notice Text="@error" Tone="error" />
+    @if (work == null)
+    {
+        <p class="text-sm text-slate-600" role="status">@(error == null ? "Loading..." : "")</p>
+    }
+    else
+    {
+        <header class="space-y-1">
+            <a href="@($"assignments/{work.AssignmentId}")" class="@Ui.Link">&larr; @work.Title</a>
+            <h1 class="text-2xl font-extrabold text-slate-900">Attempt @work.AttemptNo</h1>
+            <p class="text-sm text-slate-600">Handed in @work.SubmittedAt.ToLocalTime().ToString("ddd d MMM, HH:mm")@(work.Late ? ", late" : "")</p>
+        </header>
+        <section class="@Ui.Card" data-grade-summary>
+            <p class="text-2xl font-extrabold text-slate-900">@((work.AutoPoints + (work.WrittenScore ?? 0)).ToString("0.##")) of @((work.Points + work.Rubric.Sum(r => r.Points)).ToString("0.##")) points</p>
+            <p class="text-sm text-slate-800">@work.Right of @work.Total @(work.Kind == "quiz" ? "questions right" : "objectives met"): @work.AutoPoints.ToString("0.##") of @work.Points.ToString("0.##") points.</p>
+            @if (work.Rubric.Count > 0)
+            {
+                @if (work.Graded)
+                {
+                    <ul class="text-sm text-slate-800 space-y-1">
+                        @foreach (var r in work.Rubric)
+                        {
+                            <li class="flex justify-between gap-4"><span>@r.Text</span><strong>@((work.Scores?.GetValueOrDefault(r.Id) ?? 0).ToString("0.##")) of @r.Points.ToString("0.##")</strong></li>
+                        }
+                    </ul>
+                    @if (work.Comment.Length > 0)
+                    {
+                        <p class="rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-slate-900 whitespace-pre-wrap" data-comment><strong>Your instructor:</strong> @work.Comment</p>
+                    }
+                }
+                else
+                {
+                    <p class="text-sm text-amber-900" data-pending>Your instructor has not graded the written part yet.</p>
+                }
+                <WrittenView Work="work.Written" />
+            }
+        </section>
+
+        @if (work.Items != null)
+        {
+            @foreach (var (q, n) in work.Items.Select((q, n) => (q, n + 1)))
+            {
+                <section class="@Ui.Card" data-reviewed-item="@n">
+                    <p class="text-base font-semibold text-slate-900 whitespace-pre-wrap">@n. @q.Stem</p>
+                    <ul class="space-y-1 text-sm">
+                        @for (var i = 0; i < q.Options.Count; i++)
+                        {
+                            var right = q.Correct.Contains(i);
+                            var chosen = q.Chosen.Contains(i);
+                            <li class="flex items-start gap-2 @(right ? "font-semibold text-emerald-800" : chosen ? "text-red-800" : "text-slate-700")">
+                                <LucideIcon Name="@(right ? "circle-check" : chosen ? "circle-x" : "circle-user")" Size="16" Class="@($"mt-0.5 shrink-0 {(right || chosen ? "" : "invisible")}")" />
+                                <span>@q.Options[i]@(chosen ? " (your answer)" : "")@(right ? " (right)" : "")</span>
+                            </li>
+                        }
+                    </ul>
+                    <p class="text-sm text-slate-800">@q.Rationale</p>
+                    <p class="text-xs text-slate-600">@q.Reference</p>
+                </section>
+            }
+        }
+        else if (work.Kind == "quiz")
+        {
+            <p class="text-sm text-slate-600" data-answers-later>The answers and rationales appear here after the assignment closes@(work.AnswersFrom is { } d ? $" ({d.ToLocalTime():ddd d MMM, HH:mm})" : "").</p>
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public string Id { get; set; } = "";
+    private FinishedAttempt? work;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Account.LoadAsync();
+        try { work = await Backend.RpcAsync<FinishedAttempt>("my_submission", new { p_id = Id }); }
+        catch (BackendException ex) { error = ex.Message; }
+    }
+}

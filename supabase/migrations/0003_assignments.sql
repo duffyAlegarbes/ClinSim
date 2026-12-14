@@ -174,6 +174,16 @@ $$ select s.submitted_at is not null and (a.rationales = 'after_submit' or a.clo
 
 -- ---------- instructor ----------
 
+-- What the caller can assign: their own cases and quizzes, and everyone's reviewed ones. No quiz text is sent.
+create function public.assignable() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare v uuid := private.require_instructor();
+begin
+  return coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'kind', c.kind, 'title', c.title, 'mine', c.owner_id is not distinct from v,
+      'reviewed', c.published_version is not null and (c.owner_id is distinct from v or c.published_version = c.version)) order by c.title)
+    from public.content c where c.kind in ('case', 'quiz') and (c.owner_id = v or c.published_version is not null)), '[]'::jsonb);
+end $$;
+
 create function public.assign_content(p jsonb) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare v uuid; c public.content; v_snapshot jsonb; v_reviewed boolean := false; v_id uuid; r jsonb; v_title text := trim(coalesce(p ->> 'title', ''));
@@ -454,7 +464,7 @@ revoke execute on function private.require_assignment(uuid), private.rubric_poin
 do $$
 declare f text;
 begin
-  foreach f in array array['assign_content(jsonb)', 'class_assignments(uuid)', 'change_assignment(uuid, timestamptz, timestamptz, int)', 'delete_assignment(uuid)',
+  foreach f in array array['assignable()', 'assign_content(jsonb)', 'class_assignments(uuid)', 'change_assignment(uuid, timestamptz, timestamptz, int)', 'delete_assignment(uuid)',
     'grading_queue(uuid, boolean)', 'grade_submission(uuid, jsonb, text)', 'gradebook(uuid)', 'assignment_results(uuid)', 'mastery(uuid)', 'my_assignments()',
     'start_assignment(uuid)', 'save_answers(uuid, jsonb)', 'submit_quiz(uuid, jsonb)', 'submit_case(uuid, jsonb, int, jsonb)', 'my_submission(uuid)', 'export_my_data()']
   loop

@@ -4,6 +4,8 @@
 @inject OfflineStorageService Storage
 @inject SpacedRepetitionService DeckService
 @inject NavigationManager Nav
+@inject AccountService Account
+@inject BackendClient Backend
 
 <PageTitle>ClinSim: Home</PageTitle>
 
@@ -97,6 +99,17 @@
         }
     </section>
 
+    @if (assigned.Count > 0)
+    {
+        <section class="space-y-3" aria-labelledby="assigned-title" data-assigned-home>
+            <div class="flex items-baseline justify-between">
+                <h2 id="assigned-title" class="text-lg font-bold text-slate-900">Assigned to you</h2>
+                <a href="assignments" class="text-sm font-semibold text-studio-blue hover:underline">See all</a>
+            </div>
+            <AssignmentList Items="assigned.OrderBy(a => !a.ToDo).Take(4)" />
+        </section>
+    }
+
     <!-- Three short ways to keep going -->
     <nav aria-label="More to do" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <a href="review" class="bg-white border border-slate-200/80 rounded-card p-5 shadow-soft hover:border-studio-blue transition block" data-tile="review">
@@ -133,6 +146,7 @@
     private bool loadFailed;
     private bool firstVisit = true;
     private bool showGuide;
+    private List<MyAssignment> assigned = new();
     private int dueCount;
 
     protected override async Task OnInitializedAsync()
@@ -140,6 +154,10 @@
         dueCount = DeckService.GetDueCount();
         showGuide = await Storage.GetSettingAsync(OfflineStorageService.OnboardedKey, "false") != "true";
         await LoadAsync();
+        await Account.LoadAsync();
+        if (!Account.IsSignedIn || Account.NeedsConsent) return;
+        try { assigned = await Backend.RpcAsync<List<MyAssignment>>("my_assignments") ?? new(); }
+        catch (BackendException) { } // offline: Home works without it
     }
 
     private async Task LoadAsync()

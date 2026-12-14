@@ -1,0 +1,16 @@
+@* What a student wrote after a case, read-only. Shown to the instructor who grades it and to the student (Phase 25). *@
+<dl class="space-y-3 text-sm" data-written>
+    @foreach (var (label, text) in Parts)
+    {
+        <div>
+            <dt class="text-xs font-bold text-slate-700">@label</dt>
+            <dd class="whitespace-pre-wrap text-slate-800">@(string.IsNullOrWhiteSpace(text) ? "Nothing written." : text)</dd>
+        </div>
+    }
+</dl>
+
+@code {
+    [Parameter, EditorRequired] public WrittenWork Work { get; set; } = new();
+
+    private IEnumerable<(string, string)> Parts => new[] { ("Reactions", Work.Reactions), ("Reflection", Work.Reflection) };
+}

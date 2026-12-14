@@ -7,6 +7,7 @@
 @inject OfflineStorageService Storage
 @inject SyncService Sync
 @inject AccountService Account
+@implements IDisposable
 
 @*
     Debrief (Phase 21), replacing Results. Follows the PEARLS phases (Eppich and Cheng 2015):
@@ -44,6 +45,23 @@ else
         </div>
     </header>
 
+    @if (attempt?.SubmissionId != null)
+    {
+        <section class="rounded-card border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-slate-800" role="status" data-hand-in-state="@(attempt.HandedIn ? "done" : "waiting")">
+            @if (attempt.HandInError != null)
+            {
+                <p>This run could not be handed in: @attempt.HandInError</p>
+            }
+            else if (attempt.HandedIn)
+            {
+                <p>Handed in. Your reactions and reflection below go to your instructor too; you can improve them until they are graded. <a class="font-bold text-studio-blue hover:underline" href="@($"assignments/result/{attempt.SubmissionId}")">See your result</a></p>
+            }
+            else
+            {
+                <p>Not handed in yet. It goes up by itself when you are online: keep this browser's data until then.</p>
+            }
+        </section>
+    }
     @if (!Sim.Ended)
     {
         <p class="rounded-card border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status" data-still-running>
@@ -213,6 +231,7 @@ else
     {
         if (Sim.Case == null || string.IsNullOrEmpty(Sim.ScenarioId)) return;
         report = CaseScorer.Score(Sim);
+        Sync.Changed += OnSynced;
         var saved = Sim.Ended ? (await Storage.GetSessionsAsync()).FirstOrDefault(s => s.Id == Sim.RunId) : null;
         reactions = saved?.Reactions ?? await Storage.GetSettingAsync(ReactionsKey);
         reflection = saved?.Reflection ?? await Storage.GetSettingAsync(ReflectionKey);
@@ -221,6 +240,15 @@ else
         if (saved == null) await SaveAttempt();
     }
 
+    private void OnSynced() => InvokeAsync(async () =>
+    {
+        if (attempt?.SubmissionId == null || Sync.State is not (SyncState.Synced or SyncState.Offline or SyncState.Failed)) return;
+        if ((await Storage.GetSessionsAsync()).FirstOrDefault(s => s.Id == attempt.Id) is { } now) (attempt.HandedIn, attempt.HandInError) = (now.HandedIn, now.HandInError);
+        StateHasChanged();
+    });
+
+    public void Dispose() => Sync.Changed -= OnSynced;
+
     private async Task SaveAttempt()
     {
         if (attempt == null) return;
@@ -228,7 +256,7 @@ else
         attempt.Reflection = reflection;
         attempt.Synced = false;
         await Storage.SaveSessionAsync(attempt);
-        Sync.Queue();
+        Sync.Queue(attempt.SubmissionId != null ? 200 : 4000);
     }
 
     private async Task SaveNotes()

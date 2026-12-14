@@ -1,0 +1,55 @@
+@* One student's written work with the grading form (Phase 25). *@
+@inject BackendClient Backend
+
+<section class="@Ui.Card" data-grade="@Row.Student" aria-label="@($"{Row.Student}, {Row.Assignment}")">
+    <div>
+        <h2 class="text-base font-bold text-slate-900">@Row.Student</h2>
+        <p class="text-xs text-slate-600">@Row.Assignment · attempt @Row.AttemptNo · @Row.SubmittedAt.ToLocalTime().ToString("d MMM, HH:mm")@(Row.Late ? " · late" : "")</p>
+        <p class="text-sm text-slate-800 mt-1">Automatic part: @((Row.AutoScore * Row.Points).ToString("0.##")) of @Row.Points.ToString("0.##") (@Row.Result?.Right of @Row.Result?.Total objectives met@(Row.Result is { Critical.Count: > 0 } r ? $", {r.Critical.Count} critical error{(r.Critical.Count == 1 ? "" : "s")}" : ""))</p>
+    </div>
+    <WrittenView Work="Row.Written" />
+    <div class="space-y-2">
+        @foreach (var c in Row.Rubric)
+        {
+            <div class="flex items-center justify-between gap-3">
+                <label for="@($"g-{Row.Id}-{c.Id}")" class="text-sm text-slate-800">@c.Text</label>
+                <span class="flex items-center gap-2 text-sm text-slate-600">
+                    <input id="@($"g-{Row.Id}-{c.Id}")" type="number" min="0" max="@c.Points" step="any" value="@(scores.TryGetValue(c.Id, out var s) ? s : null)" @onchange="e => Set(c.Id, e.Value)" class="w-20 rounded-xl border border-slate-300 px-2 py-1.5" data-score /> of @c.Points
+                </span>
+            </div>
+        }
+    </div>
+    <Field Label="Comment for the student" Id="@($"g-{Row.Id}-comment")" Rows="2" @bind-Value="comment" />
+    <Notice Text="@error" Tone="error" />
+    <button type="button" class="@Ui.Primary" disabled="@busy" @onclick="Save" data-save-grade>Save grade</button>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public GradingRow Row { get; set; } = new();
+    [Parameter] public EventCallback<string> OnGraded { get; set; }
+
+    private Dictionary<string, double> scores = new();
+    private string comment = "";
+    private string? error;
+    private bool busy;
+
+    protected override void OnInitialized() => (scores, comment) = (new(Row.Scores ?? new()), Row.Comment);
+
+    private void Set(string id, object? v)
+    {
+        if (double.TryParse(v?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var d)) scores[id] = d; else scores.Remove(id);
+    }
+
+    private async Task Save()
+    {
+        busy = true;
+        error = null;
+        try
+        {
+            await Backend.RpcAsync("grade_submission", new { p_id = Row.Id, p_scores = scores, p_comment = comment });
+            await OnGraded.InvokeAsync(Row.Student);
+        }
+        catch (BackendException ex) { error = ex.Message; }
+        finally { busy = false; }
+    }
+}

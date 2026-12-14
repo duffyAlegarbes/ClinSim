@@ -1,0 +1,25 @@
+@* Share of right quiz answers per PNLE area, with the trend by day (Phase 25). Numbers come from graded quizzes. *@
+<ul class="space-y-3" data-mastery-bars>
+    @foreach (var (area, share, total, trend) in Analytics.Mastery(Rows))
+    {
+        <li data-area="@area">
+            <div class="flex justify-between gap-3 text-sm">
+                <span class="font-semibold text-slate-800">@(PnleArea.Short(area) ?? area)</span>
+                <span class="text-slate-900"><strong>@Percent(share)</strong> of @total</span>
+            </div>
+            <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden" role="img" aria-label="@($"{Percent(share)} right")">
+                <div class="h-full rounded-full bg-studio-blue" style="width: @Percent(share)"></div>
+            </div>
+            @if (trend.Count > 1)
+            {
+                <p class="text-xs text-slate-600 mt-1">@string.Join(", ", trend.TakeLast(6).Select(t => $"{DateTime.Parse(t.Day):d MMM}: {Percent(t.Share)}"))</p>
+            }
+        </li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<MasteryRow> Rows { get; set; } = Array.Empty<MasteryRow>();
+
+    private static string Percent(double share) => $"{Math.Round(share * 100).ToString(System.Globalization.CultureInfo.InvariantCulture)}%";
+}

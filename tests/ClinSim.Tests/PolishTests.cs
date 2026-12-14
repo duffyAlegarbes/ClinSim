@@ -109,6 +109,8 @@ public class PolishTests : BunitContext
     {
         Services.AddSingleton<OfflineStorageService>();
         Services.AddSingleton<SpacedRepetitionService>();
+        Services.AddSingleton<PhysiologyEngine>();
+        Services.AddAccounts();
         JSInterop.Mode = JSRuntimeMode.Loose;
         var cut = Render<ClinSim.Pages.Dashboard>();
         cut.WaitForAssertion(() => Assert.Contains("Acute Respiratory Distress", cut.Find("[data-dashboard-hero]").TextContent), TimeSpan.FromSeconds(5));

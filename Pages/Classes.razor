@@ -71,6 +71,7 @@
                 <div class="flex flex-wrap gap-3">
                     @if (c.Teaching)
                     {
+                        <a href="@($"classes/{c.Id}")" class="@Ui.Primary" data-open-class>Assignments and grades</a>
                         <button type="button" disabled="@busy" aria-expanded="@(open == c.Id ? "true" : "false")" @onclick="() => ToggleRoster(c)" class="@Ui.Secondary" data-roster-toggle>@(open == c.Id ? "Hide students" : "Show students")</button>
                         @if (!c.Archived)
                         {

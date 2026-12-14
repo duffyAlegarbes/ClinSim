@@ -1,0 +1,25 @@
+@* Assigned work with due date, status and grade (Phase 25). Used on Home and on /assignments. *@
+<ul class="space-y-2">
+    @foreach (var a in Items)
+    {
+        <li>
+            <a href="@($"assignments/{a.Id}")" class="flex flex-wrap items-center justify-between gap-3 rounded-card border border-studio-border bg-white p-4 shadow-soft hover:border-studio-blue" data-my-assignment="@a.Title">
+                <span class="min-w-0">
+                    <span class="block text-sm font-bold text-slate-900">@a.Title</span>
+                    <span class="block text-xs text-slate-600">@a.ClassName · @(a.ClosesAt is { } c ? $"due {c.ToLocalTime():ddd d MMM, HH:mm}" : "no due date")</span>
+                </span>
+                <span class="text-right text-sm">
+                    <span class="block font-bold @(a.ToDo ? "text-amber-900" : "text-slate-900")" data-assignment-status>@a.Status</span>
+                    @if (a.Best is { } best)
+                    {
+                        <span class="block text-xs text-slate-600">@best.Total.ToString("0.##") of @a.MaxPoints.ToString("0.##")</span>
+                    }
+                </span>
+            </a>
+        </li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired] public IEnumerable<MyAssignment> Items { get; set; } = Array.Empty<MyAssignment>();
+}

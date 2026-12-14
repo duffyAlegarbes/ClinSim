@@ -38,6 +38,10 @@
 }
 else
 {
+@if (Submission != null)
+{
+    <p class="mb-4 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-slate-800" data-assigned-bar>Assigned work: this run is handed in when you end the case. Leaving or reloading the page starts the case again.</p>
+}
 @if (Id == ContentService.PreviewId)
 {
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-slate-800" data-preview-bar>
@@ -210,6 +214,8 @@ else
 
     /// <summary>The case to run; /simulation alone runs the active case.</summary>
     [Parameter] public string? Id { get; set; }
+    /// <summary>The assigned attempt this run counts for (Phase 25).</summary>
+    [SupplyParameterFromQuery] public string? Submission { get; set; }
 
     // Every case in data/cases/ is playable (ScenarioProvider.PlayableScenarioIds); unknown ids show a
     // notice instead of silently running another case.
@@ -241,15 +247,19 @@ else
         scenario = await Scenarios.GetScenarioByIdAsync(ScenarioId);
         notFound = scenario == null; // an instructor's case that was taken back
         if (!playable) return;
-        if (ScenarioId != ContentService.PreviewId) await Storage.SaveSettingAsync(OfflineStorageService.LastCaseKey, ScenarioId);
+        if (ScenarioId != ContentService.PreviewId && !ScenarioId.StartsWith(ContentService.AssignedPrefix)) await Storage.SaveSettingAsync(OfflineStorageService.LastCaseKey, ScenarioId);
         hasBedside = BedsideDataService.HasCase(ScenarioId);
         if (!hasBedside) stageMode = StageMode.Body;
 
         // Keep a case that is already running (coming back from another page); otherwise start this one.
-        if (Sim.Case == null || Sim.Ended || !string.Equals(Sim.ScenarioId, ScenarioId, StringComparison.OrdinalIgnoreCase))
+        if (Sim.Case == null || Sim.Ended || (Submission != null && Sim.SubmissionId != Submission) || !string.Equals(Sim.ScenarioId, ScenarioId, StringComparison.OrdinalIgnoreCase))
         {
             var def = await Cases.GetCaseAsync(ScenarioId, scenario?.Patient);
-            if (def != null && scenario != null) Sim.LoadCase(def, scenario.Patient.Vitals, scenario.Title);
+            if (def != null && scenario != null) 
+            {
+                Sim.LoadCase(def, scenario.Patient.Vitals, scenario.Title);
+                Sim.SubmissionId = Submission;
+            }
         }
         caseReady = Sim.Case != null;
 

@@ -70,6 +70,7 @@ public partial class PhysiologyEngine : IDisposable
     public void LoadCase(CaseDefinition definition, PatientVitals start, string title)
     {
         RunId = Guid.NewGuid().ToString();
+        SubmissionId = null;
         Reset();
         Case = definition;
         CaseTitle = title;
@@ -168,6 +169,9 @@ public partial class PhysiologyEngine : IDisposable
     public bool Done(string actionId) => _performed.Any(p => p.ActionId == actionId && p.Correct) || IsActive(actionId);
     public bool IsActive(string actionId) => _active.Any(a => a.ActionId == actionId);
     public PerformedAction? LastPerformed(string actionId) => _performed.LastOrDefault(p => p.ActionId == actionId);
+
+    /// <summary>The assigned attempt this run is for (Phase 25), or null for practice. Set after <see cref="LoadCase"/>.</summary>
+    public string? SubmissionId { get; set; }
 
     /// <summary>Do an action from the case. Answers are needed for actions with questions.</summary>
     public ActionOutcome Perform(string actionId, ChoiceAnswers? answers = null)
