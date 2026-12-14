@@ -129,6 +129,14 @@ await rejects('another instructor cannot unpublish', rpc(rival, 'unpublish_conte
 await rpc(dean, 'unpublish_content', { p_id: note });
 ok('an admin can unpublish', (await published(ana)).length === 0);
 
+// ---------- Phase 26: written work of a practice attempt ----------
+const practice = { id: randomUUID(), kind: 'case', contentId: 'respiratory-distress', finishedAt: new Date().toISOString(), elapsedSeconds: 5, log: { actions: [] }, written: { plans: [{ goal: 'A' }] } };
+await rpc(ana, 'submit_attempt', { p_attempt: practice });
+await rpc(ana, 'submit_attempt', { p_attempt: { ...practice, written: { plans: [{ goal: 'B' }] } } });
+ok('care plans go up with the attempt, and the latest version counts', (await rpc(ana, 'my_attempts')).find((a) => a.id === practice.id).written.plans[0].goal === 'B');
+await rejects('written work has a size limit', rpc(ana, 'submit_attempt', { p_attempt: { ...practice, written: { x: 'y'.repeat(120000) } } }), /too large/);
+await rejects('written work is an object', rpc(ana, 'submit_attempt', { p_attempt: { ...practice, written: [1] } }), /check constraint/);
+
 // ---------- Phase 25: assignments ----------
 await rpc(ben, 'join_class', { p_code: (await rpc(prof, 'my_classes'))[0].joinCode });
 const quiz = randomUUID();
@@ -221,9 +229,10 @@ const rubric = [{ id: 'r1', text: 'Reflection', points: 10 }];
 const caseAsg = await rpc(prof, 'assign_content', { p: { classId: cls, kind: 'case', title: 'Case', points: 50, rubric, snapshot: { caseId: 'x', key: runs[0].key } } });
 const run1 = await rpc(ana, 'start_assignment', { p_id: caseAsg });
 await rpc(ana, 'submit_case', { p_id: run1.id, p_log: JSON.stringify(runs[0].log), p_elapsed: runs[0].elapsed, p_written: { reflection: 'first' } });
-await rpc(ana, 'submit_case', { p_id: run1.id, p_log: '[]', p_elapsed: 0, p_written: { reflection: 'better' } });
+await rpc(ana, 'submit_case', { p_id: run1.id, p_log: '[]', p_elapsed: 0, p_written: { reflection: 'better', charts: [{ focus: 'Pain' }] } });
 const queue = await rpc(prof, 'grading_queue', { p_class: cls, p_graded: false });
 ok('the written part waits for the instructor, with the latest text', queue.length === 1 && queue[0].written.reflection === 'better' && queue[0].result.total > 0, JSON.stringify(queue));
+ok('the instructor sees the charting and what the student did', queue[0].written.charts[0].focus === 'Pain' && queue[0].log.length === runs[0].log.length && queue[0].caseId === 'x');
 book = await rpc(prof, 'gradebook', { p_class: cls });
 ok('the gradebook marks it as pending', cell('Ana Cruz', caseAsg).pending === true);
 await rejects('points cannot be above the criterion', rpc(prof, 'grade_submission', { p_id: run1.id, p_scores: { r1: 11 }, p_comment: '' }), /must be 0 to 10/);
@@ -237,7 +246,7 @@ ok('the data export has assigned work', (await rpc(ana, 'export_my_data')).assig
 
 // ---------- Privacy rights ----------
 const exported = await rpc(ana, 'export_my_data');
-ok('export has the profile, class, attempt and decks', exported.profile.full_name === 'Ana Cruz' && exported.classesJoined.length === 1 && exported.attempts.length === 1 && exported.savedData.length === 1);
+ok('export has the profile, class, attempt and decks', exported.profile.full_name === 'Ana Cruz' && exported.classesJoined.length === 1 && exported.attempts.length === 2 && exported.savedData.length === 1);
 await rejects('an instructor with classes cannot delete the account', rpc(prof, 'delete_my_account'), /still have classes/);
 await rejects('the only admin cannot delete the account', rpc(dean, 'delete_my_account'), /only admin/);
 await rpc(ana, 'delete_my_account');

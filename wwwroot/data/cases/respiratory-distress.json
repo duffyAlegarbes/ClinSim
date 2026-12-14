@@ -2,6 +2,7 @@
   "schemaVersion": 2,
   "scenarioId": "respiratory-distress",
   "reviewStatus": "draft",
+  "npAreas": ["NP3", "NP5"],
   "reviewNotes": "TODO(faculty): Converted to case engine v2 (Phase 21). Unchanged from earlier files: the starting vitals (scenario), both oxygen responses (bedside data), the interview, examination, orders and differentials (formerly Models/CaseWorkup.cs) and the four objectives. New and unreviewed: the 'Tiring' state and its values (SpO2 84, HR 124, RR 32, systolic 156) after 2 minutes without oxygen; the 3-minute limit for starting oxygen; the salbutamol nebulisation order (2.5 mg) and the 'Stabilising' state it leads to; the priority nursing problem; the ISBAR options; the diazepam distractor. The case's open question on the oxygen target for COPD (88-92% with controlled oxygen) still applies.",
   "baseline": {},
   "initialState": "baseline",
@@ -181,12 +182,12 @@
     { "id": "no-sedation", "kind": "must-not", "action": "diazepam", "reason": "Sedating a patient with CO₂ retention can stop them breathing." }
   ],
   "objectives": [
-    { "id": "obj-recognise", "text": "Recognize acute hypoxemia (SpO₂ < 90%) and compensatory sinus tachycardia.", "rubric": "noticing", "evidence": ["vitals", "priority-problem"] },
-    { "id": "obj-assess", "text": "Perform focused pulmonary inspection and auscultation.", "rubric": "noticing", "evidence": ["inspect-breathing", "auscultate-lungs"] },
-    { "id": "obj-oxygen", "text": "Select high-flow oxygen via Non-Rebreather Mask (10–15 L/min) to target 94–98% SpO₂.", "rubric": "responding", "evidence": ["o2-nrb"] },
-    { "id": "obj-reassess", "text": "Reassess vital response within 2 minutes of therapy initiation.", "rubric": "responding", "evidence": ["vitals"], "afterAny": ["o2-nrb", "o2-cannula"], "withinSeconds": 120 },
-    { "id": "obj-interpret", "text": "Interpret the ABG and name the most likely diagnosis.", "rubric": "interpreting", "evidence": ["order-abg", "diagnosis"] },
-    { "id": "obj-escalate", "text": "Escalate to the physician using ISBAR.", "rubric": "responding", "evidence": ["isbar-call"] }
+    { "id": "obj-recognise", "text": "Recognize acute hypoxemia (SpO₂ < 90%) and compensatory sinus tachycardia.", "rubric": "noticing", "evidence": ["vitals", "priority-problem"], "outcomes": ["PO1", "PO2"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-assess", "text": "Perform focused pulmonary inspection and auscultation.", "rubric": "noticing", "evidence": ["inspect-breathing", "auscultate-lungs"], "outcomes": ["PO1", "PO2"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-oxygen", "text": "Select high-flow oxygen via Non-Rebreather Mask (10–15 L/min) to target 94–98% SpO₂.", "rubric": "responding", "evidence": ["o2-nrb"], "outcomes": ["PO2", "PO3"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-reassess", "text": "Reassess vital response within 2 minutes of therapy initiation.", "rubric": "responding", "evidence": ["vitals"], "afterAny": ["o2-nrb", "o2-cannula"], "withinSeconds": 120, "outcomes": ["PO2", "PO3"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-interpret", "text": "Interpret the ABG and name the most likely diagnosis.", "rubric": "interpreting", "evidence": ["order-abg", "diagnosis"], "outcomes": ["PO1", "PO3"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-escalate", "text": "Escalate to the physician using ISBAR.", "rubric": "responding", "evidence": ["isbar-call"], "outcomes": ["PO5", "PO7"], "keyAreas": ["Communication", "Collaboration and teamwork"] }
   ],
   "debrief": {
     "takeaways": [

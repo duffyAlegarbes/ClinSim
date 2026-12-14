@@ -1,0 +1,53 @@
+@* FDAR charting during the case (Phase 26). The clock stops while the student writes, so the patient does not get
+   worse because of slow typing. Findings and readings can be copied into Data; their numbers come from the engine. *@
+@using System.Globalization
+@inject PhysiologyEngine Sim
+@implements IDisposable
+
+<div class="fixed inset-0 z-[80] bg-slate-900/40 flex items-end sm:items-center justify-center p-0 sm:p-6" data-chart-dialog>
+    <section role="dialog" aria-modal="true" aria-labelledby="chart-title"
+             class="w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto bg-white rounded-t-[28px] sm:rounded-panel shadow-2xl p-5 sm:p-6 space-y-4">
+        <header class="flex items-start justify-between gap-3">
+            <div>
+                <h2 id="chart-title" class="text-xl font-extrabold text-slate-900">Chart an FDAR note</h2>
+                <p class="text-xs text-slate-600">Case time @CaseScorer.Clock(Sim.ElapsedSeconds). The clock is stopped while you write.</p>
+            </div>
+            <button type="button" @onclick="OnClose" class="p-2 rounded-full hover:bg-slate-100 text-slate-500" aria-label="Close without saving">
+                <LucideIcon Name="x" Size="18" />
+            </button>
+        </header>
+
+        <Field Label="Focus: the concern, problem or event" Id="fdar-focus" @bind-Value="note.Focus" />
+        <Field Label="Data: what you saw, heard and measured" Id="fdar-data" Rows="3" @bind-Value="note.Data" />
+        <FindingChips OnPick="t => note.Data = FindingChips.Append(note.Data, t)" />
+        <Field Label="Action: what you did" Id="fdar-action" Rows="3" @bind-Value="note.Action" />
+        <Field Label="Response: how the patient responded" Id="fdar-response" Rows="2" @bind-Value="note.Response" />
+        <p class="text-xs text-slate-600">If the patient has not responded yet, leave Response empty and chart it in a new note later.</p>
+        <Notice Text="@error" Tone="error" />
+        <div class="flex gap-3">
+            <button type="button" class="@Ui.Primary" @onclick="Save" data-save-chart>Save the note</button>
+            <button type="button" class="@Ui.Secondary" @onclick="OnClose">Cancel</button>
+        </div>
+    </section>
+</div>
+
+@code {
+    [Parameter] public EventCallback<FdarNote> OnSave { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private readonly FdarNote note = new();
+    private string? error;
+
+    protected override void OnInitialized() => Sim.Pause();
+    public void Dispose() => Sim.Start(); // does nothing when the case has ended
+
+    private async Task Save()
+    {
+        if (string.IsNullOrWhiteSpace(note.Focus) || string.IsNullOrWhiteSpace(note.Data + note.Action))
+        {
+            error = "Write the focus, and the data or the action.";
+            return;
+        }
+        await OnSave.InvokeAsync(note);
+    }
+}

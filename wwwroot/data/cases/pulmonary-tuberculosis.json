@@ -2,6 +2,7 @@
   "schemaVersion": 2,
   "scenarioId": "pulmonary-tuberculosis",
   "reviewStatus": "draft",
+  "npAreas": ["NP1", "NP3"],
   "reviewNotes": "TODO(faculty): New in case engine v2 (Phase 21), all unreviewed: the states and values (coughing bout with fresh haemoptysis after 4 minutes: SpO2 90, HR 104, RR 26; on oxygen: SpO2 95 by nasal cannula; settled with paracetamol: temperature 37.6), the 1-minute limit for the N95 (before contact), the history answers, the chest X-ray and GeneXpert results, the sputum collection and teaching questions, the paracetamol order (500 mg orally) and its checks, the ISBAR options and the surgical-mask and open-ward distractors. The scenario's open question (airborne precautions and specimen steps against the NTP Manual of Procedures, 6th edition) still applies.",
   "baseline": { "gcs": 15, "pain": 3 },
   "initialState": "baseline",
@@ -141,11 +142,11 @@
     { "id": "no-open-ward", "kind": "must-not", "action": "open-ward", "reason": "Probable infectious TB must stay in airborne isolation." }
   ],
   "objectives": [
-    { "id": "obj-airborne", "text": "Implement immediate Airborne Precautions (N95 respirator and negative-pressure placement).", "rubric": "responding", "evidence": ["n95", "isolation-room"] },
-    { "id": "obj-auscultate", "text": "Perform chest auscultation focusing on apical lung segments.", "rubric": "noticing", "evidence": ["auscultate-lungs"] },
-    { "id": "obj-sputum", "text": "Collect early-morning sputum specimen for GeneXpert MTB/RIF assay.", "rubric": "responding", "evidence": ["sputum"] },
-    { "id": "obj-teaching", "text": "Provide patient and family health education on the DOH DOTS regimen and contact tracing.", "rubric": "responding", "evidence": ["health-teaching"] },
-    { "id": "obj-recognise", "text": "Recognise a presumptive TB case from the history.", "rubric": "interpreting", "evidence": ["ask-cough", "ask-systemic", "presumptive-tb"] }
+    { "id": "obj-airborne", "text": "Implement immediate Airborne Precautions (N95 respirator and negative-pressure placement).", "rubric": "responding", "evidence": ["n95", "isolation-room"], "outcomes": ["PO2", "PO3"], "keyAreas": ["Safe and quality nursing care", "Management of resources and environment"] },
+    { "id": "obj-auscultate", "text": "Perform chest auscultation focusing on apical lung segments.", "rubric": "noticing", "evidence": ["auscultate-lungs"], "outcomes": ["PO1", "PO2"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-sputum", "text": "Collect early-morning sputum specimen for GeneXpert MTB/RIF assay.", "rubric": "responding", "evidence": ["sputum"], "outcomes": ["PO2", "PO3"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-teaching", "text": "Provide patient and family health education on the DOH DOTS regimen and contact tracing.", "rubric": "responding", "evidence": ["health-teaching"], "outcomes": ["PO2", "PO5"], "keyAreas": ["Health education", "Communication"] },
+    { "id": "obj-recognise", "text": "Recognise a presumptive TB case from the history.", "rubric": "interpreting", "evidence": ["ask-cough", "ask-systemic", "presumptive-tb"], "outcomes": ["PO1", "PO3"], "keyAreas": ["Safe and quality nursing care"] }
   ],
   "debrief": {
     "takeaways": [

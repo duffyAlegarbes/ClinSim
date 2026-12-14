@@ -32,6 +32,8 @@ public sealed class CaseDefinition
     public List<CriticalAction> CriticalActions { get; set; } = new();
     public List<CaseObjective> Objectives { get; set; } = new();
     public CaseDebrief Debrief { get; set; } = new();
+    /// <summary>PNLE areas (<see cref="PnleArea"/>) for the curriculum map. Proposals until the case is signed off.</summary>
+    public List<string> NpAreas { get; set; } = new();
 
     public CaseState? State(string id) => States.FirstOrDefault(s => s.Id == id);
     public CaseAction? Action(string id) => Actions.FirstOrDefault(a => a.Id == id);
@@ -240,6 +242,9 @@ public sealed class CaseObjective
     /// </summary>
     public int? WithinSeconds { get; set; }
     public List<string> AfterAny { get; set; } = new();
+    /// <summary>Curriculum map: BSN program outcomes (<see cref="ProgramOutcome"/>) and Key Areas of Responsibility.</summary>
+    public List<string> Outcomes { get; set; } = new();
+    public List<string> KeyAreas { get; set; } = new();
 }
 
 public sealed class CaseDebrief

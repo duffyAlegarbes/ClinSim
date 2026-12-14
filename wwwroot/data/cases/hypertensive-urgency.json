@@ -2,6 +2,7 @@
   "schemaVersion": 2,
   "scenarioId": "hypertensive-urgency",
   "reviewStatus": "draft",
+  "npAreas": ["NP3", "NP5"],
   "reviewNotes": "TODO(faculty): New in case engine v2 (Phase 21), all unreviewed: the states and values (untreated: BP 220/124, GCS 14 after 5 minutes; controlled reduction: BP 176/100, a mean arterial pressure about 17% below 150; precipitous drop after sublingual nifedipine: BP 118/70, GCS 13, HR 112), the 10-minute limit for starting treatment (compressed time), the headache score (7), the neurological, stroke-scale, ECG and lab findings, the nicardipine order (5 mg/hour, titrated by 2.5 mg/hour every 5-15 minutes to a maximum of 15 mg/hour) and its checks, the ISBAR options and the nifedipine distractor. The 20-25% MAP rule and nicardipine are the case objectives'. The scenario's open question (urgency versus emergency) still applies: this case teaches the rule for reducing pressure and does not classify the patient; decide the classification and whether oral treatment fits better.",
   "baseline": { "gcs": 15, "pain": 7 },
   "initialState": "baseline",
@@ -132,12 +133,12 @@
     { "id": "no-nifedipine", "kind": "must-not", "action": "nifedipine", "reason": "Sublingual nifedipine can drop the pressure dangerously fast." }
   ],
   "objectives": [
-    { "id": "obj-differentiate", "text": "Differentiate Hypertensive Emergency (with target organ damage) from Hypertensive Urgency.", "rubric": "interpreting", "evidence": ["emergency-or-urgency"] },
-    { "id": "obj-map", "text": "Avoid precipitous BP drop; target controlled reduction of MAP by no more than 20–25% over the first hour.", "rubric": "interpreting", "evidence": ["map-target"] },
-    { "id": "obj-treat", "text": "Administer oral/IV antihypertensive titration (Nicardipine infusion or Clonidine/Captopril per protocol).", "rubric": "responding", "evidence": ["nicardipine"] },
-    { "id": "obj-neuro", "text": "Perform serial neurological checks (GCS and stroke scale) and 12-lead ECG.", "rubric": "noticing", "evidence": ["gcs-check", "stroke-scale", "order-ecg"] },
-    { "id": "obj-reassess", "text": "Recheck blood pressure after starting treatment.", "rubric": "responding", "evidence": ["vitals"], "afterAny": ["nicardipine"] },
-    { "id": "obj-escalate", "text": "Escalate to the physician using ISBAR.", "rubric": "responding", "evidence": ["isbar-call"] }
+    { "id": "obj-differentiate", "text": "Differentiate Hypertensive Emergency (with target organ damage) from Hypertensive Urgency.", "rubric": "interpreting", "evidence": ["emergency-or-urgency"], "outcomes": ["PO1", "PO3"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-map", "text": "Avoid precipitous BP drop; target controlled reduction of MAP by no more than 20–25% over the first hour.", "rubric": "interpreting", "evidence": ["map-target"], "outcomes": ["PO1", "PO3"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-treat", "text": "Administer oral/IV antihypertensive titration (Nicardipine infusion or Clonidine/Captopril per protocol).", "rubric": "responding", "evidence": ["nicardipine"], "outcomes": ["PO2", "PO3"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-neuro", "text": "Perform serial neurological checks (GCS and stroke scale) and 12-lead ECG.", "rubric": "noticing", "evidence": ["gcs-check", "stroke-scale", "order-ecg"], "outcomes": ["PO1", "PO2"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-reassess", "text": "Recheck blood pressure after starting treatment.", "rubric": "responding", "evidence": ["vitals"], "afterAny": ["nicardipine"], "outcomes": ["PO2", "PO3"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-escalate", "text": "Escalate to the physician using ISBAR.", "rubric": "responding", "evidence": ["isbar-call"], "outcomes": ["PO5", "PO7"], "keyAreas": ["Communication", "Collaboration and teamwork"] }
   ],
   "debrief": {
     "takeaways": [

@@ -1,0 +1,24 @@
+@* FDAR notes, read-only (Phase 26). *@
+<div class="overflow-x-auto">
+    <table class="w-full text-sm text-left" data-fdar>
+        <thead>
+            <tr class="text-xs text-slate-600">
+                <th class="pr-3 py-1 font-bold">Time</th><th class="pr-3 py-1 font-bold">Focus</th><th class="pr-3 py-1 font-bold">Data, Action, Response</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var n in Notes)
+            {
+                <tr class="border-t border-slate-200 align-top" data-fdar-note>
+                    <td class="pr-3 py-2 font-mono text-xs">@CaseScorer.Clock(n.Seconds)</td>
+                    <td class="pr-3 py-2 font-semibold text-slate-900">@n.Focus</td>
+                    <td class="py-2 whitespace-pre-wrap text-slate-800"><b>D:</b> @n.Data<br /><b>A:</b> @n.Action<br /><b>R:</b> @(n.Response.Length > 0 ? n.Response : "not charted")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public List<FdarNote> Notes { get; set; } = new();
+}

@@ -1,16 +1,46 @@
-@* What a student wrote after a case, read-only. Shown to the instructor who grades it and to the student (Phase 25). *@
+@* What a student wrote in and after a case, read-only. Shown to the instructor who grades it and to the student
+   (Phase 25; charting, care plans and the handoff since Phase 26). *@
 <dl class="space-y-3 text-sm" data-written>
-    @foreach (var (label, text) in Parts)
+    @foreach (var (label, text) in new[] { ("Reactions", Work.Reactions), ("Reflection", Work.Reflection) })
     {
         <div>
-            <dt class="text-xs font-bold text-slate-700">@label</dt>
-            <dd class="whitespace-pre-wrap text-slate-800">@(string.IsNullOrWhiteSpace(text) ? "Nothing written." : text)</dd>
+            <dt class="@Label">@label</dt>
+            <dd class="whitespace-pre-wrap text-slate-800">@(string.IsNullOrWhiteSpace(text) ? Nothing : text)</dd>
         </div>
     }
+    <div data-written-charts>
+        <dt class="@Label">FDAR notes</dt>
+        <dd>@if (Work.Charts.Count == 0) { @Nothing } else { <FdarTable Notes="Work.Charts" /> }</dd>
+    </div>
+    <div data-written-plans>
+        <dt class="@Label">Nursing care plan</dt>
+        <dd class="space-y-3">
+            @if (Work.Plans.Count == 0)
+            {
+                @Nothing
+            }
+            @foreach (var p in Work.Plans)
+            {
+                <div class="rounded-2xl border border-slate-200 p-3 space-y-1 text-slate-800 whitespace-pre-wrap"><p><b>Subjective:</b> @Or(p.Subjective)</p><p><b>Objective:</b> @Or(p.Objective)</p><p><b>Diagnosis:</b> @Or(p.Diagnosis)@(p.RelatedTo.Length > 0 ? $" related to {p.RelatedTo}" : "")</p><p><b>Goal:</b> @Or(p.Goal)</p>@foreach (var x in p.Interventions){<p><b>Intervention:</b> @Or(x.Text) <b>Rationale:</b> @Or(x.Rationale)</p>}<p><b>Evaluation:</b> @Or(p.Evaluation)</p></div>
+            }
+        </dd>
+    </div>
+    <div data-written-handoff>
+        <dt class="@Label">ISBAR handoff</dt>
+        <dd class="text-slate-800 whitespace-pre-wrap">@if (Work.Handoff.IsEmpty) { @Nothing } else { foreach (var (k, v) in Isbar) {<p><b>@k:</b> @Or(v)</p>} }</dd>
+    </div>
 </dl>
 
 @code {
     [Parameter, EditorRequired] public WrittenWork Work { get; set; } = new();
 
-    private IEnumerable<(string, string)> Parts => new[] { ("Reactions", Work.Reactions), ("Reflection", Work.Reflection) };
+    private const string Label = "text-xs font-bold text-slate-700";
+    private const string Nothing = "Nothing written.";
+    private static string Or(string s) => string.IsNullOrWhiteSpace(s) ? "(empty)" : s;
+
+    private (string, string)[] Isbar => new[]
+    {
+        ("Identify", Work.Handoff.Identify), ("Situation", Work.Handoff.Situation), ("Background", Work.Handoff.Background),
+        ("Assessment", Work.Handoff.Assessment), ("Recommendation", Work.Handoff.Recommendation),
+    };
 }

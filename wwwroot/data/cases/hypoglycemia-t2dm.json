@@ -2,6 +2,7 @@
   "schemaVersion": 2,
   "scenarioId": "hypoglycemia-t2dm",
   "reviewStatus": "draft",
+  "npAreas": ["NP4", "NP5"],
   "reviewNotes": "TODO(faculty): New in case engine v2 (Phase 21), all unreviewed: the glucose rise after D50W (+100 mg/dL), the glucose targets by state (untreated falling toward 30, severe 28, treated 110 settling toward 90, recurrent 55, stable 110), the GCS values (severe 8), the 3-minute window before severe hypoglycaemia and the 5-minute limit for treatment, the 'recurrent' state 5 minutes after D50W without a meal (glibenclamide is long-acting), the history answers, the D50W checks, the ISBAR options and the glibenclamide distractor. The starting glucose (42 mg/dL), GCS 13 and the D50W 50 mL order are the scenario's; its open questions (extended monitoring or a dextrose infusion after D50W; IV versus oral glucose at GCS 13) still apply.",
   "baseline": { "glucose": 42, "gcs": 13, "pain": 0 },
   "initialState": "baseline",
@@ -139,12 +140,12 @@
     { "id": "no-sulfonylurea", "kind": "must-not", "action": "glibenclamide", "reason": "More sulfonylurea worsens the hypoglycaemia." }
   ],
   "objectives": [
-    { "id": "obj-recognise", "text": "Recognize autonomic symptoms (sweating, tremor, tachycardia) and neuroglycopenic signs of hypoglycemia.", "rubric": "noticing", "evidence": ["vitals", "inspect-skin", "gcs-check"] },
-    { "id": "obj-glucose", "text": "Check immediate capillary blood glucose via glucometer (confirm BGL < 70 mg/dL).", "rubric": "noticing", "evidence": ["glucose-check"] },
-    { "id": "obj-d50w", "text": "Administer 50 mL of 50% Dextrose in Water (D50W) IV push for symptomatic/unresponsive patient.", "rubric": "responding", "evidence": ["d50w"] },
-    { "id": "obj-recheck", "text": "Recheck BGL after 15 minutes (Rule of 15) and initiate complex carbohydrate snack.", "rubric": "responding", "evidence": ["glucose-check", "snack"], "afterAny": ["d50w"] },
-    { "id": "obj-cause", "text": "Identify the cause and the risk of recurrence.", "rubric": "interpreting", "evidence": ["ask-meds", "cause"] },
-    { "id": "obj-escalate", "text": "Escalate to the physician using ISBAR.", "rubric": "responding", "evidence": ["isbar-call"] }
+    { "id": "obj-recognise", "text": "Recognize autonomic symptoms (sweating, tremor, tachycardia) and neuroglycopenic signs of hypoglycemia.", "rubric": "noticing", "evidence": ["vitals", "inspect-skin", "gcs-check"], "outcomes": ["PO1", "PO2"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-glucose", "text": "Check immediate capillary blood glucose via glucometer (confirm BGL < 70 mg/dL).", "rubric": "noticing", "evidence": ["glucose-check"], "outcomes": ["PO1", "PO2"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-d50w", "text": "Administer 50 mL of 50% Dextrose in Water (D50W) IV push for symptomatic/unresponsive patient.", "rubric": "responding", "evidence": ["d50w"], "outcomes": ["PO2", "PO3"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-recheck", "text": "Recheck BGL after 15 minutes (Rule of 15) and initiate complex carbohydrate snack.", "rubric": "responding", "evidence": ["glucose-check", "snack"], "afterAny": ["d50w"], "outcomes": ["PO2", "PO3"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-cause", "text": "Identify the cause and the risk of recurrence.", "rubric": "interpreting", "evidence": ["ask-meds", "cause"], "outcomes": ["PO1", "PO3"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-escalate", "text": "Escalate to the physician using ISBAR.", "rubric": "responding", "evidence": ["isbar-call"], "outcomes": ["PO5", "PO7"], "keyAreas": ["Communication", "Collaboration and teamwork"] }
   ],
   "debrief": {
     "takeaways": [

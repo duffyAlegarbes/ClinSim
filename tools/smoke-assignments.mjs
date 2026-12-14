@@ -3,7 +3,8 @@
 //   node tools/smoke-assignments.mjs [baseUrl] [screenshotDir]
 // The full loop: an instructor assigns a quiz and a case, a student does both (the case handed in after being
 // offline), the server grades, the instructor grades the reflection, the student sees the grade, and the gradebook
-// is exported. Test text only. Uses its own local database.
+// is exported. Phase 26: an FDAR note during the case, the ISBAR handoff with its check, and a care plan, all graded.
+// Test text only. Uses its own local database.
 
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
@@ -53,7 +54,7 @@ try {
   };
   await p.waitForSelector('[data-new-assignment]');
   await assign('Quiz one', async () => { await p.fill('#as-points', '20'); await p.locator('#as-points').blur(); await p.fill('#as-limit', '30'); await p.locator('#as-limit').blur(); await prof.shot('assign-form'); });
-  await assign('Hypoglycemia', async () => { await p.fill('#as-title', 'Assigned case'); });
+  await assign('Hypoglycemia', async () => { await p.fill('#as-title', 'Assigned case'); await p.click('[data-preset="ISBAR handoff"]'); });
   check('a quiz and a case are assigned', (await p.locator('[data-assignment]').count()) === 2);
 
   // ---------- the student: quiz ----------
@@ -96,12 +97,38 @@ try {
   await s.waitForSelector('[data-assigned-bar]');
   await s.waitForSelector('[data-case-actions]');
   await s.waitForTimeout(1500);
+  await s.click('[data-tab=report]');
+  await s.click('[data-action=document] button');
+  await s.waitForSelector('[data-chart-dialog]');
+  const clock = () => s.locator('text=/Live telemetry/').textContent();
+  const before = await clock();
+  await s.waitForTimeout(2500);
+  check('the clock stops while charting', before === (await clock()), before.trim());
+  await s.fill('#fdar-focus', 'Low blood sugar');
+  await s.click('[data-chip=readings]');
+  await s.fill('#fdar-action', 'Checked the glucose.');
+  await s.locator('#fdar-action').blur();
+  await ana.shot('chart');
+  await s.click('[data-save-chart]');
+  await s.waitForSelector('[data-chart-dialog]', { state: 'detached' });
+  await s.waitForTimeout(2500);
+  check('and runs again after', before !== (await clock()));
   await ana.context.setOffline(true);
   await s.locator('button:has-text("End")').first().click();
   await s.waitForSelector('[data-hand-in-state=waiting]');
   check('offline, the debrief says it is not handed in yet', true);
   await s.fill('[data-reflection]', 'I would check the glucose first.');
   await s.locator('[data-reflection]').blur();
+  await s.fill('#h-situation', 'She was confused and sweating.');
+  await s.locator('#h-situation').blur();
+  check('the handoff check says what is missing', (await s.waitForSelector('[data-handoff-check]')) && (await s.locator('[data-handoff-item][data-found=false]').count()) >= 4 && (await s.locator('[data-handoff-item][data-found=true]').count()) === 1);
+  await s.click('[data-part=plans] summary');
+  await s.click('[data-add-plan]');
+  await s.fill('#p0-diagnosis', 'Risk for unstable blood sugar');
+  await s.locator('#p0-diagnosis').blur();
+  await s.click('[data-add-intervention]');
+  check('a care plan takes more interventions', (await s.locator('[data-intervention]').count()) === 2);
+  await ana.shot('write-up');
   await s.waitForSelector('[data-saved]');
   await ana.context.setOffline(false);
   await s.waitForSelector('[data-hand-in-state=done]', { timeout: 30000 });
@@ -111,13 +138,20 @@ try {
   await p.click('[data-class-tab="To grade"]');
   await p.waitForSelector('[data-grade="Ana Peña"]');
   check('the reflection is in the grading queue', /I would check the glucose first/.test(await p.textContent('[data-grade="Ana Peña"]')));
+  const written = (await p.textContent('[data-grade="Ana Peña"] [data-written]')).replace(/\s+/g, ' ');
+  check('with the note, the care plan and the handoff', /Low blood sugar.*HR \d+\/min.*Risk for unstable blood sugar.*confused and sweating/.test(written), written.slice(0, 400));
+  await p.click('[data-student-log] summary');
+  check('and what the student did', /Document the assessment/.test(await p.textContent('[data-student-log]')));
   await prof.shot('grading');
-  await p.fill('[data-score]', '12');
-  await p.locator('[data-score]').blur();
+  const score = p.locator('[data-score]');
+  await score.nth(1).fill('5');
+  await score.nth(1).blur();
+  await score.first().fill('12');
+  await score.first().blur();
   await p.click('[data-save-grade]');
   check('too many points are refused', /must be 0 to 10/.test(await p.waitForSelector('[data-grade] [data-notice=error]').then((e) => e.textContent())));
-  await p.fill('[data-score]', '8');
-  await p.locator('[data-score]').blur();
+  await score.first().fill('8');
+  await score.first().blur();
   await p.fill('[data-grade] textarea', 'Good priority.');
   await p.locator('[data-grade] textarea').blur();
   await p.click('[data-save-grade]');
@@ -132,7 +166,7 @@ try {
   await p.click('[data-class-tab=Gradebook]');
   await p.waitForSelector('[data-gradebook]');
   const cells = (await p.locator('[data-grade-row="Ana Peña"] td, [data-grade-row="Ana Peña"] th').allTextContents()).map((c) => c.trim());
-  check('the gradebook adds quiz, case and written points', cells.slice(-3).join() === '15,8,23', cells.join(' | '));
+  check('the gradebook adds quiz, case and written points', cells.slice(-3).join() === '15,13,28', cells.join(' | '));
   await prof.shot('gradebook');
   const download = async (selector) => { const [d] = await Promise.all([p.waitForEvent('download'), p.click(selector)]); return [d.suggestedFilename(), fs.readFileSync(await d.path())]; };
   const [csvName, csv] = await download('[data-export-csv]');

@@ -237,6 +237,8 @@ else
                 <NumberField Label="Within seconds (optional)" Id="@($"{id}-within")" Value="o.WithinSeconds" ValueChanged="v => o.WithinSeconds = v is > 0 ? (int)v : null" />
                 <CheckGroup Label="Met by doing all of" Id="@($"{id}-evidence")" Options="Actions" Selected="o.Evidence" />
                 <CheckGroup Label="And after any of (optional)" Id="@($"{id}-after")" Options="Actions" Selected="o.AfterAny" />
+                <CheckGroup Label="Program outcomes (curriculum map)" Id="@($"{id}-outcomes")" Options="OutcomeOptions" Selected="o.Outcomes" />
+                <CheckGroup Label="Key Areas of Responsibility" Id="@($"{id}-areas")" Options="KeyAreas.All.Select(k => (k, k))" Selected="o.KeyAreas" />
             </div>
             <button type="button" class="@Remove" @onclick="() => C.Objectives.Remove(o)">Remove this objective</button>
         </section>
@@ -264,6 +266,7 @@ else
 
     <section class="@Ui.Card">
         <Field Label="Take-home points for the debrief, one per line" Id="takeaways" Rows="4" Value="@string.Join("\n", C.Debrief.Takeaways)" ValueChanged="v => C.Debrief.Takeaways = Lines(v)" />
+        <CheckGroup Label="PNLE areas (curriculum map)" Id="np-areas" Options="PnleArea.All.Select(a => (a.Id, a.Short))" Selected="C.NpAreas" />
         <Field Label="Curriculum tags, one per line (optional)" Id="curriculum" Rows="2" Value="@string.Join("\n", S.CurriculumTags)" ValueChanged="v => S.CurriculumTags = Lines(v)" />
     </section>
 }
@@ -290,6 +293,7 @@ else
     private static readonly (string, string)[] EffectKinds = { ("target", "moves to"), ("change", "changes at once by"), ("flow", "changes each second by") };
     private static readonly (string, string)[] CriticalKinds = { ("must-do", "Must be done"), ("must-not", "Must not be done") };
     private static readonly string[] BedsideVitals = { CaseParams.HeartRate, CaseParams.Systolic, CaseParams.Diastolic, CaseParams.RespiratoryRate, CaseParams.SpO2, CaseParams.Temperature };
+    private static readonly (string, string)[] OutcomeOptions = ProgramOutcome.All.Select(p => (p.Id, $"{p.Id}. {p.Text}")).ToArray();
     private static readonly (string, string)[] Rubric = CaseScorer.Dimensions.Where(d => d.Id != "reflecting").Select(d => (d.Id, d.Label)).ToArray();
     private static readonly (string, string)[] Params = CaseParams.Specs.Select(s => (s.Key, $"{s.Value.Label} ({s.Value.Unit})")).ToArray();
 

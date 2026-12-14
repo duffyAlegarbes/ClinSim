@@ -228,3 +228,13 @@ Fonts: Plus Jakarta Sans (UI), JetBrains Mono (data, labels).
 - **Item analysis** (`Services/Analytics.cs`): difficulty is the share that answered right; discrimination compares the best and lowest 27% and needs 8 students. The cut-offs for the advice need faculty confirmation (TODO).
 - **Export.** `GradebookFiles` writes CSV and a minimal .xlsx without a library. Text that starts like a formula is escaped.
 - **Tests.** `tests/ClinSim.Tests/GradingTests.cs`, `node tools/test-database.mjs`, `node tools/smoke-assignments.mjs <baseUrl>`.
+
+## Documentation and curriculum map (Batch 2, Phase 26)
+
+- **Written work.** `Models/WrittenWork.cs` holds reactions, reflection, FDAR notes, care plans and the ISBAR handoff. It is saved with the attempt (`SimulationResult.Written()`), uploaded with it (`attempts.written`, migration `0004_written_work.sql`) and handed in with an assigned case (`submissions.written`).
+- **Charting.** Any action of category `document` opens `Components/ChartDialog.razor`. The clock stops while the dialog is open. `PhysiologyEngine.Chart` logs the action and keeps the note.
+- **After the case.** `Components/WriteUp.razor` on the debrief: handoff, care plans, and the notes charted. `Services/HandoffCheck.cs` checks that the handoff names the patient and the latest readings; it does not judge the content.
+- **No NANDA-I list.** Its labels are copyrighted, so students type the diagnosis. Do not add the list.
+- **Grading.** `WrittenCriteria.Presets` fills the criteria of an assignment. The instructor also sees the student's action log next to the charting.
+- **Curriculum map.** Tags are in the case files (`npAreas`; `outcomes` and `keyAreas` of each objective). `/curriculum` shows them and `node tools/curriculum-map.mjs` writes `docs/CURRICULUM_MAP.md`: run it after changing a case (a unit test fails otherwise). They are proposals until faculty sign off.
+- **Tests.** `tests/ClinSim.Tests/DocumentationTests.cs`, `node tools/smoke-assignments.mjs <baseUrl>`.

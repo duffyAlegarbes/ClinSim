@@ -2,6 +2,7 @@
   "schemaVersion": 2,
   "scenarioId": "leptospirosis-flood",
   "reviewStatus": "draft",
+  "npAreas": ["NP1", "NP3"],
   "reviewNotes": "TODO(faculty): New in case engine v2 (Phase 21), all unreviewed: the starting urine output (15 mL/hour) and pain score (8), the states and their values (worsening AKI: urine 5 mL/hour, HR 116, temperature 39.4; treatment started: urine 30 mL/hour, HR 100, temperature 38.6, BP 112/70), the 4-minute window and the 8-minute limit for the first antibiotic dose (compressed time), the eye, calf and skin findings, the lab values (creatinine 2.8 mg/dL, BUN 48 mg/dL, bilirubin 4.2 mg/dL, platelets 95,000/µL, urinalysis), the MAT wording, the penicillin checks, the ISBAR options and the ibuprofen distractor. The antibiotic doses are the case objective's (penicillin G 1.5 million units IV every 6 hours; ceftriaxone 1 g IV once daily); the scenario's open question on them still applies.",
   "baseline": { "urineOutput": 15, "fluidBalance": 0, "pain": 8, "gcs": 15 },
   "initialState": "baseline",
@@ -129,11 +130,11 @@
     { "id": "no-nsaid", "kind": "must-not", "action": "ibuprofen", "reason": "NSAIDs worsen acute kidney injury." }
   ],
   "objectives": [
-    { "id": "obj-weils", "text": "Recognize the clinical presentation of moderate-to-severe Leptospirosis (Weil's disease triad).", "rubric": "interpreting", "evidence": ["ask-exposure", "inspect-skin", "weils"] },
-    { "id": "obj-suffusion", "text": "Differentiate conjunctival suffusion from infectious conjunctivitis.", "rubric": "noticing", "evidence": ["inspect-eyes", "suffusion"] },
-    { "id": "obj-labs", "text": "Order STAT Serum Creatinine, Blood Urea Nitrogen (BUN), Microscopic Agglutination Test (MAT), and urinalysis.", "rubric": "noticing", "evidence": ["order-renal", "order-mat", "order-ua"] },
-    { "id": "obj-treat", "text": "Administer IV Penicillin G 1.5 million units q6h or IV Ceftriaxone 1g OD and monitor urine output strictly.", "rubric": "responding", "evidence": ["penicillin", "urine-meter"] },
-    { "id": "obj-escalate", "text": "Escalate to the physician using ISBAR.", "rubric": "responding", "evidence": ["isbar-call"] }
+    { "id": "obj-weils", "text": "Recognize the clinical presentation of moderate-to-severe Leptospirosis (Weil's disease triad).", "rubric": "interpreting", "evidence": ["ask-exposure", "inspect-skin", "weils"], "outcomes": ["PO1", "PO3"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-suffusion", "text": "Differentiate conjunctival suffusion from infectious conjunctivitis.", "rubric": "noticing", "evidence": ["inspect-eyes", "suffusion"], "outcomes": ["PO1", "PO2"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-labs", "text": "Order STAT Serum Creatinine, Blood Urea Nitrogen (BUN), Microscopic Agglutination Test (MAT), and urinalysis.", "rubric": "noticing", "evidence": ["order-renal", "order-mat", "order-ua"], "outcomes": ["PO1", "PO2"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-treat", "text": "Administer IV Penicillin G 1.5 million units q6h or IV Ceftriaxone 1g OD and monitor urine output strictly.", "rubric": "responding", "evidence": ["penicillin", "urine-meter"], "outcomes": ["PO2", "PO3"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-escalate", "text": "Escalate to the physician using ISBAR.", "rubric": "responding", "evidence": ["isbar-call"], "outcomes": ["PO5", "PO7"], "keyAreas": ["Communication", "Collaboration and teamwork"] }
   ],
   "debrief": {
     "takeaways": [
