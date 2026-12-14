@@ -49,6 +49,8 @@ public class BedsideCase
     public string ReviewStatus { get; set; } = "draft";
     public string ReviewNotes { get; set; } = string.Empty;
     public string DefaultSkinTone { get; set; } = "medium";
+    /// <summary>Case states in which the patient looks sweaty whatever the SpO2 (for example, low glucose).</summary>
+    public List<string> SweatingStates { get; set; } = new();
     /// <summary>Equipment id → engine intervention it starts.</summary>
     public Dictionary<string, Intervention> Interventions { get; set; } = new();
     /// <summary>Equipment id → reason it cannot be used in this case.</summary>

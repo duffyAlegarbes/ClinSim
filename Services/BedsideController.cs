@@ -158,6 +158,13 @@ public class BedsideController
                 Feedback = new(BedsideFeedback.Success, "Temperature", $"{temp} °C (oral).");
                 break;
 
+            case "measure-glucose" when CaseActionFor(item.Id) is { } glucoseAction && v.Glucose is { } glucose:
+                var glucoseOutcome = _sim.Perform(glucoseAction.Id);
+                Feedback = glucoseOutcome.Accepted
+                    ? new(BedsideFeedback.Success, "Capillary blood glucose", $"{glucose} mg/dL.")
+                    : new(BedsideFeedback.Warning, item.Name, glucoseOutcome.Message);
+                break;
+
             case "oxygen":
                 ApplyOxygen(item, region);
                 break;

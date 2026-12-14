@@ -123,6 +123,18 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
   - Dress 01: "Shift dress" by Margaret Toigo - CC0 (recoloured as a hospital gown)
   - Faceunits 01 (ARKit-style face targets) by Mika Suominen - CC0
 
+### Ward room and bedside equipment (made for ClinSim)
+
+- Author: ClinSim project
+- Source: [Original work, built by tools/blender/build-equipment.py in Blender](https://github.com/duffyAlegarbes/ClinSim)
+- License: [Original work of the ClinSim project](https://github.com/duffyAlegarbes/ClinSim)
+- Retrieved: 2026-12-14
+- Changes: Joined by material and compressed by tools/build-equipment.mjs (meshopt).
+- Files: `wwwroot/models/bedside/ward-room.glb`, `wwwroot/models/bedside/ward-bed.glb`, `wwwroot/models/bedside/iv-pole.glb`, `wwwroot/models/bedside/iv-line.glb`, `wwwroot/models/bedside/glucometer.glb`, `wwwroot/models/bedside/venturi-mask.glb`
+- Notes: Generic equipment without brands or scale numbers. No organs or people.
+- Required attribution:
+  - Ward room and bedside equipment by the ClinSim project
+
 ### RESERVER MASK (bedside nrb-mask)
 
 - Author: 星医療酸器 / Hoshi Iryo-Sanki (7634hosi)
@@ -195,18 +207,6 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
 - Required attribution:
   - "Stethoscope low poly" by zack424 on Sketchfab - CC BY 4.0
 
-### IV Stand and Bag (bedside iv-stand)
-
-- Author: Somar52
-- Source: [Sketchfab](https://sketchfab.com/3d-models/a93a8e70ecd2459c99e7812c6e09b88c)
-- License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-- Retrieved: 2026-12-09
-- Changes: Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.
-- Files: `wwwroot/models/bedside/iv-stand.glb`
-- Notes: Brand check: no logos or brand text (confirm on the model page).
-- Required attribution:
-  - "IV Stand and Bag" by Somar52 on Sketchfab - CC BY 4.0
-
 ### IV Supplies (bedside iv-cannula)
 
 - Author: Ethan Cragun (EDIIIC)
@@ -218,18 +218,6 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
 - Notes: Brand check: no logos or brand text (confirm on the model page).
 - Required attribution:
   - "IV Supplies" by Ethan Cragun (EDIIIC) on Sketchfab - CC BY 4.0
-
-### Hospital Bed (bedside hospital-bed)
-
-- Author: CobbleGames
-- Source: [Sketchfab](https://sketchfab.com/3d-models/02ab679ff3f24018a8bcaf30b3b2cd47)
-- License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-- Retrieved: 2026-12-09
-- Changes: Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.
-- Files: `wwwroot/models/bedside/hospital-bed.glb`
-- Notes: Brand check: no logos or brand text (confirm on the model page).
-- Required attribution:
-  - "Hospital Bed" by CobbleGames on Sketchfab - CC BY 4.0
 
 ### Over Bed-table (bedside overbed-table)
 

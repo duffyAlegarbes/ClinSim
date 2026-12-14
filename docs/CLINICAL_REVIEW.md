@@ -1,6 +1,6 @@
 # ClinSim clinical content review
 
-Generated 2026-12-11 by `node tools/clinical-review.mjs` from the app data. Do not edit by hand; re-run after content changes.
+Generated 2026-12-14 by `node tools/clinical-review.mjs` from the app data. Do not edit by hand; re-run after content changes.
 
 This checklist is for a clinical instructor (RN or physician) to check every clinical value students see in ClinSim. ClinSim is an educational simulation, not a clinical reference.
 
@@ -53,13 +53,19 @@ These values may conflict with common guidance, or are missing details. They hav
 18. **Case engine, Pediatric Bronchial Asthma Exacerbation** (`wwwroot/data/cases/pediatric-asthma.json`): New in case engine v2 (Phase 21), all unreviewed: the states and values (tiring after 2 minutes: SpO2 87, HR 148, RR 44, GCS 14; after bronchodilator: HR 128, RR 28; settled: HR 120, RR 24, SpO2 96), the oxygen response (SpO2 95 by paediatric nasal cannula), the 3- and 5-minute limits for oxygen and salbutamol (compressed time), the ipratropium dose (250 micrograms per nebulisation, from common paediatric practice), the prednisolone maximum (40 mg, from GINA for ages 6-11, as the scenario note suggests), the respiratory score wording, the history answers, the ISBAR options and the diphenhydramine and chest-percussion distractors. Salbutamol 2.5 mg every 20 minutes for 3 doses and prednisolone 1-2 mg/kg are the case objectives'; the scenario's open questions (ipratropium dose, SpO2 target 94-98%) still apply.
 19. **Case engine, Postpartum Hemorrhage (PPH) — Uterine Atony** (`wwwroot/data/cases/postpartum-hemorrhage.json`): New in case engine v2 (Phase 21), all unreviewed: the blood volume (4,300 mL) and bleeding rates (4 mL/s untreated, 1 mL/s with massage, 0.2 mL/s with oxytocin running; compressed time), the 1,200 and 1,500 mL thresholds for deepening shock, the state values (shock: HR 138, BP 72/45, SpO2 93, GCS 13; slowing: HR 118, BP 92/58; controlled: HR 104, BP 100/64), the fundal findings by state, the 4 Ts question, the methylergonovine order (0.2 mg IM) and its checks, the ISBAR options and the 'wait and recheck' distractor. The oxytocin regimen (20 IU in 1 L normal saline at 60 drops/min) is the case objective's; the scenario's open question on it still applies. Objective 3 names second-line uterotonics: they are offered but not required for the objective; decide whether they should be.
 20. **Case engine, Pulmonary Tuberculosis (PTB) with Hemoptysis** (`wwwroot/data/cases/pulmonary-tuberculosis.json`): New in case engine v2 (Phase 21), all unreviewed: the states and values (coughing bout with fresh haemoptysis after 4 minutes: SpO2 90, HR 104, RR 26; on oxygen: SpO2 95 by nasal cannula; settled with paracetamol: temperature 37.6), the 1-minute limit for the N95 (before contact), the history answers, the chest X-ray and GeneXpert results, the sputum collection and teaching questions, the paracetamol order (500 mg orally) and its checks, the ISBAR options and the surgical-mask and open-ward distractors. The scenario's open question (airborne precautions and specimen steps against the NTP Manual of Procedures, 6th edition) still applies.
-21. **Bedside responses, respiratory-distress** (`wwwroot/data/bedside/respiratory-distress.json`): The case gives a non-rebreather at 15 L/min a target of SpO2 97%. For COPD with CO2 retention, GOLD/BTS guidance targets SpO2 88-92% with controlled oxygen (Venturi or nasal cannula). Confirm the intended teaching point, add a Venturi response, and confirm the per-zone auscultation split before marking reviewed.
-22. **Patient appearance** (`wwwroot/data/bedside/presentation.json`): confirm the SpO2 range over which cyanosis is drawn, and the RR/SpO2 cut-offs for accessory muscle use, diaphoresis and facial distress.
-23. **Glossary: Non-Rebreather Mask** (`wwwroot/data/glossary.json`): The AI preceptor quotes this entry for the COPD case. For COPD with CO2 retention, GOLD/BTS target SpO2 88-92% with controlled oxygen rather than a non-rebreather; confirm how this entry should be worded for that case.
-24. `Models/CaseRun.cs:46` confirm the cut-offs used to show AVPU from GCS.
-25. `Services/CaseScorer.cs:34` the level cut-offs (all met = Exemplary, at least 2/3 = Accomplished, at least 1/3 = Developing) and the pass rule (no critical failure and at least 70% of objectives met) are placeholders for faculty review.
-26. `Services/CurriculumGroundedAiCompanion.cs:54` this answer recommends a non-rebreather for the COPD case; GOLD/BTS target SpO2 88-92% with controlled oxygen when CO2 retention is a risk. Left unchanged pending review (docs/CLINICAL_REVIEW.md).
-27. `Services/VitalStatus.cs:9` confirm these display thresholds (Phase 17 review).
+21. **Bedside responses, hypoglycemia-t2dm** (`wwwroot/data/bedside/hypoglycemia-t2dm.json`): confirm in which states the patient looks sweaty (taken from the case's own state texts), that the fingertip is the taught site, and whether auscultation and oxygen should be available in this case.
+22. **Bedside responses, respiratory-distress** (`wwwroot/data/bedside/respiratory-distress.json`): The case gives a non-rebreather at 15 L/min a target of SpO2 97%. For COPD with CO2 retention, GOLD/BTS guidance targets SpO2 88-92% with controlled oxygen (Venturi or nasal cannula). Confirm the intended teaching point, add a Venturi response, and confirm the per-zone auscultation split before marking reviewed.
+23. **Patient appearance** (`wwwroot/data/bedside/presentation.json`): confirm the SpO2 range over which cyanosis is drawn, and the RR/SpO2 cut-offs for accessory muscle use, diaphoresis and facial distress.
+24. **Glossary: Non-Rebreather Mask** (`wwwroot/data/glossary.json`): The AI preceptor quotes this entry for the COPD case. For COPD with CO2 retention, GOLD/BTS target SpO2 88-92% with controlled oxygen rather than a non-rebreather; confirm how this entry should be worded for that case.
+25. `Models/AuthoredContent.cs:131` confirm the school tags items with these, and not with the 2012 National Nursing Core Competency Standards.
+26. `Models/CaseRun.cs:46` confirm the cut-offs used to show AVPU from GCS.
+27. `Models/Curriculum.cs:7` check the wording and numbering against the order.
+28. `Models/Flashcard.cs:112` confirm the titles against the Enhanced Table of Specifications (Board Resolution No. 10, s. 2025) when it is available; tags stay draft until then.
+29. `Models/WrittenWork.cs:62` confirm the criteria and their points.
+30. `Services/Analytics.cs:14` confirm the cut-offs the school uses.
+31. `Services/CaseScorer.cs:34` the level cut-offs (all met = Exemplary, at least 2/3 = Accomplished, at least 1/3 = Developing) and the pass rule (no critical failure and at least 70% of objectives met) are placeholders for faculty review.
+32. `Services/CurriculumGroundedAiCompanion.cs:54` this answer recommends a non-rebreather for the COPD case; GOLD/BTS target SpO2 88-92% with controlled oxygen when CO2 retention is a risk. Left unchanged pending review (docs/CLINICAL_REVIEW.md).
+33. `Services/VitalStatus.cs:9` confirm these display thresholds (Phase 17 review).
 
 ## Acute Gastroenteritis with Moderate Dehydration
 
@@ -503,6 +509,10 @@ None in this case.
 ### Oxygen device and flow
 
 None in this case.
+- [ ] stethoscope: No auscultation findings are recorded for this case.
+- [ ] nasal-cannula: No oxygen response is defined for this case.
+- [ ] nrb-mask: No oxygen response is defined for this case.
+- [ ] venturi-mask: No oxygen response is defined for this case.
 
 ### Medications, fluids and doses
 
@@ -574,6 +584,9 @@ None in this case.
 - [ ] Debrief take-home point: Check the glucose in every confused, sweaty patient with diabetes.
 - [ ] Debrief take-home point: D50W is a slow IV push into a patent vein; recheck the glucose afterwards.
 - [ ] Debrief take-home point: Sulfonylureas act for many hours, especially with kidney disease: give a meal, keep checking, and expect recurrence.
+
+### Bedside auscultation points
+
 
 ### Sources
 
@@ -1040,6 +1053,7 @@ No doses stated in this case.
 - [ ] Nasal Cannula (2L): Low-flow delivery (24-28% FiO₂).
 - [ ] Non-Rebreather (15L): High-flow delivery (80-95% FiO₂) with pre-filled reservoir bag.
 - [ ] venturi-mask: No Venturi response is defined for this case yet (awaiting faculty review).
+- [ ] glucometer: No blood glucose is recorded for this case.
 
 ### Medications, fluids and doses
 

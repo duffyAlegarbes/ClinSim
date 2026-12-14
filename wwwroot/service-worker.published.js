@@ -4,8 +4,8 @@
 //   is precached on install from service-worker-assets.js, in a cache named after the build version,
 //   so each deploy gets a fresh, consistent copy and old versions are deleted on activate.
 // - Heavy assets (3D models, HDRI, three.js, audio) are cached lazily the first time they are used,
-//   so a system works offline after it has been opened once. That cache is versioned by the hashes
-//   of those files, so it survives deploys that do not change them.
+//   so a system works offline after it has been opened once. Each file is versioned by its own hash,
+//   so it stays until that file changes.
 // - Fonts from Google are cached on first use too.
 
 self.importScripts('./service-worker-assets.js');
@@ -22,13 +22,10 @@ const isLazy = (url) => LAZY_PATTERNS.some(p => p.test(url));
 const shellAssets = manifest.assets.filter(a =>
     !isLazy(a.url) && SHELL_INCLUDE.some(p => p.test(a.url)) && !SHELL_EXCLUDE.some(p => p.test(a.url)));
 
-// Version the lazy cache by the hashes of the lazy files only.
-function hashString(s) {
-    let h = 0x811c9dc5;
-    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
-    return (h >>> 0).toString(16);
-}
-const LAZY_CACHE = `clinsim-lazy-${hashString(manifest.assets.filter(a => isLazy(a.url)).map(a => a.url + a.hash).join('|'))}`;
+// Lazy files are kept under their address plus their hash, so a deploy that changes one model makes devices
+// download that model again, and not the others.
+const LAZY_CACHE = 'clinsim-lazy-files';
+const lazyKeys = new Map(manifest.assets.filter(a => isLazy(a.url)).map(a => [a.url, `${a.url}?v=${encodeURIComponent(a.hash)}`]));
 const FONT_CACHE = 'clinsim-fonts-v1';
 const KEEP = [SHELL_CACHE, LAZY_CACHE, FONT_CACHE];
 
@@ -50,6 +47,10 @@ self.addEventListener('activate', (event) => {
     event.waitUntil((async () => {
         const keys = await caches.keys();
         await Promise.all(keys.filter(k => k.startsWith('clinsim-') && !KEEP.includes(k)).map(k => caches.delete(k)));
+        // Lazy files that this version changed or removed.
+        const current = new Set([...lazyKeys.values()].map(k => new URL(k, base).href));
+        const lazy = await caches.open(LAZY_CACHE);
+        await Promise.all((await lazy.keys()).filter(r => !current.has(r.url)).map(r => lazy.delete(r)));
         await self.clients.claim();
     })());
 });
@@ -78,17 +79,19 @@ self.addEventListener('fetch', (event) => {
 
     const path = req.url.slice(base.length).split(/[?#]/)[0];
     if (isLazy(path)) {
-        event.respondWith(cacheFirst(LAZY_CACHE, req));
+        const key = lazyKeys.get(decodeURI(path));
+        // Past the browser's own cache: it may still hold the file from before a deploy.
+        event.respondWith(key ? cacheFirst(LAZY_CACHE, new Request(req, { cache: 'no-cache' }), new URL(key, base).href) : fetch(req));
         return;
     }
     event.respondWith((async () => (await caches.match(req, { cacheName: SHELL_CACHE })) ?? fetch(req))());
 });
 
-async function cacheFirst(cacheName, req) {
+async function cacheFirst(cacheName, req, key = req) {
     const cache = await caches.open(cacheName);
-    const hit = await cache.match(req);
+    const hit = await cache.match(key);
     if (hit) return hit;
     const res = await fetch(req);
-    if ((res.ok && (res.type === 'basic' || res.type === 'cors')) || res.type === 'opaque') await cache.put(req, res.clone());
+    if ((res.ok && (res.type === 'basic' || res.type === 'cors')) || res.type === 'opaque') await cache.put(key, res.clone());
     return res;
 }
