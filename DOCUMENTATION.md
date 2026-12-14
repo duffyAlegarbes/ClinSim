@@ -149,7 +149,7 @@ Before and after, per page:
 - **Stylesheet.** Tailwind is built by the CLI, not loaded from the CDN: `tailwind.config.js` (theme, scales, content globs over Razor, C# and JS) plus `Styles/tailwind.css` (base styles: focus ring, reduced motion) build `wwwroot/css/tailwind.css` (about 40 KB minified, committed). CI rebuilds it before publishing and warns if the committed copy was stale. Class names must appear whole in source files (no string-built class names); `tools/smoke-routes.mjs` fails if any class on a page has no CSS rule.
 - **Service worker.** `ClinSim.csproj` sets `ServiceWorkerAssetsManifest`. Publish writes `service-worker-assets.js` (every file, its SHA-256 and a build version) and swaps `wwwroot/service-worker.js` (a no-op for development) for `service-worker.published.js`. Caches:
   - `clinsim-shell-<version>`: the framework, HTML, CSS, JS, JSON and images, precached on install with integrity checks. HTML is checked without integrity because CI rewrites the base path.
-  - `clinsim-lazy-<hash>`: models, HDRI, three.js and audio, cached on first use. It is versioned by those files' hashes, so it survives deploys that do not change them.
+  - `clinsim-lazy-files`: models, HDRI, three.js and audio, cached on first use. Each file is kept under its address plus its own hash, so a deploy drops only the files it changed.
   - `clinsim-fonts-v1`: Google Fonts.
 
   Old caches are deleted on activate. A new build waits until the learner presses Reload in the update banner (`index.html`). On localhost the worker is removed unless `localStorage["clinsim-sw"] = "on"`.
@@ -238,3 +238,10 @@ Fonts: Plus Jakarta Sans (UI), JetBrains Mono (data, labels).
 - **Grading.** `WrittenCriteria.Presets` fills the criteria of an assignment. The instructor also sees the student's action log next to the charting.
 - **Curriculum map.** Tags are in the case files (`npAreas`; `outcomes` and `keyAreas` of each objective). `/curriculum` shows them and `node tools/curriculum-map.mjs` writes `docs/CURRICULUM_MAP.md`: run it after changing a case (a unit test fails otherwise). They are proposals until faculty sign off.
 - **Tests.** `tests/ClinSim.Tests/DocumentationTests.cs`, `node tools/smoke-assignments.mjs <baseUrl>`.
+
+## Ward room, equipment and caching (Batch 2, Phase 27)
+
+- **Equipment.** `node tools/build-equipment.mjs` runs `tools/blender/build-equipment.py` in Blender (4.1 or later) and writes the ward room, the bed with a raised backrest, the IV pole, the IV line, the glucometer and the venturi mask. Change the script, not the files. It models equipment only, never organs or people.
+- **Placement.** These files are made in metres at their place in the scene, so `scene.json` gives them `placed: true`. The backrest fits the measured back of `patient.glb`: rebuild it when the pose changes, and keep `bed.mattressTop` equal to `T` in the script. `with: "iv-set"` shows the IV line only while the IV is on the patient.
+- **A bedside for another case.** Add `data/bedside/<caseId>.json`, add the id to `BedsideDataService.CaseIds`, and link tray items to case actions with `equipment` in the case or in `data/cases/actions.json`. There is one patient model (a woman of about 58), so only use it for a patient it fits: today respiratory distress (58) and hypoglycemia (54).
+- **Caching.** Models are cached one by one (`clinsim-lazy-files`, address plus hash), so an update downloads only the models that changed. Reviewed cases, decks and notes from the server are kept in IndexedDB by `ContentService`.

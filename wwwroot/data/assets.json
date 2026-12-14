@@ -214,6 +214,31 @@
       "notes": "CC0: no attribution required; credited anyway. Skin textures for the five tones share the MakeHuman UV layout and are swapped at runtime."
     },
     {
+      "id": "clinsim-bedside-equipment",
+      "category": "3D model",
+      "title": "Ward room and bedside equipment (made for ClinSim)",
+      "files": [
+        "models/bedside/ward-room.glb",
+        "models/bedside/ward-bed.glb",
+        "models/bedside/iv-pole.glb",
+        "models/bedside/iv-line.glb",
+        "models/bedside/glucometer.glb",
+        "models/bedside/venturi-mask.glb",
+        "images/bedside/venturi-mask.webp"
+      ],
+      "source": "Original work, built by tools/blender/build-equipment.py in Blender",
+      "url": "https://github.com/duffyAlegarbes/ClinSim",
+      "license": "Original work of the ClinSim project",
+      "licenseUrl": "https://github.com/duffyAlegarbes/ClinSim",
+      "author": "ClinSim project",
+      "attribution": [
+        "Ward room and bedside equipment by the ClinSim project"
+      ],
+      "retrievedOn": "2026-12-14",
+      "modified": "Joined by material and compressed by tools/build-equipment.mjs (meshopt).",
+      "notes": "Generic equipment without brands or scale numbers. No organs or people."
+    },
+    {
       "id": "sketchfab-bedside-nrb-mask",
       "category": "3D model",
       "title": "RESERVER MASK (bedside nrb-mask)",
@@ -334,25 +359,6 @@
       "notes": "Brand check: no logos or brand text (confirm on the model page)."
     },
     {
-      "id": "sketchfab-bedside-iv-stand",
-      "category": "3D model",
-      "title": "IV Stand and Bag (bedside iv-stand)",
-      "files": [
-        "models/bedside/iv-stand.glb"
-      ],
-      "source": "Sketchfab",
-      "url": "https://sketchfab.com/3d-models/a93a8e70ecd2459c99e7812c6e09b88c",
-      "license": "CC BY 4.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-      "author": "Somar52",
-      "attribution": [
-        "\"IV Stand and Bag\" by Somar52 on Sketchfab - CC BY 4.0"
-      ],
-      "retrievedOn": "2026-12-09",
-      "modified": "Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.",
-      "notes": "Brand check: no logos or brand text (confirm on the model page)."
-    },
-    {
       "id": "sketchfab-bedside-iv-cannula",
       "category": "3D model",
       "title": "IV Supplies (bedside iv-cannula)",
@@ -367,25 +373,6 @@
       "author": "Ethan Cragun (EDIIIC)",
       "attribution": [
         "\"IV Supplies\" by Ethan Cragun (EDIIIC) on Sketchfab - CC BY 4.0"
-      ],
-      "retrievedOn": "2026-12-09",
-      "modified": "Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.",
-      "notes": "Brand check: no logos or brand text (confirm on the model page)."
-    },
-    {
-      "id": "sketchfab-bedside-hospital-bed",
-      "category": "3D model",
-      "title": "Hospital Bed (bedside hospital-bed)",
-      "files": [
-        "models/bedside/hospital-bed.glb"
-      ],
-      "source": "Sketchfab",
-      "url": "https://sketchfab.com/3d-models/02ab679ff3f24018a8bcaf30b3b2cd47",
-      "license": "CC BY 4.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-      "author": "CobbleGames",
-      "attribution": [
-        "\"Hospital Bed\" by CobbleGames on Sketchfab - CC BY 4.0"
       ],
       "retrievedOn": "2026-12-09",
       "modified": "Optimised by tools/ingest-bedside-models.mjs (meshopt, WebP textures, simplified when heavy); scaled and placed at runtime from data/bedside/scene.json. Tray thumbnail rendered by tools/render-thumbnails.mjs.",

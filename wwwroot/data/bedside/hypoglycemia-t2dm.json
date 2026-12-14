@@ -1,0 +1,15 @@
+{
+  "_comment": "Bedside data for the hypoglycemia case (Phase 27). It has no clinical numbers of its own: readings come from the engine, and the glucometer and IV set perform the case's own actions (equipment in data/cases/actions.json).",
+  "scenarioId": "hypoglycemia-t2dm",
+  "reviewStatus": "draft",
+  "reviewNotes": "TODO(faculty): confirm in which states the patient looks sweaty (taken from the case's own state texts), that the fingertip is the taught site, and whether auscultation and oxygen should be available in this case.",
+  "defaultSkinTone": "medium",
+  "sweatingStates": ["baseline", "severe", "recurrent"],
+  "unavailable": {
+    "stethoscope": "No auscultation findings are recorded for this case.",
+    "nasal-cannula": "No oxygen response is defined for this case.",
+    "nrb-mask": "No oxygen response is defined for this case.",
+    "venturi-mask": "No oxygen response is defined for this case."
+  },
+  "auscultation": []
+}

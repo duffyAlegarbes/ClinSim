@@ -38,6 +38,15 @@
       "description": "Digital oral temperature."
     },
     {
+      "id": "glucometer",
+      "name": "Glucometer",
+      "hand": "left",
+      "action": "measure-glucose",
+      "targets": ["finger"],
+      "attaches": false,
+      "description": "Capillary blood glucose from the fingertip."
+    },
+    {
       "id": "nasal-cannula",
       "name": "Nasal cannula",
       "hand": "right",

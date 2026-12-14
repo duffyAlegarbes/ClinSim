@@ -23,7 +23,7 @@
   ],
   "actions": [
     { "id": "vitals", "category": "assess", "group": "Vital signs", "label": "Take a full set of vital signs", "repeatable": true, "reveals": ["vitals"] },
-    { "id": "glucose-check", "category": "assess", "group": "Vital signs", "label": "Check capillary blood glucose", "repeatable": true, "reveals": ["glucose-reading"] },
+    { "id": "glucose-check", "category": "assess", "group": "Vital signs", "label": "Check capillary blood glucose", "equipment": "glucometer", "repeatable": true, "reveals": ["glucose-reading"] },
     { "id": "gcs-check", "category": "assess", "group": "Vital signs", "label": "Assess level of consciousness (GCS and AVPU)", "repeatable": true, "reveals": ["gcs-reading"] },
     { "id": "pain-assess", "category": "assess", "group": "Vital signs", "label": "Assess pain (0 to 10 scale)", "repeatable": true, "reveals": ["pain-reading"] },
     { "id": "urine-check", "category": "assess", "group": "Vital signs", "label": "Measure urine output and fluid balance", "repeatable": true, "reveals": ["urine-reading"] },

@@ -48,16 +48,21 @@ await page.goto(base + 'simulation', { waitUntil: 'networkidle' });
 await page.click('[data-stage-mode=body]', { timeout: 90000 }); // Phase 19: open the 3D organs
 await page.waitForSelector('[data-anatomy-viewer] canvas', { timeout: 90000 }).catch(() => {});
 await page.waitForFunction(() => !document.body.innerText.includes('Loading 3D model'), null, { timeout: 90000 }).catch(() => {});
+// The whole-body viewer (Phase 20) too: its systems must be there offline after one visit.
+const bodyReady = () => page.waitForSelector('[data-body-canvas] canvas, [data-body] canvas, canvas', { timeout: 90000 }).then(() => page.waitForLoadState('networkidle')).then(() => page.waitForTimeout(4000));
+await page.goto(base + 'anatomy', { waitUntil: 'networkidle' });
+await bodyReady();
 const lazy = await page.evaluate(async () => {
   const key = (await caches.keys()).find(k => k.startsWith('clinsim-lazy-'));
   if (!key) return [];
   return (await (await caches.open(key)).keys()).map(r => new URL(r.url).pathname.split('/').slice(-2).join('/'));
 });
+check('body system cached after first view', lazy.some(u => /^body\/.*\.glb$/.test(u)));
 check('3D models cached after first view', lazy.some(u => u.endsWith('.glb')), lazy.filter(u => /\.(glb|hdr)$/.test(u)).join(', '));
 
 // 3. Offline.
 await context.setOffline(true);
-for (const route of ['', 'scenarios', 'briefing/respiratory-distress', 'simulation']) {
+for (const route of ['', 'scenarios', 'briefing/respiratory-distress', 'anatomy', 'simulation']) {
   const failed = [];
   // Requests cancelled by the navigation itself (ERR_ABORTED) are not offline failures.
   const onFail = r => r.failure()?.errorText !== 'net::ERR_ABORTED' && failed.push(r.url());

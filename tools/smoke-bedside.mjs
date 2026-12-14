@@ -119,6 +119,23 @@ for (const tone of ['light', 'light-medium', 'medium', 'medium-dark', 'dark']) {
   await shot(`bedside-tone-${tone}`, CANVAS_HOST);
 }
 
+// Phase 27: the hypoglycemia case has its own bedside with the glucometer and the IV line.
+await page.goto(`${base}/simulation/hypoglycemia-t2dm`, { waitUntil: 'load' });
+await page.waitForSelector(`${CANVAS_HOST} canvas`, { timeout: 90000 });
+await page.waitForFunction(() => !document.querySelector('[data-bedside-viewport]').innerText.includes('Loading'), null, { timeout: 90000 });
+check('hypoglycemia: sweating shows with normal oxygen', await page.waitForSelector('[data-sign=diaphoresis]').then(() => true));
+check('hypoglycemia: no empty auscultation map', (await page.getByText('Pick up the stethoscope to listen').count()) === 0);
+await page.click('[data-equipment=glucometer]');
+await page.click('[data-region=finger]');
+const reading = await page.textContent('[data-feedback]');
+check('hypoglycemia: the glucometer gives the engine\'s value', /\d+ mg\/dL/.test(reading), reading.replace(/\s+/g, ' ').trim());
+check('hypoglycemia: and counts as the case action', await page.waitForSelector('[data-action=glucose-check][data-done=true]').then(() => true));
+await page.click('[data-equipment=iv-set]');
+await page.click('[data-region=forearm]');
+check('hypoglycemia: IV access placed', /IV access placed/.test(await page.textContent('[data-feedback]')));
+await page.waitForTimeout(1500);
+await shot('bedside-hypoglycemia', CANVAS_HOST);
+
 check('no console errors', errors.length === 0, errors.join(' | '));
 await browser.close();
 

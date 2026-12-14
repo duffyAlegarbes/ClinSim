@@ -171,7 +171,7 @@ public class BedsideDataTests
     public void Every_tray_item_has_art_valid_targets_and_a_hand()
     {
         var catalog = BedsideData.Catalog();
-        Assert.Equal(8, catalog.Items.Count);
+        Assert.Equal(9, catalog.Items.Count);
         Assert.Equal(catalog.Items.Count, catalog.Items.Select(i => i.Id).Distinct().Count());
         foreach (var item in catalog.Items)
         {
@@ -350,4 +350,51 @@ public class BedsidePanelTests : BunitContext
         Assert.NotNull(cut.Find("[data-device=pulse-oximeter]"));
         Assert.Contains("Applied pulse oximeter", _engine.EventLog[0].Description);
     }
+}
+
+/// <summary>Phase 27: the second bedside case uses the glucometer and the case's own actions.</summary>
+public class HypoglycemiaBedsideTests : IDisposable
+{
+    private readonly PhysiologyEngine _engine = new();
+    private readonly BedsideController _bedside;
+
+    public HypoglycemiaBedsideTests()
+    {
+        TestCases.Start(_engine, "hypoglycemia-t2dm");
+        _bedside = new BedsideController(_engine, BedsideData.Catalog(), Case());
+    }
+
+    private static BedsideCase Case() => BedsideData.Load<BedsideCase>(BedsideDataService.CasePath("hypoglycemia-t2dm"));
+    public void Dispose() => _engine.Dispose();
+
+    [Fact]
+    public void The_glucometer_reads_the_engine_and_counts_as_the_case_action()
+    {
+        _bedside.ApplyTo(BodyRegion.Finger, "glucometer");
+        Assert.Contains($"{_engine.CurrentVitals.Glucose} mg/dL", _bedside.Feedback!.Text);
+        Assert.NotNull(_engine.LastPerformed("glucose-check"));
+        _bedside.ApplyTo(BodyRegion.Finger, "glucometer"); // the recheck after treatment
+        Assert.Equal(2, _engine.PerformedActions.Count(a => a.ActionId == "glucose-check"));
+    }
+
+    [Fact]
+    public void The_iv_set_opens_the_way_for_dextrose()
+    {
+        _bedside.ApplyTo(BodyRegion.Forearm, "iv-set");
+        Assert.True(_engine.Done("iv-access"));
+    }
+
+    [Fact]
+    public void Sweating_follows_case_states_that_exist()
+    {
+        var c = Case();
+        Assert.All(c.SweatingStates, s => Assert.NotNull(_engine.Case!.State(s)));
+        Assert.Contains("baseline", c.SweatingStates);
+        var ids = BedsideData.Catalog().Items.Select(i => i.Id).ToHashSet();
+        Assert.All(c.Unavailable.Keys, k => Assert.Contains(k, ids));
+    }
+
+    [Fact]
+    public void Every_bedside_case_has_its_data_file() =>
+        Assert.All(BedsideDataService.CaseIds, id => Assert.True(File.Exists(Path.Combine(TestPaths.Wwwroot, BedsideDataService.CasePath(id)))));
 }

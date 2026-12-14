@@ -92,6 +92,15 @@
             </g>
             break;
 
+        case "glucometer":
+            <g stroke-linejoin="round" stroke-linecap="round">
+                <rect x="18" y="6" width="28" height="42" rx="8" fill="#DBEAFE" stroke="#2563EB" stroke-width="2.2" />
+                <rect x="23" y="12" width="18" height="17" rx="2" fill="#F8FAFC" stroke="#64748B" stroke-width="1.6" />
+                <circle cx="32" cy="38" r="3.4" fill="#F8FAFC" stroke="#64748B" stroke-width="1.6" />
+                <path d="M29 48 h6 v10 h-6 z" fill="#F1F5F9" stroke="#64748B" stroke-width="1.6" />
+            </g>
+            break;
+
         default:
             <g>
                 <rect x="4" y="4" width="56" height="56" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-dasharray="4 3" />
@@ -110,6 +119,6 @@
     /// <summary>Item ids that have artwork (tests check every tray item is covered).</summary>
     public static readonly IReadOnlySet<string> Known = new HashSet<string>
     {
-        "stethoscope", "pulse-oximeter", "bp-cuff", "thermometer", "nasal-cannula", "nrb-mask", "venturi-mask", "iv-set",
+        "stethoscope", "pulse-oximeter", "bp-cuff", "thermometer", "nasal-cannula", "nrb-mask", "venturi-mask", "iv-set", "glucometer",
     };
 }

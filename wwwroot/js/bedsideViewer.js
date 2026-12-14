@@ -270,6 +270,7 @@ export class BedsideViewer {
         this.devices = new Map(); // id -> { status, path, pivot }
         this.deviceLoads = new Map(); // id -> Promise
         this.shownDevices = new Set();
+        this.withDevice = []; // scenery shown only with a device, such as the IV bag
         this.missing = new Set();
         this.activeRegions = new Set();
         this.hoverRegion = null;
@@ -394,10 +395,18 @@ export class BedsideViewer {
         this.placeBed(bed);
         for (const prop of cfg.props ?? []) {
             const obj = await this.loadOptional(prop.model);
-            if (obj) this.placeScenery(obj, prop.size, prop.position, prop.rotationY);
+            if (!obj) continue;
+            const placed = prop.placed ? this.placeAsBuilt(obj) : this.placeScenery(obj, prop.size, prop.position, prop.rotationY);
+            if (prop.with) {
+                placed.visible = this.shownDevices.has(prop.with);
+                this.withDevice.push({ id: prop.with, object: placed });
+            }
         }
-        this.stage = createStage(1.15, 0, { reducedMotion: true });
-        this.world.add(this.stage.group);
+        // The room has its own floor.
+        if (!cfg.props?.some((p) => p.id === 'room') || this.missing.has(cfg.props.find((p) => p.id === 'room').model)) {
+            this.stage = createStage(1.15, 0, { reducedMotion: true });
+            this.world.add(this.stage.group);
+        }
 
         if (this.toneId) await this.setSkinTone(this.toneId);
         this.frame();
@@ -454,8 +463,11 @@ export class BedsideViewer {
                 o.material.sheen = 0;
                 patchPatientMaterial(o.material, this.uniforms, { cyan: false });
             } else if (/hair|eyebrows|eyelashes/.test(name)) {
-                o.material.alphaTest = 0.5;
-                o.material.transparent = false;
+                // Fine hair strands are mostly half transparent: a high cut-off leaves the patient bald.
+                const hair = name === 'hair';
+                o.material.alphaTest = hair ? 0.08 : 0.5;
+                o.material.transparent = hair;
+                o.material.depthWrite = true;
                 o.material.side = THREE.DoubleSide;
                 o.material.alphaToCoverage = this.quality !== 'low';
             }
@@ -542,11 +554,18 @@ export class BedsideViewer {
         return pivot;
     }
 
+    /** Models from tools/build-equipment.mjs are made in metres at their place in the scene. */
+    placeAsBuilt(object) {
+        this.world.add(object);
+        return object;
+    }
+
     placeBed(bed) {
         const box = new THREE.Box3().setFromObject(this.patient);
         if (bed) {
             const b = this.config.bed;
-            this.placeScenery(bed, b.length, b.position, b.rotationY);
+            if (b.placed) this.placeAsBuilt(bed);
+            else this.placeScenery(bed, b.length, b.position, b.rotationY);
             this.patientRoot.position.y = (b.mattressTop ?? 0.6) - box.min.y;
         } else {
             this.patientRoot.position.y = -box.min.y; // on the stage floor
@@ -567,6 +586,7 @@ export class BedsideViewer {
             if (!wanted.has(id)) this.devices.get(id)?.pivot && (this.devices.get(id).pivot.visible = false);
         }
         this.shownDevices = wanted;
+        for (const w of this.withDevice) w.object.visible = wanted.has(w.id);
         const out = [];
         for (const id of wanted) {
             const d = await this.ensureDevice(id);

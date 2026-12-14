@@ -25,7 +25,8 @@
     }
   },
   "unavailable": {
-    "venturi-mask": "No Venturi response is defined for this case yet (awaiting faculty review)."
+    "venturi-mask": "No Venturi response is defined for this case yet (awaiting faculty review).",
+    "glucometer": "No blood glucose is recorded for this case."
   },
   "auscultation": [
     { "id": "ant-upper-r", "view": "anterior", "label": "Right upper zone (anterior)", "x": 78, "y": 70, "finding": "Polyphonic expiratory wheezing; prolonged expiratory phase.", "sound": null },

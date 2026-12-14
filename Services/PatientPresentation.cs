@@ -29,7 +29,7 @@ public sealed record PatientPresentation(
     private const string CyanoticNail = "#8A90B8";
     private const string HealthyMucosa = "#D9797F";
 
-    public static PatientPresentation From(PatientVitals v, PresentationRules rules, SkinTone tone)
+    public static PatientPresentation From(PatientVitals v, PresentationRules rules, SkinTone tone, bool sweating = false)
     {
         var span = Math.Max(1, rules.CyanosisStartSpo2 - rules.CyanosisFullSpo2);
         var cyanosis = Math.Clamp((rules.CyanosisStartSpo2 - v.OxygenSaturation) / (double)span, 0, 1);
@@ -42,7 +42,7 @@ public sealed record PatientPresentation(
             Cyanosis: Math.Round(cyanosis, 3),
             AccessoryMuscles: v.RespiratoryRate >= rules.AccessoryMuscleRr,
             Distress: v.RespiratoryRate >= rules.DistressRr || v.OxygenSaturation < rules.DistressSpo2,
-            Diaphoresis: v.OxygenSaturation < rules.DiaphoresisSpo2,
+            Diaphoresis: sweating || v.OxygenSaturation < rules.DiaphoresisSpo2,
             BreathSeconds: v.RespiratoryRate > 0 ? Math.Round(60.0 / v.RespiratoryRate, 3) : 0,
             SkinColor: tone.Skin,
             SkinShadow: tone.Shadow,
