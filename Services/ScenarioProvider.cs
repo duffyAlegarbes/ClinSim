@@ -51,12 +51,12 @@ public class ScenarioProvider
         _content = content;
     }
 
-    /// <summary>The built-in cases, then the instructors' reviewed cases. Not the case being previewed.</summary>
+    /// <summary>The built-in cases, then the instructors' reviewed cases. Not the case being previewed or assigned.</summary>
     public async Task<List<Scenario>> GetScenariosAsync()
     {
         var builtIn = await GetBuiltInAsync();
         if (_content == null) return builtIn;
-        return builtIn.Concat((await _content.CasesAsync()).Select(c => c.Scenario).Where(s => s.Id != ContentService.PreviewId)).ToList();
+        return builtIn.Concat((await _content.CasesAsync()).Select(c => c.Scenario).Where(s => s.Id.StartsWith(ContentService.CasePrefix, StringComparison.Ordinal))).ToList();
     }
 
     private async Task<List<Scenario>> GetBuiltInAsync()

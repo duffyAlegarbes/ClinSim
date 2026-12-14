@@ -217,3 +217,14 @@ Fonts: Plus Jakarta Sans (UI), JetBrains Mono (data, labels).
 - **Preview** runs as the case id `preview`. It is never saved as an attempt.
 - **Form events.** Blazor does not bubble `change`, so `AuthorItem` listens to input, click and focusout and checks 150 ms later.
 - **Tests.** `tests/ClinSim.Tests/AuthoringTests.cs`, `node tools/test-database.mjs`, `node tools/smoke-authoring.mjs <baseUrl>`.
+
+## Assignments, grading and analytics (Batch 2, Phase 25)
+
+- **Where.** Instructors: `Pages/ClassWork.razor` (/classes/{id}: assignments, to grade, gradebook, mastery) and `Pages/AssignmentReport.razor` (item and case analysis). Students: `Pages/Assignment.razor`, `Pages/AssignmentResult.razor`, and "Assigned to you" on Home.
+- **Database.** `0003_assignments.sql`: an assignment keeps a snapshot of the quiz or case, so later edits do not change work in progress. `start_assignment` sends the questions without answers or rationales. `submit_quiz` and `submit_case` grade on the server; the browser never sends a score.
+- **Case grading runs twice**: `CaseScorer` in the app and `private.grade_case` on the server. They must agree. `tests/ClinSim.Tests/fixtures/case-grading.json` holds 40 recorded runs that `tools/test-database.mjs` grades again. After changing a case or the scoring, regenerate it with `UPDATE_FIXTURES=1 dotnet test --filter GradingTests`, and if the rules changed, add a migration.
+- **Written parts** (`submissions.written`, jsonb) are graded by the instructor with the rubric of the assignment.
+- **An assigned case** runs at `simulation/a-{id}?submission={id}`. The debrief saves the attempt locally and `SyncService.HandInAsync` hands it in, also later when the device was offline.
+- **Item analysis** (`Services/Analytics.cs`): difficulty is the share that answered right; discrimination compares the best and lowest 27% and needs 8 students. The cut-offs for the advice need faculty confirmation (TODO).
+- **Export.** `GradebookFiles` writes CSV and a minimal .xlsx without a library. Text that starts like a formula is escaped.
+- **Tests.** `tests/ClinSim.Tests/GradingTests.cs`, `node tools/test-database.mjs`, `node tools/smoke-assignments.mjs <baseUrl>`.

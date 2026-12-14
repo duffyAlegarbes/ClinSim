@@ -1,0 +1,242 @@
+@page "/assignments"
+@page "/assignments/{Id}"
+@using System.Text.Json
+@inject AccountService Account
+@inject BackendClient Backend
+@inject ContentService Content
+@inject NavigationManager Nav
+@implements IDisposable
+
+@* Batch 2, Phase 25: the student's assigned work. Without an id: the list. With one: start or continue it, and the
+   quiz itself. The paper comes from the server without answers; it keeps the time and saves the answers as they are chosen. *@
+<PageTitle>@(current?.Title ?? "Assigned to you") · ClinSim</PageTitle>
+
+<div class="max-w-3xl mx-auto space-y-6 pb-24" data-assigned>
+    <Notice Text="@error" Tone="error" />
+
+    @if (!ready)
+    {
+        <p class="text-sm text-slate-600" role="status">Loading...</p>
+    }
+    else if (!Account.IsSignedIn)
+    {
+        <section class="@Ui.Card">
+            <p class="text-sm text-slate-600">Sign in to see the work your instructor assigned.</p>
+            <a href="account" class="@Ui.Primary inline-block">Go to your account</a>
+        </section>
+    }
+    else if (paper is { Items: { } items })
+    {
+        <header class="space-y-1">
+            <h1 class="text-2xl font-extrabold text-slate-900">@paper.Title</h1>
+            <p class="text-sm text-slate-600">Attempt @paper.AttemptNo. Your answers are saved as you go.</p>
+        </header>
+        @for (var n = 0; n < items.Count; n++)
+        {
+            var q = items[n];
+            var number = n + 1;
+            <fieldset class="@Ui.Card" @key="q.Id" data-quiz-question="@number" disabled="@busy">
+                <legend class="sr-only">Question @number</legend>
+                <p class="text-base font-semibold text-slate-900 whitespace-pre-wrap">@number. @q.Stem</p>
+                @if (q.Kind == "multiple")
+                {
+                    <p class="text-xs text-slate-600">Choose every right answer.</p>
+                }
+                <div class="space-y-2">
+                    @for (var i = 0; i < q.Options.Count; i++)
+                    {
+                        var option = i;
+                        <label class="flex items-start gap-3 rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 cursor-pointer has-[:checked]:border-studio-blue has-[:checked]:bg-blue-50">
+                            <input type="@(q.Kind == "multiple" ? "checkbox" : "radio")" name="@q.Id" checked="@(Chosen(q).Contains(option))" @onchange="e => Answer(q, option, e.Value)" class="mt-0.5 accent-blue-600" />
+                            <span>@q.Options[i]</span>
+                        </label>
+                    }
+                </div>
+            </fieldset>
+        }
+        <div class="sticky bottom-0 z-40 flex flex-wrap items-center gap-4 rounded-2xl border border-studio-border bg-white p-3 shadow-floating">
+            <button type="button" class="@Ui.Primary" disabled="@busy" @onclick="AskOrSubmit" data-hand-in>@(asking ? "Hand in anyway" : "Hand in")</button>
+            @if (left is { } seconds)
+            {
+                <span class="text-sm font-bold @(seconds < 60 ? "text-red-700" : "text-slate-900")" data-time-left>@CaseScorer.Clock(seconds) left</span>
+            }
+            <span class="text-sm text-slate-600" role="status">@(asking ? $"{items.Count - Answered} question{(items.Count - Answered == 1 ? " has" : "s have")} no answer." : $"{Answered} of {items.Count} answered{(saveFailed ? ". Not saved: check your connection." : "")}")</span>
+        </div>
+    }
+    else if (Id != null && current == null)
+    {
+        <p class="text-sm text-slate-600">This assignment was not found. It may have been removed, or you may have left the class.</p>
+        <a href="assignments" class="@Ui.Link">All your assignments</a>
+    }
+    else if (current != null)
+    {
+        <header class="space-y-1">
+            <a href="assignments" class="@Ui.Link">&larr; Assigned to you</a>
+            <h1 class="text-2xl font-extrabold text-slate-900">@current.Title</h1>
+            <p class="text-sm text-slate-600">@current.ClassName · @ContentKind.Label(current.Kind)</p>
+        </header>
+        <section class="@Ui.Card">
+            @if (current.Instructions.Length > 0)
+            {
+                <p class="text-sm text-slate-800 whitespace-pre-wrap">@current.Instructions</p>
+            }
+            <ul class="text-sm text-slate-800 space-y-1">
+                <li>@(current.ClosesAt is { } c ? $"Due {When(c)}" : "No due date")</li>
+                <li>@current.Attempts.Count of @current.MaxAttempts attempt@(current.MaxAttempts == 1 ? "" : "s") used</li>
+                @if (current.TimeLimitMinutes is { } m)
+                {
+                    <li>@m minutes, counted from the moment you start, also while the page is closed</li>
+                }
+                <li>@current.MaxPoints.ToString("0.##") points@(current.WrittenPoints > 0 ? $", of which your instructor gives {current.WrittenPoints:0.##} for your written part" : "")</li>
+            </ul>
+            @if (!current.Reviewed)
+            {
+                <p class="text-xs text-slate-600">Written or chosen by your instructor. A second faculty member has not reviewed it yet.</p>
+            }
+            @if (current.CanStart)
+            {
+                <button type="button" class="@Ui.Primary" disabled="@busy" @onclick="Start" data-start-assignment>@(current.Open ? "Continue" : current.Attempts.Count > 0 ? "Try again" : "Start")</button>
+            }
+            else
+            {
+                <p class="text-sm font-semibold text-slate-800">@(current.Closed ? "This assignment is closed." : "You have used all your attempts.")</p>
+            }
+        </section>
+        @foreach (var a in current.Attempts)
+        {
+            <a href="@($"assignments/result/{a.Id}")" class="block bg-white border border-studio-border rounded-card p-4 shadow-soft hover:border-studio-blue" data-attempt-result>
+                <span class="text-sm font-bold text-slate-900">Attempt @a.AttemptNo: @a.Total.ToString("0.##") of @current.MaxPoints.ToString("0.##")</span>
+                <span class="block text-xs text-slate-600">@When(a.SubmittedAt)@(a.Late ? " · late" : "")@(a.Pending ? " · your instructor has not graded the written part yet" : "")</span>
+            </a>
+        }
+    }
+    else
+    {
+        <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Assigned to you</h1>
+        @if (all.Count == 0)
+        {
+            <p class="text-sm text-slate-600">Nothing assigned. Join a class under <a href="classes" class="text-studio-blue font-semibold hover:underline">Classes</a> with the code from your instructor.</p>
+        }
+        <AssignmentList Items="all" />
+    }
+</div>
+
+@code {
+    [Parameter] public string? Id { get; set; }
+
+    private List<MyAssignment> all = new();
+    private MyAssignment? current;
+    private StartedAttempt? paper;
+    private string? error, shown;
+    private bool ready, busy, asking, saveFailed;
+    private DateTime? ends;
+    private int? left;
+    private int saves;
+    private CancellationTokenSource? clock;
+
+    private int Answered => paper!.Items!.Count(q => Chosen(q).Count > 0);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (ready && shown == Id) return;
+        shown = Id;
+        paper = null;
+        error = null;
+        await Account.LoadAsync();
+        if (Account.IsSignedIn) await Run(LoadAsync);
+        ready = true;
+    }
+
+    private async Task LoadAsync()
+    {
+        all = await Backend.RpcAsync<List<MyAssignment>>("my_assignments") ?? new();
+        current = Id == null ? null : all.FirstOrDefault(a => a.Id == Id);
+    }
+
+    private async Task Run(Func<Task> work)
+    {
+        if (busy) return;
+        busy = true;
+        error = null;
+        try { await work(); }
+        catch (BackendException ex) { error = ex.Message; }
+        finally { busy = false; }
+    }
+
+    private Task Start() => Run(async () =>
+    {
+        var started = await Backend.RpcAsync<StartedAttempt>("start_assignment", new { p_id = Id });
+        if (started == null) return;
+        if (started.Kind == ContentKind.Quiz)
+        {
+            paper = started;
+            if (started.SecondsLeft is { } s) { ends = DateTime.UtcNow.AddSeconds(s); _ = Tick(); }
+            return;
+        }
+        var caseId = started.CaseId;
+        if (started.CaseBody is { } body)
+        {
+            Content.Assigned = body.Deserialize<AuthoredCase>(ContentService.Json);
+            Content.AssignedId = caseId = ContentService.AssignedPrefix + Id;
+        }
+        Nav.NavigateTo($"simulation/{caseId}?submission={started.Id}");
+    });
+
+    private List<int> Chosen(PaperItem q) => paper!.Answers.GetValueOrDefault(q.Id) ?? new();
+
+    private void Answer(PaperItem q, int option, object? value)
+    {
+        var chosen = q.Kind == "multiple" ? new List<int>(Chosen(q)) : new();
+        chosen.Remove(option);
+        if (q.Kind != "multiple" || value is true) chosen.Add(option);
+        paper!.Answers[q.Id] = chosen;
+        asking = false;
+        _ = SaveLater();
+    }
+
+    /// <summary>Saves a moment after the last change. A failed save is shown, and the next change tries again.</summary>
+    private async Task SaveLater()
+    {
+        var mine = ++saves;
+        await Task.Delay(700);
+        if (mine != saves || busy || paper == null) return;
+        try
+        {
+            await Backend.RpcAsync("save_answers", new { p_id = paper.Id, p_answers = paper.Answers });
+            saveFailed = false;
+        }
+        catch (BackendException) { saveFailed = true; }
+        StateHasChanged();
+    }
+
+    private async Task Tick()
+    {
+        clock?.Cancel();
+        var mine = clock = new CancellationTokenSource();
+        while (!mine.IsCancellationRequested && paper != null && ends is { } end)
+        {
+            left = Math.Max(0, (int)Math.Ceiling((end - DateTime.UtcNow).TotalSeconds));
+            StateHasChanged();
+            if (left == 0) { await SubmitAsync(); return; }
+            try { await Task.Delay(1000, mine.Token); } catch (TaskCanceledException) { return; }
+        }
+    }
+
+    private Task AskOrSubmit()
+    {
+        if (!asking && Answered < paper!.Items!.Count) { asking = true; return Task.CompletedTask; }
+        return SubmitAsync();
+    }
+
+    private Task SubmitAsync() => Run(async () =>
+    {
+        saves++; // no save after this
+        await Backend.RpcAsync("submit_quiz", new { p_id = paper!.Id, p_answers = paper.Answers });
+        clock?.Cancel();
+        Nav.NavigateTo($"assignments/result/{paper.Id}");
+    });
+
+    private static string When(DateTime d) => d.ToLocalTime().ToString("ddd d MMM, HH:mm");
+
+    public void Dispose() => clock?.Cancel();
+}

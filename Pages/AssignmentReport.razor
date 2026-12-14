@@ -1,0 +1,98 @@
+@page "/classes/{ClassId}/report/{Id}"
+@inject AccountService Account
+@inject BackendClient Backend
+
+@* Batch 2, Phase 25: item analysis of a quiz, or what the class missed in a case. *@
+<PageTitle>Analysis · ClinSim</PageTitle>
+
+<div class="max-w-5xl mx-auto space-y-6 pb-20" data-analysis>
+    <header class="border-b border-studio-border pb-4 space-y-1">
+        <a href="@($"classes/{ClassId}")" class="@Ui.Link">&larr; Back to the class</a>
+        <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">@(results?.Title ?? "Analysis")</h1>
+        @if (results != null)
+        {
+            <p class="text-sm text-slate-600" data-analysis-count>First attempts of @results.Attempts.Count student@(results.Attempts.Count == 1 ? "" : "s").</p>
+        }
+    </header>
+    <Notice Text="@error" Tone="error" />
+
+    @if (results == null)
+    {
+        <p class="text-sm text-slate-600" role="status">@(error == null ? "Loading..." : "")</p>
+    }
+    else if (results.Attempts.Count == 0)
+    {
+        <p class="text-sm text-slate-600">Nobody has finished it yet.</p>
+    }
+    else if (results.Key is { } key)
+    {
+        var stats = Analytics.Case(key, results.Attempts);
+        @Ranking("Critical errors", stats.CriticalErrors, "No critical errors.")
+        @Ranking("Actions missed", stats.MissedActions, "Every expected action was done.")
+        @Ranking("Objectives missed", stats.MissedObjectives, "Every objective was met.")
+    }
+    else
+    {
+        <p class="text-sm text-slate-700">
+            <strong>Difficulty</strong> is the share of students who answered right. <strong>Discrimination</strong> is that share among the best 27% of the class minus the share among the lowest 27%: it should be clearly above zero.
+            @(results.Attempts.Count < Analytics.MinForDiscrimination ? $"It needs at least {Analytics.MinForDiscrimination} students." : "")
+        </p>
+        @foreach (var (s, n) in Analytics.Items(results.Items ?? new(), results.Attempts).Select((s, n) => (s, n + 1)))
+        {
+            <section class="@Ui.Card" data-item="@n" aria-label="@($"Question {n}")">
+                <h2 class="text-base font-bold text-slate-900">@n. @s.Item.Stem</h2>
+                <p class="text-sm text-slate-800">
+                    Difficulty <strong data-difficulty>@s.Difficulty.ToString("0.00")</strong> ·
+                    Discrimination <strong data-discrimination>@(s.Discrimination?.ToString("0.00") ?? "not enough students")</strong> · @s.Advice
+                </p>
+                <table class="w-full text-sm">
+                    <caption class="sr-only">Who chose each option</caption>
+                    <thead class="sr-only"><tr><th scope="col">Option</th><th scope="col">Students</th></tr></thead>
+                    <tbody>
+                        @for (var i = 0; i < s.Item.Options.Count; i++)
+                        {
+                            var right = s.Item.Correct.Contains(i);
+                            <tr class="border-t border-slate-100">
+                                <th scope="row" class="py-1.5 pr-3 text-left font-normal @(right ? "font-semibold text-emerald-800" : "text-slate-800")">@s.Item.Options[i]@(right ? " (right)" : "")@(!right && s.Chosen[i] == 0 && s.Answered > 0 ? " (nobody chose it)" : "")</th>
+                                <td class="w-16 text-right text-slate-900" data-chosen="@i">@s.Chosen[i]</td>
+                            </tr>
+                        }
+                        @if (s.Blank > 0)
+                        {
+                            <tr class="border-t border-slate-100"><th scope="row" class="py-1.5 text-left font-normal text-slate-600">No answer</th><td class="text-right">@s.Blank</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public string ClassId { get; set; } = "";
+    [Parameter] public string Id { get; set; } = "";
+
+    private AssignmentResults? results;
+    private string? error;
+
+    private RenderFragment Ranking(string title, IReadOnlyList<MissCount> rows, string none) => @<section class="@Ui.Card" data-ranking="@title">
+        <h2 class="text-lg font-bold text-slate-900">@title</h2>
+        @if (rows.Count == 0)
+        {
+            <p class="text-sm text-slate-600">@none</p>
+        }
+        <ol class="space-y-1 text-sm text-slate-800">
+            @foreach (var r in rows.Take(10))
+            {
+                <li class="flex justify-between gap-4 border-t border-slate-100 py-1.5"><span>@r.Text</span><strong class="shrink-0">@r.Count of @r.Of</strong></li>
+            }
+        </ol>
+    </section>;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Account.LoadAsync();
+        try { results = await Backend.RpcAsync<AssignmentResults>("assignment_results", new { p_id = Id }); }
+        catch (BackendException ex) { error = ex.Message; }
+    }
+}

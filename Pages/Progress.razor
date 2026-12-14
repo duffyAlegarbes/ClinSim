@@ -4,6 +4,8 @@
 @inject OfflineStorageService Storage
 @inject LowDataModeService LowData
 @inject NavigationManager Nav
+@inject AccountService Account
+@inject BackendClient Backend
 
 <div class="max-w-5xl mx-auto space-y-6 pb-20">
     
@@ -74,47 +76,18 @@
         </div>
     </div>
 
-    <!-- Competency Mastery Bars (CHED CMO 15 s. 2017) -->
-    <div class="bg-white border border-studio-border rounded-panel p-6 shadow-soft space-y-4">
-        <div class="flex items-center gap-2">
-            <span class="text-xs font-bold text-slate-800 font-mono uppercase">
-                <span class="text-studio-blue mr-1">•</span> Philippine BSN Competency Domains
-            </span>
-            <SampleDataBadge />
-        </div>
-
-        <div class="space-y-3 font-mono text-xs">
-            <div>
-                <div class="flex justify-between text-xs mb-1">
-                    <span class="text-slate-700 font-bold">Oxygenation & Respiratory Emergencies</span>
-                    <span class="text-studio-blue font-bold">92%</span>
-                </div>
-                <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
-                    <div class="bg-studio-blue h-full rounded-full" style="width: 92%"></div>
-                </div>
-            </div>
-
-            <div>
-                <div class="flex justify-between text-xs mb-1">
-                    <span class="text-slate-700 font-bold">Infectious & Communicable Diseases (Dengue, TB, Lepto)</span>
-                    <span class="text-emerald-700 font-bold">85%</span>
-                </div>
-                <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
-                    <div class="bg-emerald-600 h-full rounded-full" style="width: 85%"></div>
-                </div>
-            </div>
-
-            <div>
-                <div class="flex justify-between text-xs mb-1">
-                    <span class="text-slate-700 font-bold">Maternal & Child Nursing (PPH, Pediatric Asthma)</span>
-                    <span class="text-amber-700 font-bold">78%</span>
-                </div>
-                <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
-                    <div class="bg-amber-500 h-full rounded-full" style="width: 78%"></div>
-                </div>
-            </div>
-        </div>
-    </div>
+    <!-- Mastery by PNLE area, from graded quizzes (Phase 25) -->
+    <section class="bg-white border border-studio-border rounded-panel p-6 shadow-soft space-y-4" aria-labelledby="mastery-title" data-my-mastery>
+        <h2 id="mastery-title" class="text-sm font-bold text-slate-800">Quiz results by board exam area</h2>
+        @if (mastery.Count == 0)
+        {
+            <p class="text-sm text-slate-600">Nothing yet. This fills in when you finish quizzes your instructor assigns.</p>
+        }
+        else
+        {
+            <MasteryBars Rows="mastery" />
+        }
+    </section>
 
     <!-- Attempts saved on this device (and from the account's other devices) -->
     <section class="bg-white border border-studio-border rounded-panel p-6 shadow-soft space-y-4" aria-labelledby="attempts-title" data-attempts>
@@ -152,6 +125,7 @@
 
 @code {
     private List<SimulationResult> savedSessions = new();
+    private List<MasteryRow> mastery = new();
     private bool isOnline = true;
     private bool lowBandwidth = false;
     private string? statusMessage;
@@ -161,6 +135,10 @@
         isOnline = await Storage.IsOnlineAsync();
         lowBandwidth = await LowData.IsEnabledAsync();
         savedSessions = await Storage.GetSessionsAsync();
+        await Account.LoadAsync();
+        if (!Account.IsSignedIn || Account.NeedsConsent) return;
+        try { mastery = await Backend.RpcAsync<List<MasteryRow>>("mastery", new { p_class = (string?)null }) ?? new(); }
+        catch (BackendException) { } // offline
     }
 
     private async Task ToggleLowBandwidth()

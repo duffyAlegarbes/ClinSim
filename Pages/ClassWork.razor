@@ -1,0 +1,379 @@
+@page "/classes/{ClassId}"
+@using System.Text.Json
+@inject AccountService Account
+@inject BackendClient Backend
+@inject ScenarioProvider Scenarios
+@inject CaseService Cases
+@inject ContentService Content
+@inject IJSRuntime JS
+
+@* Batch 2, Phase 25: an instructor's work with one class: assign, grade, gradebook and mastery. *@
+<PageTitle>@(info?.Name ?? "Class") · ClinSim</PageTitle>
+
+<div class="max-w-5xl mx-auto space-y-6 pb-20" data-class-work>
+    <header class="border-b border-studio-border pb-4 space-y-1">
+        <a href="classes" class="@Ui.Link">&larr; Classes</a>
+        <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">@(info?.Name ?? "Class")</h1>
+        <p class="text-sm text-slate-600">@info?.Subtitle</p>
+    </header>
+
+    <Notice Text="@error" Tone="error" />
+    <Notice Text="@message" Tone="info" />
+
+    @if (!ready)
+    {
+        <p class="text-sm text-slate-600" role="status">Loading...</p>
+    }
+    else if (info is not { Teaching: true })
+    {
+        <p class="text-sm text-slate-600">This page is for the instructor of the class.</p>
+    }
+    else
+    {
+        <div role="tablist" aria-label="Class work" class="flex flex-wrap gap-2">
+            @foreach (var t in Tabs)
+            {
+                <button type="button" role="tab" aria-selected="@(tab == t ? "true" : "false")" @onclick="() => OpenAsync(t)" data-class-tab="@t"
+                        class="px-4 py-2 rounded-full text-sm font-bold border @(tab == t ? "bg-studio-blue text-white border-studio-blue" : "bg-white text-slate-700 border-studio-border hover:bg-slate-50")">
+                    @t@(t == "To grade" && waiting > 0 ? $" ({waiting})" : "")
+                </button>
+            }
+        </div>
+
+        @if (tab == "Assignments")
+        {
+            @if (form == null)
+            {
+                <button type="button" class="@Ui.Primary" @onclick="NewForm" data-new-assignment>New assignment</button>
+            }
+            else
+            {
+                <section class="@Ui.Card" aria-label="New assignment" data-assign-form>
+                    <h2 class="text-lg font-bold text-slate-900">New assignment</h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <SelectField Label="Case or quiz" Id="as-content" Empty="Choose" Options="choices.Select(c => (c.Key, c.Text))" Value="@chosen" ValueChanged="Choose" />
+                        <Field Label="Title" Id="as-title" @bind-Value="form.Title" />
+                        <Field Label="Opens" Id="as-opens" Type="datetime-local" Value="@Local(form.OpensAt)" ValueChanged="v => form.OpensAt = Utc(v)" />
+                        <Field Label="Closes (optional)" Id="as-closes" Type="datetime-local" Value="@Local(form.ClosesAt)" ValueChanged="v => form.ClosesAt = Utc(v)" />
+                        <NumberField Label="Attempts allowed" Id="as-attempts" Value="form.MaxAttempts" ValueChanged="v => form.MaxAttempts = (int)(v ?? 1)" />
+                        <NumberField Label="Points (graded automatically)" Id="as-points" Value="form.Points" ValueChanged="v => form.Points = v ?? 0" />
+                        @if (form.Kind == ContentKind.Quiz)
+                        {
+                            <NumberField Label="Time limit in minutes (optional)" Id="as-limit" Value="form.TimeLimitMinutes" ValueChanged="v => form.TimeLimitMinutes = v is > 0 ? (int)v : null" />
+                            <SelectField Label="Show answers and rationales" Id="as-rationales" Options="Rationales" @bind-Value="form.Rationales" />
+                        }
+                    </div>
+                    @if (form.Kind == ContentKind.Quiz)
+                    {
+                        <label class="flex items-center gap-2 text-sm text-slate-800"><input type="checkbox" @bind="form.Shuffle" class="accent-blue-600" /> Shuffle questions and options</label>
+                        @if (form.MaxAttempts > 1 && form.Rationales == "after_submit")
+                        {
+                            <p class="text-xs text-amber-900">Students see the answers after the first attempt, and can then try again.</p>
+                        }
+                    }
+                    else
+                    {
+                        <fieldset class="space-y-2">
+                            <legend class="text-xs font-bold text-slate-700">You grade the student's written part on</legend>
+                            @foreach (var r in form.Rubric.ToList())
+                            {
+                                <div class="flex items-center gap-2" @key="r" data-rubric-row>
+                                    <input type="text" value="@r.Text" @onchange='e => r.Text = e.Value?.ToString() ?? ""' aria-label="Criterion" class="flex-1 min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                                    <input type="number" min="1" value="@r.Points" @onchange="e => r.Points = Number(e.Value)" aria-label="Points" class="w-20 rounded-xl border border-slate-300 px-2 py-2 text-sm" />
+                                    <button type="button" @onclick="() => form.Rubric.Remove(r)" aria-label="Remove criterion" class="p-1 text-slate-500"><LucideIcon Name="x" Size="14" /></button>
+                                </div>
+                            }
+                            <button type="button" class="@Ui.Link" @onclick="() => form.Rubric.Add(new())" data-add-criterion>Add a criterion</button>
+                            <p class="text-xs text-slate-600">Without criteria the case is graded automatically only.</p>
+                        </fieldset>
+                    }
+                    <Field Label="Instructions (optional)" Id="as-instructions" Rows="2" @bind-Value="form.Instructions" />
+                    <div class="flex flex-wrap gap-3">
+                        <button type="button" class="@Ui.Primary" disabled="@(busy || string.IsNullOrEmpty(chosen) || string.IsNullOrWhiteSpace(form.Title))" @onclick="Assign" data-assign>Assign to the class</button>
+                        <button type="button" class="@Ui.Secondary" @onclick="() => form = null">Cancel</button>
+                    </div>
+                </section>
+            }
+
+            @if (assignments.Count == 0)
+            {
+                <p class="text-sm text-slate-600">Nothing assigned yet.</p>
+            }
+            @foreach (var a in assignments)
+            {
+                <section class="@Ui.Card" @key="a.Id" data-assignment="@a.Title" aria-label="@a.Title">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">@a.Title</h2>
+                            <p class="text-xs text-slate-600">@ContentKind.Label(a.Kind) · @a.MaxAttempts attempt@(a.MaxAttempts == 1 ? "" : "s")@(a.TimeLimitMinutes is { } m ? $" · {m} minutes" : "") · @((a.Points + a.WrittenPoints).ToString("0.##")) points</p>
+                            <p class="text-xs text-slate-600">Opens @When(a.OpensAt)@(a.ClosesAt is { } c ? $", closes {When(c)}" : "")</p>
+                        </div>
+                        <p class="text-sm font-bold text-slate-900" data-submitted>@a.Submitted of @info.Students handed in</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-4">
+                        <a class="@Ui.Link" href="@($"classes/{ClassId}/report/{a.Id}")" data-report>Analysis</a>
+                        <button type="button" class="@Ui.Link" @onclick="() => StartChange(a)" data-change>Change dates</button>
+                        <button type="button" class="text-sm font-semibold text-red-700 hover:underline" @onclick="() => deleting = a.Id">Delete</button>
+                    </div>
+                    @if (changing == a.Id)
+                    {
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                            <Field Label="Opens" Id="ch-opens" Type="datetime-local" Value="@Local(newOpens)" ValueChanged="v => newOpens = Utc(v)" />
+                            <Field Label="Closes" Id="ch-closes" Type="datetime-local" Value="@Local(newCloses)" ValueChanged="v => newCloses = Utc(v)" />
+                            <NumberField Label="Attempts" Id="ch-attempts" Value="newAttempts" ValueChanged="v => newAttempts = (int)(v ?? 1)" />
+                            <button type="button" class="@Ui.Secondary" disabled="@busy" @onclick="() => Change(a)">Save</button>
+                        </div>
+                    }
+                    @if (deleting == a.Id)
+                    {
+                        <div class="rounded-2xl border border-red-200 bg-red-50 p-4 space-y-3" role="group" aria-label="Confirm">
+                            <p class="text-sm text-red-900">Delete this assignment with everything students handed in and their grades? This cannot be undone.</p>
+                            <button type="button" disabled="@busy" @onclick="() => Delete(a)" class="@Ui.Danger" data-confirm>Delete</button>
+                            <button type="button" @onclick="() => deleting = null" class="ml-3 text-sm font-semibold text-slate-600 hover:underline">Cancel</button>
+                        </div>
+                    }
+                </section>
+            }
+        }
+        else if (tab == "To grade")
+        {
+            <label class="flex items-center gap-2 text-sm text-slate-800"><input type="checkbox" checked="@showGraded" @onchange="ToggleGraded" class="accent-blue-600" /> Show work already graded</label>
+            @if (queue.Count == 0)
+            {
+                <p class="text-sm text-slate-600" data-queue-empty>@(showGraded ? "Nothing graded yet." : "Nothing is waiting for you.")</p>
+            }
+            @foreach (var g in queue)
+            {
+                <GradeCard @key="g.Id" Row="g" OnGraded="GradedAsync" />
+            }
+        }
+        else if (tab == "Gradebook")
+        {
+            <div class="flex flex-wrap gap-3">
+                <button type="button" class="@Ui.Secondary" @onclick="ExportExcel" data-export-xlsx><LucideIcon Name="download" Size="14" Class="inline" /> Excel</button>
+                <button type="button" class="@Ui.Secondary" @onclick="ExportCsv" data-export-csv><LucideIcon Name="download" Size="14" Class="inline" /> CSV</button>
+            </div>
+            <div class="overflow-x-auto bg-white border border-studio-border rounded-panel p-4 shadow-soft">
+                <table class="w-full text-sm" data-gradebook>
+                    <caption class="sr-only">Grades of @info.Name</caption>
+                    <thead>
+                        <tr class="text-left text-xs text-slate-600">
+                            <th scope="col" class="py-2 pr-4">Student</th>
+                            @foreach (var a in book.Assignments)
+                            {
+                                <th scope="col" class="pr-4 align-bottom">@a.Title <span class="block font-normal">of @a.Max.ToString("0.##")</span></th>
+                            }
+                            <th scope="col">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var s in book.Students)
+                        {
+                            <tr class="border-t border-slate-100" data-grade-row="@s.FullName">
+                                <th scope="row" class="py-2 pr-4 text-left font-semibold text-slate-900">@s.FullName <span class="block text-xs font-normal text-slate-500">@s.StudentNumber</span></th>
+                                @foreach (var a in book.Assignments)
+                                {
+                                    <td class="pr-4">
+                                        @if (s.Cells.TryGetValue(a.Id, out var c))
+                                        {
+                                            @c.Score.ToString("0.##")
+                                            @if (c.Pending)
+                                            {
+                                                <span class="block text-xs text-amber-900">not graded yet</span>
+                                            }
+                                            @if (c.Late)
+                                            {
+                                                <span class="block text-xs text-amber-900">late</span>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span class="text-slate-500" aria-label="Nothing handed in">-</span>
+                                        }
+                                    </td>
+                                }
+                                <td class="font-bold">@s.Cells.Values.Sum(c => c.Score).ToString("0.##")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <p class="text-xs text-slate-600">Each cell is the student's best attempt. Case scores come from the log of the student's device, checked again on the server.</p>
+        }
+        else
+        {
+            @if (mastery.Count == 0)
+            {
+                <p class="text-sm text-slate-600">No quiz answers with a PNLE area yet.</p>
+            }
+            @foreach (var s in mastery.GroupBy(m => (m.StudentId, m.Student)))
+            {
+                <section class="@Ui.Card" data-mastery="@s.Key.Student">
+                    <h2 class="text-base font-bold text-slate-900">@s.Key.Student</h2>
+                    <MasteryBars Rows="s.ToList()" />
+                </section>
+            }
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public string ClassId { get; set; } = "";
+
+    private sealed record Choice(string Key, string Text, string Kind, string? ContentId, string? CaseId, string Title, bool Mine);
+
+    private sealed class Assignable
+    {
+        public string Id { get; set; } = "";
+        public string Kind { get; set; } = "";
+        public string Title { get; set; } = "";
+        public bool Reviewed { get; set; }
+        public bool Mine { get; set; }
+    }
+
+    private static readonly string[] Tabs = { "Assignments", "To grade", "Gradebook", "Mastery" };
+    private static readonly (string, string)[] Rationales = { ("after_submit", "Right after handing in"), ("after_close", "After the assignment closes") };
+
+    private ClassInfo? info;
+    private List<ClassAssignment> assignments = new();
+    private List<GradingRow> queue = new();
+    private List<MasteryRow> mastery = new();
+    private List<Choice> choices = new();
+    private Gradebook book = new();
+    private AssignmentForm? form;
+    private string tab = "Assignments";
+    private string? chosen, error, message, changing, deleting;
+    private DateTime? newOpens, newCloses;
+    private int newAttempts = 1;
+    private bool ready, busy, showGraded;
+
+    private int waiting => assignments.Sum(a => a.ToGrade);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Account.LoadAsync();
+        if (Account.CanTeach && !Account.NeedsConsent)
+            await Run(async () =>
+            {
+                info = (await Backend.RpcAsync<List<ClassInfo>>("my_classes"))?.FirstOrDefault(c => c.Id == ClassId);
+                if (info is { Teaching: true }) await LoadAssignments();
+            });
+        ready = true;
+    }
+
+    private async Task Run(Func<Task> work)
+    {
+        if (busy) return;
+        busy = true;
+        error = message = null;
+        try { await work(); }
+        catch (BackendException ex) { error = ex.Message; }
+        finally { busy = false; }
+    }
+
+    private async Task LoadAssignments() => assignments = await Backend.RpcAsync<List<ClassAssignment>>("class_assignments", new { p_class = ClassId }) ?? new();
+    private async Task LoadQueue() => queue = await Backend.RpcAsync<List<GradingRow>>("grading_queue", new { p_class = ClassId, p_graded = showGraded }) ?? new();
+
+    private Task OpenAsync(string t) => Run(async () =>
+    {
+        if (t == "Assignments") await LoadAssignments();
+        else if (t == "To grade") await LoadQueue();
+        else if (t == "Gradebook") book = await Backend.RpcAsync<Gradebook>("gradebook", new { p_class = ClassId }) ?? new();
+        else mastery = await Backend.RpcAsync<List<MasteryRow>>("mastery", new { p_class = ClassId }) ?? new();
+        tab = t;
+    });
+
+    // ---------- assigning ----------
+
+    private Task NewForm() => Run(async () =>
+    {
+        var made = await Backend.RpcAsync<List<Assignable>>("assignable") ?? new();
+        choices = made.Select(m => new Choice(m.Id, $"{ContentKind.Label(m.Kind)}: {m.Title}{(m.Reviewed ? "" : " (not reviewed yet)")}", m.Kind, m.Id, null, m.Title, m.Mine))
+            .Concat((await Scenarios.GetScenariosAsync()).Where(s => !ContentService.IsAuthoredCase(s.Id))
+                .Select(s => new Choice(s.Id, $"Case: {s.Title}{(s.IsFacultyVerified() ? "" : " (not reviewed yet)")}", ContentKind.Case, null, s.Id, s.Title, false))).ToList();
+        chosen = null;
+        form = new() { ClassId = ClassId, OpensAt = DateTime.UtcNow };
+    });
+
+    private void Choose(string key)
+    {
+        chosen = key;
+        if (form == null || choices.FirstOrDefault(c => c.Key == key) is not { } c) return;
+        (form.Kind, form.ContentId, form.Title) = (c.Kind, c.ContentId, c.Title);
+        form.Rubric = c.Kind == ContentKind.Case ? new() { new() { Text = "Reflection on the case", Points = 10 } } : new();
+        if (c.Kind == ContentKind.Case) form.TimeLimitMinutes = null;
+    }
+
+    private Task Assign() => Run(async () =>
+    {
+        var c = choices.First(x => x.Key == chosen);
+        if (c.Mine)
+        {
+            // The server checks the basics; this also catches what would only show up while a student works on it.
+            var row = await Backend.RpcAsync<ContentRow>("get_content", new { p_id = c.ContentId });
+            var body = row!.Body!.Value;
+            var problems = c.Kind == ContentKind.Quiz ? QuizValidator.Check(body.Deserialize<Quiz>(ContentService.Json)!)
+                : CaseValidator.Check(body.Deserialize<AuthoredCase>(ContentService.Json)!, await Cases.GetCatalogAsync());
+            if (problems.FirstOrDefault(p => p.Blocks) is { } first) { error = $"Finish it first. {first.Where}: {first.Message}"; return; }
+            if (c.Kind == ContentKind.Case) form!.Snapshot = await SnapshotAsync("", body);
+        }
+        else if (c.Kind == ContentKind.Case && c.CaseId == null)
+        {
+            var authored = (await Content.CasesAsync()).FirstOrDefault(x => x.Scenario.Id == ContentService.CasePrefix + c.ContentId);
+            if (authored == null) { error = "This case is not on this device yet. Open Practice once, then try again."; return; }
+            form!.Snapshot = await SnapshotAsync("", JsonSerializer.SerializeToElement(authored, ContentService.Json));
+        }
+        else if (c.Kind == ContentKind.Case) form!.Snapshot = await SnapshotAsync(c.CaseId!, null);
+
+        await Backend.RpcAsync("assign_content", new { p = form });
+        message = $"{form!.Title} is assigned.";
+        form = null;
+        await LoadAssignments();
+    });
+
+    private async Task<CaseSnapshot> SnapshotAsync(string caseId, JsonElement? body)
+    {
+        var def = body is { } b
+            ? CaseService.Resolve(b.Deserialize<AuthoredCase>(ContentService.Json)!.Case, await Cases.GetCatalogAsync(), b.Deserialize<AuthoredCase>(ContentService.Json)!.Scenario.Patient)
+            : (await Cases.GetCaseAsync(caseId, (await Scenarios.GetScenarioByIdAsync(caseId))?.Patient))!;
+        return new() { CaseId = caseId, Body = body, Key = CaseKey.From(def) };
+    }
+
+    private void StartChange(ClassAssignment a) => (changing, newOpens, newCloses, newAttempts) = (a.Id, a.OpensAt, a.ClosesAt, a.MaxAttempts);
+
+    private Task Change(ClassAssignment a) => Run(async () =>
+    {
+        await Backend.RpcAsync("change_assignment", new { p_id = a.Id, p_opens = newOpens ?? a.OpensAt, p_closes = newCloses, p_attempts = newAttempts });
+        changing = null;
+        await LoadAssignments();
+    });
+
+    private Task Delete(ClassAssignment a) => Run(async () =>
+    {
+        await Backend.RpcAsync("delete_assignment", new { p_id = a.Id });
+        deleting = null;
+        await LoadAssignments();
+    });
+
+    // ---------- grading and export ----------
+
+    private Task ToggleGraded() => Run(async () => { showGraded = !showGraded; await LoadQueue(); });
+
+    private Task GradedAsync(string student) => Run(async () =>
+    {
+        await LoadQueue();
+        await LoadAssignments();
+        message = $"Graded. {student} can see it now.";
+    });
+
+    private string FileName(string extension) => $"gradebook-{string.Concat((info?.Name ?? "class").Select(c => char.IsLetterOrDigit(c) ? char.ToLowerInvariant(c) : '-'))}.{extension}";
+    private async Task ExportCsv() => await JS.InvokeVoidAsync("clinsimStorage.downloadText", FileName("csv"), GradebookFiles.Csv(book), "text/csv;charset=utf-8");
+    private async Task ExportExcel() => await JS.InvokeVoidAsync("clinsimStorage.downloadBytes", FileName("xlsx"), GradebookFiles.Xlsx(book), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+
+    // ---------- dates: the form shows local time, the server stores UTC ----------
+
+    private static string? Local(DateTime? utc) => utc?.ToLocalTime().ToString("yyyy-MM-ddTHH:mm");
+    private static DateTime? Utc(string? local) => DateTime.TryParse(local, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeLocal | System.Globalization.DateTimeStyles.AdjustToUniversal, out var d) ? d : null;
+    private static string When(DateTime d) => d.ToLocalTime().ToString("d MMM, HH:mm");
+    private static double Number(object? v) => double.TryParse(v?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : 0;
+}

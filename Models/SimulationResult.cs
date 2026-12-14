@@ -22,6 +22,12 @@ public class SimulationResult
     public List<LoggedAction> Actions { get; set; } = new();
     public string Reactions { get; set; } = string.Empty;
     public string Reflection { get; set; } = string.Empty;
+    /// <summary>The assigned attempt this run is handed in for, or null for practice.</summary>
+    public string? SubmissionId { get; set; }
+    /// <summary>The server has this run as assigned work (later notes still go up until it is graded).</summary>
+    public bool HandedIn { get; set; }
+    /// <summary>Why the server refused the run (the assignment was deleted).</summary>
+    public string? HandInError { get; set; }
     /// <summary>False until the server has this version (the attempt, and the latest notes).</summary>
     public bool Synced { get; set; }
 }

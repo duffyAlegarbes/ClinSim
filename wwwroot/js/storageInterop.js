@@ -172,6 +172,10 @@ window.clinsimStorage = {
         return true;
     },
 
+    downloadBytes: function (fileName, bytes, mimeType) {
+        return this.downloadText(fileName, bytes, mimeType);
+    },
+
     isOnline: function () {
         return navigator.onLine;
     }
