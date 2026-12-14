@@ -184,13 +184,6 @@ public sealed class ReviewedItem
     public string Reference { get; set; } = "";
 }
 
-/// <summary>What the student wrote, for the instructor to grade.</summary>
-public sealed class WrittenWork
-{
-    public string Reactions { get; set; } = "";
-    public string Reflection { get; set; } = "";
-}
-
 /// <summary>A row of grading_queue.</summary>
 public sealed class GradingRow
 {
@@ -208,6 +201,9 @@ public sealed class GradingRow
     public double AutoScore { get; set; }
     public double Points { get; set; }
     public GradeResult? Result { get; set; }
+    /// <summary>The built-in case, or empty for an instructor's case.</summary>
+    public string? CaseId { get; set; }
+    public List<LoggedAction>? Log { get; set; }
 }
 
 /// <summary>The server's automatic result: questions right, or objectives met and critical errors.</summary>

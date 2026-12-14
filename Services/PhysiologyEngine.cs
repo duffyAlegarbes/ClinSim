@@ -47,6 +47,9 @@ public partial class PhysiologyEngine : IDisposable
     public bool Ended { get; private set; }
     public IReadOnlyList<PerformedAction> PerformedActions => _performed;
     public IReadOnlyList<RevealedFinding> RevealedFindings => _revealed;
+    private readonly List<FdarNote> _charts = new();
+    /// <summary>FDAR notes charted in this run (Phase 26).</summary>
+    public IReadOnlyList<FdarNote> ChartNotes => _charts;
     public IReadOnlyList<CriticalFailure> CriticalFailures => _critical;
     public IReadOnlyList<StateVisit> StateHistory => _states;
     /// <summary>Ids of continuous actions that are on now (oxygen, infusions).</summary>
@@ -123,6 +126,7 @@ public partial class PhysiologyEngine : IDisposable
         _active.Clear();
         _legacyInterventions.Clear();
         _performed.Clear();
+        _charts.Clear();
         _revealed.Clear();
         _critical.Clear();
         _states.Clear();
@@ -162,6 +166,16 @@ public partial class PhysiologyEngine : IDisposable
         Ended = true;
         LogEvent("Milestone", "Case ended by the student.", "Trainee", "Normal");
         OnCaseChanged?.Invoke();
+    }
+
+    /// <summary>Charts an FDAR note at the current case time, by doing the case's document action.</summary>
+    public ActionOutcome Chart(string actionId, FdarNote note)
+    {
+        var outcome = Perform(actionId);
+        if (!outcome.Accepted) return outcome;
+        note.Seconds = ElapsedSeconds;
+        _charts.Add(note);
+        return outcome;
     }
 
     // ---------- actions ----------

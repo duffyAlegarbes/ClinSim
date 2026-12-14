@@ -22,6 +22,9 @@ public class SimulationResult
     public List<LoggedAction> Actions { get; set; } = new();
     public string Reactions { get; set; } = string.Empty;
     public string Reflection { get; set; } = string.Empty;
+    public List<FdarNote> Charts { get; set; } = new();
+    public List<CarePlan> Plans { get; set; } = new();
+    public IsbarHandoff Handoff { get; set; } = new();
     /// <summary>The assigned attempt this run is handed in for, or null for practice.</summary>
     public string? SubmissionId { get; set; }
     /// <summary>The server has this run as assigned work (later notes still go up until it is graded).</summary>
@@ -30,6 +33,10 @@ public class SimulationResult
     public string? HandInError { get; set; }
     /// <summary>False until the server has this version (the attempt, and the latest notes).</summary>
     public bool Synced { get; set; }
+
+    /// <summary>Everything the student wrote, as it is shown and uploaded.</summary>
+    public WrittenWork Written() => new() { Reactions = Reactions, Reflection = Reflection, Charts = Charts, Plans = Plans, Handoff = Handoff };
+    public void Write(WrittenWork w) => (Reactions, Reflection, Charts, Plans, Handoff) = (w.Reactions, w.Reflection, w.Charts, w.Plans, w.Handoff);
 }
 
 /// <summary>An action in an attempt's log: what was done, when (case seconds), and whether its questions were right.</summary>

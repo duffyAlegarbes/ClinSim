@@ -2,6 +2,7 @@
   "schemaVersion": 2,
   "scenarioId": "pediatric-asthma",
   "reviewStatus": "draft",
+  "npAreas": ["NP2", "NP3"],
   "reviewNotes": "TODO(faculty): New in case engine v2 (Phase 21), all unreviewed: the states and values (tiring after 2 minutes: SpO2 87, HR 148, RR 44, GCS 14; after bronchodilator: HR 128, RR 28; settled: HR 120, RR 24, SpO2 96), the oxygen response (SpO2 95 by paediatric nasal cannula), the 3- and 5-minute limits for oxygen and salbutamol (compressed time), the ipratropium dose (250 micrograms per nebulisation, from common paediatric practice), the prednisolone maximum (40 mg, from GINA for ages 6-11, as the scenario note suggests), the respiratory score wording, the history answers, the ISBAR options and the diphenhydramine and chest-percussion distractors. Salbutamol 2.5 mg every 20 minutes for 3 doses and prednisolone 1-2 mg/kg are the case objectives'; the scenario's open questions (ipratropium dose, SpO2 target 94-98%) still apply.",
   "baseline": { "gcs": 15, "pain": 0 },
   "initialState": "baseline",
@@ -143,12 +144,12 @@
     { "id": "no-sedation", "kind": "must-not", "action": "diphenhydramine", "reason": "Sedating a child in a severe attack can stop them breathing." }
   ],
   "objectives": [
-    { "id": "obj-distress", "text": "Differentiate pediatric respiratory distress from failure (retractions, nasal flaring, grunting).", "rubric": "interpreting", "evidence": ["inspect-breathing", "distress-or-failure"] },
-    { "id": "obj-oxygen", "text": "Administer supplemental humidified oxygen via pediatric nasal cannula to maintain SpO₂ > 94%.", "rubric": "responding", "evidence": ["o2-cannula"] },
-    { "id": "obj-nebs", "text": "Deliver nebulized Salbutamol (2.5 mg) with Ipratropium bromide every 20 minutes for 3 doses.", "rubric": "responding", "evidence": ["salbutamol"] },
-    { "id": "obj-steroid", "text": "Administer oral systemic corticosteroids (Prednisolone 1–2 mg/kg) and reassess pediatric respiratory score.", "rubric": "responding", "evidence": ["prednisolone", "resp-score"] },
-    { "id": "obj-assess", "text": "Assess vital signs, SpO₂ and breath sounds.", "rubric": "noticing", "evidence": ["vitals", "auscultate-lungs"] },
-    { "id": "obj-escalate", "text": "Escalate to the physician using ISBAR.", "rubric": "responding", "evidence": ["isbar-call"] }
+    { "id": "obj-distress", "text": "Differentiate pediatric respiratory distress from failure (retractions, nasal flaring, grunting).", "rubric": "interpreting", "evidence": ["inspect-breathing", "distress-or-failure"], "outcomes": ["PO1", "PO3"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-oxygen", "text": "Administer supplemental humidified oxygen via pediatric nasal cannula to maintain SpO₂ > 94%.", "rubric": "responding", "evidence": ["o2-cannula"], "outcomes": ["PO2", "PO3"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-nebs", "text": "Deliver nebulized Salbutamol (2.5 mg) with Ipratropium bromide every 20 minutes for 3 doses.", "rubric": "responding", "evidence": ["salbutamol"], "outcomes": ["PO2", "PO3"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-steroid", "text": "Administer oral systemic corticosteroids (Prednisolone 1–2 mg/kg) and reassess pediatric respiratory score.", "rubric": "responding", "evidence": ["prednisolone", "resp-score"], "outcomes": ["PO2", "PO3"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-assess", "text": "Assess vital signs, SpO₂ and breath sounds.", "rubric": "noticing", "evidence": ["vitals", "auscultate-lungs"], "outcomes": ["PO1", "PO2"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-escalate", "text": "Escalate to the physician using ISBAR.", "rubric": "responding", "evidence": ["isbar-call"], "outcomes": ["PO5", "PO7"], "keyAreas": ["Communication", "Collaboration and teamwork"] }
   ],
   "debrief": {
     "takeaways": [

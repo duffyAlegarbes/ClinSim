@@ -1,0 +1,95 @@
+@page "/curriculum"
+@inject ScenarioProvider Scenarios
+@inject CaseService Cases
+
+@*
+    Curriculum map (Phase 26): case, objectives, program outcomes (CMO 15 s. 2017), Key Areas of Responsibility and
+    PNLE area. The tags are in the case files ("npAreas", and "outcomes" and "keyAreas" of each objective), so the page
+    and docs/CURRICULUM_MAP.md (tools/curriculum-map.mjs) always show the same thing.
+*@
+<PageTitle>Curriculum map · ClinSim</PageTitle>
+
+<div class="max-w-6xl mx-auto space-y-6 pb-16" data-curriculum>
+    <header class="space-y-2">
+        <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Curriculum map</h1>
+        <p class="text-sm text-slate-700 max-w-3xl">Which BSN program outcomes (CHED CMO No. 15, s. 2017), Key Areas of Responsibility and PNLE areas each case practises.</p>
+        @if (rows.Any(r => !r.Reviewed))
+        {
+            <p class="rounded-card border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 max-w-3xl" data-map-draft>
+                Draft: @rows.Count(r => r.Reviewed) of @rows.Count cases signed off by faculty. The tags below are proposals, not a claim that ClinSim meets the order.
+            </p>
+        }
+    </header>
+
+    @if (loaded)
+    {
+        <section class="@Ui.Card" aria-labelledby="every-title">
+            <h2 id="every-title" class="text-lg font-bold text-slate-900">In every case</h2>
+            <ul class="space-y-1 text-sm text-slate-800">
+                @foreach (var (work, outcomes, areas) in ProgramOutcome.EveryCase)
+                {
+                    <li><b>@work:</b> @string.Join(", ", outcomes) · @string.Join(", ", areas)</li>
+                }
+            </ul>
+        </section>
+
+        @foreach (var r in rows)
+        {
+            <section class="@Ui.Card" data-map-case="@r.Scenario.Id">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900"><a class="hover:underline" href="@($"briefing/{r.Scenario.Id}")">@r.Scenario.Title</a></h2>
+                        <p class="text-sm text-slate-600">@string.Join("; ", r.Case.NpAreas.Select(a => PnleArea.Short(a) ?? a).DefaultIfEmpty("No PNLE area yet"))</p>
+                    </div>
+                    <span class="text-xs font-bold @(r.Reviewed ? "text-emerald-800" : "text-amber-900")">@(r.Reviewed ? $"Signed off by {r.Scenario.ReviewedBy}" : "Draft")</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead><tr class="text-xs text-slate-600"><th class="pr-4 py-1">Objective</th><th class="pr-4 py-1">Program outcomes</th><th class="py-1">Key Areas of Responsibility</th></tr></thead>
+                        <tbody>
+                            @foreach (var o in r.Case.Objectives)
+                            {
+                                <tr class="border-t border-slate-200 align-top" data-map-objective="@o.Id">
+                                    <td class="pr-4 py-2 text-slate-900">@o.Text</td>
+                                    <td class="pr-4 py-2 whitespace-nowrap">@(o.Outcomes.Count == 0 ? "Not tagged" : string.Join(", ", o.Outcomes))</td>
+                                    <td class="py-2">@(o.KeyAreas.Count == 0 ? "Not tagged" : string.Join(", ", o.KeyAreas))</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        }
+
+        <section class="@Ui.Card" aria-labelledby="po-title">
+            <h2 id="po-title" class="text-lg font-bold text-slate-900">Program outcomes</h2>
+            <ul class="space-y-1 text-sm text-slate-800">
+                @foreach (var (id, text) in ProgramOutcome.All)
+                {
+                    <li data-outcome-row="@id"><b>@id.</b> @text@(covered.Contains(id) ? "" : " (no case practises this)")</li>
+                }
+            </ul>
+        </section>
+    }
+</div>
+
+@code {
+    private sealed record Row(Scenario Scenario, CaseDefinition Case)
+    {
+        public bool Reviewed => Scenario.IsFacultyVerified() && Case.ReviewStatus == "reviewed";
+    }
+
+    private readonly List<Row> rows = new();
+    private HashSet<string> covered = new();
+    private bool loaded;
+
+    protected override async Task OnInitializedAsync()
+    {
+        foreach (var s in await Scenarios.GetScenariosAsync())
+        {
+            if (await Cases.GetCaseAsync(s.Id, s.Patient) is { } c) rows.Add(new(s, c));
+        }
+        covered = rows.SelectMany(r => r.Case.Objectives).SelectMany(o => o.Outcomes).Concat(ProgramOutcome.EveryCase.SelectMany(e => e.Outcomes)).ToHashSet();
+        loaded = true;
+    }
+}

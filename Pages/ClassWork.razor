@@ -83,7 +83,14 @@
                                     <button type="button" @onclick="() => form.Rubric.Remove(r)" aria-label="Remove criterion" class="p-1 text-slate-500"><LucideIcon Name="x" Size="14" /></button>
                                 </div>
                             }
-                            <button type="button" class="@Ui.Link" @onclick="() => form.Rubric.Add(new())" data-add-criterion>Add a criterion</button>
+                            <div class="flex flex-wrap items-center gap-2 text-sm text-slate-700">
+                                <span>Add:</span>
+                                @foreach (var (label, criteria) in WrittenCriteria.Presets)
+                                {
+                                    <button type="button" class="@Ui.Secondary" @onclick="() => form.Rubric.AddRange(criteria.Select(c => new RubricRow { Text = c.Text, Points = c.Points }))" data-preset="@label">@label</button>
+                                }
+                                <button type="button" class="@Ui.Link" @onclick="() => form.Rubric.Add(new())" data-add-criterion>Your own criterion</button>
+                            </div>
                             <p class="text-xs text-slate-600">Without criteria the case is graded automatically only.</p>
                         </fieldset>
                     }

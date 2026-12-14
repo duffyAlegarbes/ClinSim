@@ -8,6 +8,10 @@
         <p class="text-sm text-slate-800 mt-1">Automatic part: @((Row.AutoScore * Row.Points).ToString("0.##")) of @Row.Points.ToString("0.##") (@Row.Result?.Right of @Row.Result?.Total objectives met@(Row.Result is { Critical.Count: > 0 } r ? $", {r.Critical.Count} critical error{(r.Critical.Count == 1 ? "" : "s")}" : ""))</p>
     </div>
     <WrittenView Work="Row.Written" />
+    @if (Row.Log is { Count: > 0 } log)
+    {
+        <StudentLog Log="log" CaseId="@Row.CaseId" />
+    }
     <div class="space-y-2">
         @foreach (var c in Row.Rubric)
         {

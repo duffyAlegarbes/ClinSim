@@ -1,0 +1,99 @@
+@* The written work after a case (Phase 26): the notes charted during it, the ISBAR handoff and nursing care plans.
+   Optional in practice; when the case was assigned, the instructor may grade it. *@
+@inject PhysiologyEngine Sim
+
+<section class="bg-white border border-studio-border rounded-panel p-6 shadow-soft space-y-5" aria-labelledby="writeup-title" data-writeup>
+    <div>
+        <h2 id="writeup-title" class="text-sm font-bold text-slate-900">Handoff and documentation</h2>
+        <p class="text-xs text-slate-600 mt-1">Saved as you go. Do not write real patient details.</p>
+    </div>
+
+    <details class="@Box" open data-part="handoff">
+        <summary class="@Head">ISBAR handoff to the next nurse</summary>
+        <div class="mt-3 space-y-3">
+            <Field Label="Identify: you, and the patient (name, age, place)" Id="h-identify" Rows="2" Value="@H.Identify" ValueChanged="v => Set(() => H.Identify = v)" />
+            <Field Label="Situation: what is happening now" Id="h-situation" Rows="2" Value="@H.Situation" ValueChanged="v => Set(() => H.Situation = v)" />
+            <Field Label="Background: why the patient is here, history, medicines" Id="h-background" Rows="2" Value="@H.Background" ValueChanged="v => Set(() => H.Background = v)" />
+            <Field Label="Assessment: the latest readings and what you think is going on" Id="h-assessment" Rows="3" Value="@H.Assessment" ValueChanged="v => Set(() => H.Assessment = v)" />
+            <Field Label="Recommendation: what is still needed" Id="h-recommendation" Rows="2" Value="@H.Recommendation" ValueChanged="v => Set(() => H.Recommendation = v)" />
+            @if (!H.IsEmpty && Patient != null)
+            {
+                <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-1.5" role="status" data-handoff-check>
+                    <p class="text-xs font-bold text-slate-700">What your handoff names</p>
+                    @foreach (var i in HandoffCheck.Check(H, Patient, Sim.CurrentVitals))
+                    {
+                        <p class="flex items-start gap-2 text-sm @(i.Found ? "text-emerald-800" : "text-amber-900")" data-handoff-item="@i.Text" data-found="@(i.Found ? "true" : "false")">
+                            <LucideIcon Name="@(i.Found ? "circle-check" : "circle-alert")" Size="16" Class="shrink-0 mt-0.5" />
+                            <span>@i.Part: @i.Text@(i.Found ? "" : " (not found)")</span>
+                        </p>
+                    }
+                    <p class="text-xs text-slate-600">This checks only that the facts are there. Whether the handoff is right is for you and your instructor to judge.</p>
+                </div>
+            }
+        </div>
+    </details>
+
+    <details class="@Box" open="@(Work.Plans.Count > 0)" data-part="plans">
+        <summary class="@Head">Nursing care plan@(Work.Plans.Count > 0 ? $" ({Work.Plans.Count})" : "")</summary>
+        <div class="mt-3 space-y-4">
+            @for (var i = 0; i < Work.Plans.Count; i++)
+            {
+                var p = Work.Plans[i];
+                var id = $"p{i}";
+                <div class="rounded-2xl border border-slate-200 p-4 space-y-3" @key="p" data-plan="@(i + 1)">
+                    <div class="grid sm:grid-cols-2 gap-3">
+                        <Field Label="Subjective cues: what the patient says" Id="@($"{id}-subjective")" Rows="3" Value="@p.Subjective" ValueChanged="v => Set(() => p.Subjective = v)" />
+                        <Field Label="Objective cues: what you found" Id="@($"{id}-objective")" Rows="3" Value="@p.Objective" ValueChanged="v => Set(() => p.Objective = v)" />
+                    </div>
+                    <FindingChips OnPick="t => Set(() => p.Objective = FindingChips.Append(p.Objective, t))" />
+                    <Field Label="Nursing diagnosis: type the label from your reference" Id="@($"{id}-diagnosis")" Value="@p.Diagnosis" ValueChanged="v => Set(() => p.Diagnosis = v)" />
+                    <Field Label="Related to" Id="@($"{id}-related")" Value="@p.RelatedTo" ValueChanged="v => Set(() => p.RelatedTo = v)" />
+                    <Field Label="Goal: measurable, with a time frame" Id="@($"{id}-goal")" Rows="2" Value="@p.Goal" ValueChanged="v => Set(() => p.Goal = v)" />
+                    @for (var n = 0; n < p.Interventions.Count; n++)
+                    {
+                        var x = p.Interventions[n];
+                        <div class="grid sm:grid-cols-2 gap-3" @key="x" data-intervention>
+                            <Field Label="@($"Intervention {n + 1}")" Id="@($"{id}-do{n}")" Rows="2" Value="@x.Text" ValueChanged="v => Set(() => x.Text = v)" />
+                            <Field Label="Rationale" Id="@($"{id}-why{n}")" Rows="2" Value="@x.Rationale" ValueChanged="v => Set(() => x.Rationale = v)" />
+                        </div>
+                    }
+                    <button type="button" class="@Ui.Link" @onclick="() => p.Interventions.Add(new())" data-add-intervention>Add an intervention</button>
+                    <Field Label="Evaluation: was the goal met, and how do you know?" Id="@($"{id}-evaluation")" Rows="2" Value="@p.Evaluation" ValueChanged="v => Set(() => p.Evaluation = v)" />
+                    <button type="button" class="text-sm font-semibold text-red-700 hover:underline" @onclick="() => Set(() => Work.Plans.Remove(p))">Remove this plan</button>
+                </div>
+            }
+            <button type="button" class="@Ui.Secondary" @onclick="() => Set(() => Work.Plans.Add(new()))" data-add-plan>@(Work.Plans.Count == 0 ? "Start a care plan" : "Add another diagnosis")</button>
+        </div>
+    </details>
+
+    <details class="@Box" open="@(Work.Charts.Count > 0)" data-part="charts">
+        <summary class="@Head">FDAR notes charted during the case (@Work.Charts.Count)</summary>
+        <div class="mt-3">
+            @if (Work.Charts.Count == 0)
+            {
+                <p class="text-sm text-slate-600">None. Next time, open the Report tab during the case and choose "Document".</p>
+            }
+            else
+            {
+                <FdarTable Notes="Work.Charts" />
+            }
+        </div>
+    </details>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public WrittenWork Work { get; set; } = new();
+    [Parameter] public Patient? Patient { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private const string Box = "rounded-2xl border border-studio-border p-4";
+    private const string Head = "cursor-pointer text-sm font-bold text-slate-900";
+
+    private IsbarHandoff H => Work.Handoff;
+
+    private Task Set(Action change)
+    {
+        change();
+        return OnChanged.InvokeAsync();
+    }
+}

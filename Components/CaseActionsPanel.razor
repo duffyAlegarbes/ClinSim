@@ -101,6 +101,10 @@
     }
 </section>
 
+@if (charting != null)
+{
+    <ChartDialog OnSave="SaveChart" OnClose="() => charting = null" />
+}
 @if (dialogAction != null)
 {
     <ChoiceDialog Action="dialogAction" PatientName="@PatientName" Outcome="dialogOutcome" OnSubmit="SubmitChoices" OnClose="CloseDialog" />
@@ -125,6 +129,7 @@
     private bool messageWarn;
     private CaseAction? dialogAction;
     private ActionOutcome? dialogOutcome;
+    private CaseAction? charting;
 
     protected override void OnInitialized() => Sim.OnCaseChanged += Refresh;
     public void Dispose() => Sim.OnCaseChanged -= Refresh;
@@ -155,6 +160,11 @@
             Show(ActionOutcome.Rejected($"First: {string.Join(", ", missing)}."));
             return;
         }
+        if (a.Category == "document")
+        {
+            charting = a;
+            return;
+        }
         if (a.Choices.Count > 0)
         {
             dialogAction = a;
@@ -169,6 +179,13 @@
         if (dialogAction == null) return;
         dialogOutcome = Sim.Perform(dialogAction.Id, answers);
         Show(dialogOutcome);
+    }
+
+    private void SaveChart(FdarNote note)
+    {
+        if (charting == null) return;
+        Show(Sim.Chart(charting.Id, note));
+        charting = null;
     }
 
     private void CloseDialog()

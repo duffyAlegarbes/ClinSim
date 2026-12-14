@@ -1,0 +1,27 @@
+@* What the student did in the case, with times (Phase 26): the instructor compares the charting with it. *@
+@inject CaseService Cases
+
+<details class="rounded-2xl border border-slate-200 p-3" data-student-log>
+    <summary class="cursor-pointer text-sm font-bold text-slate-900">What the student did (@Log.Count action@(Log.Count == 1 ? "" : "s"))</summary>
+    <ol class="mt-2 space-y-1 text-sm text-slate-800">
+        @foreach (var a in Log)
+        {
+            <li class="flex gap-3" data-log-action="@a.Id"><span class="font-mono text-xs text-slate-600 w-12 shrink-0 pt-0.5">@CaseScorer.Clock(a.Seconds)</span><span>@Name(a.Id)@(a.Correct ? "" : " (wrong answers)")</span></li>
+        }
+    </ol>
+</details>
+
+@code {
+    [Parameter, EditorRequired] public List<LoggedAction> Log { get; set; } = new();
+    [Parameter] public string? CaseId { get; set; }
+
+    private CaseDefinition? def;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!string.IsNullOrEmpty(CaseId)) def = await Cases.GetCaseAsync(CaseId);
+    }
+
+    // An instructor's own case is not among the built-in files; its ids are readable enough.
+    private string Name(string id) => def?.Action(id)?.Label ?? id.Replace('-', ' ');
+}

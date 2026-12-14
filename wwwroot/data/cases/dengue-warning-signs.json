@@ -2,6 +2,7 @@
   "schemaVersion": 2,
   "scenarioId": "dengue-warning-signs",
   "reviewStatus": "draft",
+  "npAreas": ["NP1", "NP3"],
   "reviewNotes": "TODO(faculty): New in case engine v2 (Phase 21), all unreviewed: the states and their values (shock: HR 136, BP 78/64, urine 5 mL/hour; responding to fluids: HR 104, BP 104/76, urine 40 mL/hour), the starting urine output (20 mL/hour) and pain score (7), the 3-minute window before decompensation and the 5-minute limit for starting fluids (compressed time), the history answers, the tourniquet test, abdominal and skin findings, the CBC (Hct 48%, platelets 85,000/µL) and NS1 result, the ISBAR options and the ibuprofen distractor. The fluid rate comes from the case objective (5-7 mL/kg/hour); the scenario's open question on compensated shock versus warning signs still applies and decides that rate.",
   "baseline": { "urineOutput": 20, "fluidBalance": 0, "pain": 7, "gcs": 15 },
   "initialState": "baseline",
@@ -128,12 +129,12 @@
     { "id": "no-nsaid", "kind": "must-not", "action": "ibuprofen", "reason": "NSAIDs increase bleeding risk in dengue." }
   ],
   "objectives": [
-    { "id": "obj-warning-signs", "text": "Identify Dengue Warning Signs during the critical phase of defervescence.", "rubric": "noticing", "evidence": ["ask-course", "palpate-abdomen", "inspect-skin"] },
-    { "id": "obj-pulse-pressure", "text": "Calculate narrowed pulse pressure (≤ 20 mmHg) indicating impending Dengue Shock.", "rubric": "interpreting", "evidence": ["vitals", "pulse-pressure"] },
-    { "id": "obj-labs", "text": "Order STAT complete blood count (Hematocrit and Platelet count) and Dengue NS1/IgM.", "rubric": "noticing", "evidence": ["order-cbc", "order-ns1"] },
-    { "id": "obj-fluids", "text": "Initiate isotonic crystalloid infusion (0.9% NaCl or Plasmalyte) at 5–7 mL/kg/hour.", "rubric": "responding", "evidence": ["crystalloid"] },
-    { "id": "obj-reassess", "text": "Reassess vital signs and urine output after starting fluids.", "rubric": "responding", "evidence": ["vitals", "urine-check"], "afterAny": ["crystalloid"] },
-    { "id": "obj-escalate", "text": "Escalate to the physician using ISBAR.", "rubric": "responding", "evidence": ["isbar-call"] }
+    { "id": "obj-warning-signs", "text": "Identify Dengue Warning Signs during the critical phase of defervescence.", "rubric": "noticing", "evidence": ["ask-course", "palpate-abdomen", "inspect-skin"], "outcomes": ["PO1", "PO2"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-pulse-pressure", "text": "Calculate narrowed pulse pressure (≤ 20 mmHg) indicating impending Dengue Shock.", "rubric": "interpreting", "evidence": ["vitals", "pulse-pressure"], "outcomes": ["PO1", "PO3"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-labs", "text": "Order STAT complete blood count (Hematocrit and Platelet count) and Dengue NS1/IgM.", "rubric": "noticing", "evidence": ["order-cbc", "order-ns1"], "outcomes": ["PO1", "PO2"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-fluids", "text": "Initiate isotonic crystalloid infusion (0.9% NaCl or Plasmalyte) at 5–7 mL/kg/hour.", "rubric": "responding", "evidence": ["crystalloid"], "outcomes": ["PO2", "PO3"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-reassess", "text": "Reassess vital signs and urine output after starting fluids.", "rubric": "responding", "evidence": ["vitals", "urine-check"], "afterAny": ["crystalloid"], "outcomes": ["PO2", "PO3"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-escalate", "text": "Escalate to the physician using ISBAR.", "rubric": "responding", "evidence": ["isbar-call"], "outcomes": ["PO5", "PO7"], "keyAreas": ["Communication", "Collaboration and teamwork"] }
   ],
   "debrief": {
     "takeaways": [

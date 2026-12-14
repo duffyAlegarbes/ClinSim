@@ -2,6 +2,7 @@
   "schemaVersion": 2,
   "scenarioId": "postpartum-hemorrhage",
   "reviewStatus": "draft",
+  "npAreas": ["NP2", "NP5"],
   "reviewNotes": "TODO(faculty): New in case engine v2 (Phase 21), all unreviewed: the blood volume (4,300 mL) and bleeding rates (4 mL/s untreated, 1 mL/s with massage, 0.2 mL/s with oxytocin running; compressed time), the 1,200 and 1,500 mL thresholds for deepening shock, the state values (shock: HR 138, BP 72/45, SpO2 93, GCS 13; slowing: HR 118, BP 92/58; controlled: HR 104, BP 100/64), the fundal findings by state, the 4 Ts question, the methylergonovine order (0.2 mg IM) and its checks, the ISBAR options and the 'wait and recheck' distractor. The oxytocin regimen (20 IU in 1 L normal saline at 60 drops/min) is the case objective's; the scenario's open question on it still applies. Objective 3 names second-line uterotonics: they are offered but not required for the objective; decide whether they should be.",
   "baseline": { "bloodLoss": 700, "bloodVolume": 4300, "urineOutput": 25, "fluidBalance": 0, "gcs": 15 },
   "initialState": "baseline",
@@ -146,12 +147,12 @@
     { "id": "oxytocin-in-time", "kind": "must-do", "action": "oxytocin", "withinSeconds": 300, "reason": "Atony needs a uterotonic promptly." }
   ],
   "objectives": [
-    { "id": "obj-atony", "text": "Identify uterine atony as the primary cause of immediate postpartum hemorrhage (the 4 Ts: Tone).", "rubric": "interpreting", "evidence": ["palpate-fundus", "four-ts"] },
-    { "id": "obj-massage", "text": "Initiate immediate vigorous bimanual fundal massage until uterus becomes firm.", "rubric": "responding", "evidence": ["fundal-massage"] },
-    { "id": "obj-uterotonics", "text": "Administer Oxytocin 20 units in 1L Normal Saline at 60 drops/min and second-line uterotonics (Methylergonovine / Misoprostol).", "rubric": "responding", "evidence": ["oxytocin"] },
-    { "id": "obj-access", "text": "Insert two large-bore IV lines (16G or 18G) and catheterize bladder to relieve uterine displacement.", "rubric": "responding", "evidence": ["iv-two-lines", "foley"] },
-    { "id": "obj-monitor", "text": "Quantify blood loss and monitor vital signs.", "rubric": "noticing", "evidence": ["blood-loss-check", "vitals"] },
-    { "id": "obj-escalate", "text": "Escalate to the physician using ISBAR.", "rubric": "responding", "evidence": ["isbar-call"] }
+    { "id": "obj-atony", "text": "Identify uterine atony as the primary cause of immediate postpartum hemorrhage (the 4 Ts: Tone).", "rubric": "interpreting", "evidence": ["palpate-fundus", "four-ts"], "outcomes": ["PO1", "PO3"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-massage", "text": "Initiate immediate vigorous bimanual fundal massage until uterus becomes firm.", "rubric": "responding", "evidence": ["fundal-massage"], "outcomes": ["PO2", "PO3"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-uterotonics", "text": "Administer Oxytocin 20 units in 1L Normal Saline at 60 drops/min and second-line uterotonics (Methylergonovine / Misoprostol).", "rubric": "responding", "evidence": ["oxytocin"], "outcomes": ["PO2", "PO3"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-access", "text": "Insert two large-bore IV lines (16G or 18G) and catheterize bladder to relieve uterine displacement.", "rubric": "responding", "evidence": ["iv-two-lines", "foley"], "outcomes": ["PO2", "PO3"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-monitor", "text": "Quantify blood loss and monitor vital signs.", "rubric": "noticing", "evidence": ["blood-loss-check", "vitals"], "outcomes": ["PO1", "PO2"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-escalate", "text": "Escalate to the physician using ISBAR.", "rubric": "responding", "evidence": ["isbar-call"], "outcomes": ["PO5", "PO7"], "keyAreas": ["Communication", "Collaboration and teamwork"] }
   ],
   "debrief": {
     "takeaways": [

@@ -12,6 +12,7 @@
     "scenarioId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
     "reviewStatus": { "enum": ["draft", "reviewed"] },
     "reviewNotes": { "type": ["string", "null"] },
+    "npAreas": { "type": "array", "items": { "enum": ["NP1", "NP2", "NP3", "NP4", "NP5"] } },
     "baseline": { "type": "object", "propertyNames": { "$ref": "#/$defs/param" }, "additionalProperties": { "type": "number" } },
     "shown": { "type": "array", "items": { "$ref": "#/$defs/param" } },
     "initialState": { "$ref": "#/$defs/id" },
@@ -174,7 +175,9 @@
         "rubric": { "enum": ["noticing", "interpreting", "responding"] },
         "evidence": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/id" } },
         "withinSeconds": { "type": "integer", "minimum": 1 },
-        "afterAny": { "type": "array", "items": { "$ref": "#/$defs/id" } }
+        "afterAny": { "type": "array", "items": { "$ref": "#/$defs/id" } },
+        "outcomes": { "type": "array", "items": { "type": "string", "pattern": "^PO([1-9]|1[0-4])$" } },
+        "keyAreas": { "type": "array", "items": { "type": "string", "minLength": 1 } }
       }
     }
   }

@@ -107,6 +107,8 @@ public static class CaseValidator
         }
         foreach (var (id, label, _) in CaseScorer.Dimensions.Where(d => d.Id != "reflecting"))
             if (!def.Objectives.Any(o => o.Rubric == id)) Add("Objectives", $"No objective is about {label} (Lasater rubric).", blocks: false);
+        if (def.NpAreas.Count == 0 || def.Objectives.Any(o => o.Outcomes.Count == 0 || o.KeyAreas.Count == 0))
+            Add("Objectives", "Tag the PNLE areas, and the program outcomes and key areas of every objective, so the case is complete in the curriculum map.", blocks: false);
         if (def.CriticalActions.Count == 0) Add("Objectives", "Add at least one critical action: what must, or must not, happen for the patient to be safe.");
         foreach (var c in def.CriticalActions)
         {

@@ -7,6 +7,7 @@
 @inject OfflineStorageService Storage
 @inject SyncService Sync
 @inject AccountService Account
+@inject ScenarioProvider Scenarios
 @implements IDisposable
 
 @*
@@ -54,7 +55,7 @@ else
             }
             else if (attempt.HandedIn)
             {
-                <p>Handed in. Your reactions and reflection below go to your instructor too; you can improve them until they are graded. <a class="font-bold text-studio-blue hover:underline" href="@($"assignments/result/{attempt.SubmissionId}")">See your result</a></p>
+                <p>Handed in. What you write below goes to your instructor too; you can improve it until it is graded. <a class="font-bold text-studio-blue hover:underline" href="@($"assignments/result/{attempt.SubmissionId}")">See your result</a></p>
             }
             else
             {
@@ -88,7 +89,7 @@ else
     <section class="bg-white border border-studio-border rounded-panel p-6 shadow-soft space-y-3" aria-labelledby="pearls-reactions" data-pearls="reactions">
         <h2 id="pearls-reactions" class="text-sm font-bold text-slate-900 flex items-center gap-2"><span class="font-mono text-studio-blue">1</span> Reactions</h2>
         <label for="reactions" class="block text-xs text-slate-600">How are you feeling after this case? Note anything that surprised you.</label>
-        <textarea id="reactions" rows="3" @bind="reactions" @bind:after="SaveNotes" data-reactions
+        <textarea id="reactions" rows="3" @bind="work.Reactions" @bind:after="SaveNotes" data-reactions
                   class="w-full rounded-2xl border border-studio-border p-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-studio-blue"></textarea>
     </section>
 
@@ -206,26 +207,27 @@ else
             Reflection (Lasater: Reflecting). What went well, what would you do differently next time, and why?
             Do not write real patient details.
         </label>
-        <textarea id="reflection" rows="5" @bind="reflection" @bind:after="SaveNotes" data-reflection
+        <textarea id="reflection" rows="5" @bind="work.Reflection" @bind:after="SaveNotes" data-reflection
                   class="w-full rounded-2xl border border-studio-border p-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-studio-blue"></textarea>
         @if (saved)
         {
             <p class="text-caption text-emerald-700" role="status" data-saved>@(Account.IsSignedIn ? "Saved. It uploads to your account." : "Saved on this device.")</p>
         }
     </section>
+
+    <WriteUp Work="work" Patient="patient" OnChanged="SaveNotes" />
 </div>
 }
 
 @code {
     private DebriefReport? report;
-    private string reactions = "";
-    private string reflection = "";
+    private WrittenWork work = new();
+    private Patient? patient;
     private bool saved;
 
     private SimulationResult? attempt;
     // Notes written while the case still runs: the attempt is saved only when it ends.
-    private string ReactionsKey => $"debrief:{Sim.RunId}:reactions";
-    private string ReflectionKey => $"debrief:{Sim.RunId}:reflection";
+    private string NotesKey => $"debrief:{Sim.RunId}";
 
     protected override async Task OnInitializedAsync()
     {
@@ -233,8 +235,10 @@ else
         report = CaseScorer.Score(Sim);
         Sync.Changed += OnSynced;
         var saved = Sim.Ended ? (await Storage.GetSessionsAsync()).FirstOrDefault(s => s.Id == Sim.RunId) : null;
-        reactions = saved?.Reactions ?? await Storage.GetSettingAsync(ReactionsKey);
-        reflection = saved?.Reflection ?? await Storage.GetSettingAsync(ReflectionKey);
+        if (saved != null) work = saved.Written();
+        else if (await Storage.GetSettingAsync(NotesKey) is { Length: > 0 } json) work = System.Text.Json.JsonSerializer.Deserialize<WrittenWork>(json) ?? new();
+        work.Charts = Sim.ChartNotes.ToList();
+        patient = (await Scenarios.GetScenarioByIdAsync(Sim.ScenarioId))?.Patient;
         if (!Sim.Ended || Sim.ScenarioId == ContentService.PreviewId) return; // an instructor's preview is not an attempt
         attempt = saved ?? CaseScorer.ToResult(report, Sim);
         if (saved == null) await SaveAttempt();
@@ -252,8 +256,7 @@ else
     private async Task SaveAttempt()
     {
         if (attempt == null) return;
-        attempt.Reactions = reactions;
-        attempt.Reflection = reflection;
+        attempt.Write(work);
         attempt.Synced = false;
         await Storage.SaveSessionAsync(attempt);
         Sync.Queue(attempt.SubmissionId != null ? 200 : 4000);
@@ -267,8 +270,7 @@ else
         }
         else
         {
-            await Storage.SaveSettingAsync(ReactionsKey, reactions);
-            await Storage.SaveSettingAsync(ReflectionKey, reflection);
+            await Storage.SaveSettingAsync(NotesKey, System.Text.Json.JsonSerializer.Serialize(work));
         }
         saved = true;
     }

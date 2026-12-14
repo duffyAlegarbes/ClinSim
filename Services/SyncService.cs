@@ -87,7 +87,7 @@ public class SyncService(BackendClient backend, AccountService account, OfflineS
             // Notes typed during the upload stay unsynced, so they go up next time.
             var now = (await storage.GetSessionsAsync()).FirstOrDefault(x => x.Id == s.Id);
             if (now != null && s.SubmissionId != null) await HandInAsync(now);
-            if (now == null || now.Reactions != s.Reactions || now.Reflection != s.Reflection) continue;
+            if (now == null || Text(now) != Text(s)) continue;
             now.Synced = true;
             await storage.SaveSessionAsync(now);
         }
@@ -98,12 +98,14 @@ public class SyncService(BackendClient backend, AccountService account, OfflineS
     {
         try
         {
-            await backend.RpcAsync("submit_case", new { p_id = s.SubmissionId, p_log = s.Actions, p_elapsed = s.TimeElapsedSeconds, p_written = new WrittenWork { Reactions = s.Reactions, Reflection = s.Reflection } });
+            await backend.RpcAsync("submit_case", new { p_id = s.SubmissionId, p_log = s.Actions, p_elapsed = s.TimeElapsedSeconds, p_written = s.Written() });
             (s.HandedIn, s.HandInError) = (true, null);
         }
         catch (BackendException ex) when (ex.Kind == BackendErrorKind.Rejected) { s.HandInError = ex.Message; } // do not block the other work
         await storage.SaveSessionAsync(s);
     }
+
+    private static string Text(SimulationResult s) => JsonSerializer.Serialize(s.Written());
 
     private static AttemptDto Upload(SimulationResult s) => new()
     {
@@ -116,6 +118,7 @@ public class SyncService(BackendClient backend, AccountService account, OfflineS
         DeviceResult = new() { Title = s.Title, Score = s.Score, Met = s.ObjectivesMet, Total = s.ObjectivesTotal, Critical = s.CriticalFailures, Passed = s.Passed },
         Reactions = s.Reactions,
         Reflection = s.Reflection,
+        Written = s.Written(),
     };
 
     /// <summary>Adds attempts made on the student's other devices. Local ones are never overwritten.</summary>
@@ -125,13 +128,17 @@ public class SyncService(BackendClient backend, AccountService account, OfflineS
         foreach (var a in await backend.RpcAsync<List<AttemptDto>>("my_attempts") ?? new())
         {
             if (have.Contains(a.Id)) continue;
-            await storage.SaveSessionAsync(new SimulationResult
+            var result = new SimulationResult
             {
                 Id = a.Id, Kind = a.Kind, ScenarioId = a.ContentId, Title = a.DeviceResult.Title, Score = a.DeviceResult.Score,
                 ObjectivesMet = a.DeviceResult.Met, ObjectivesTotal = a.DeviceResult.Total, CriticalFailures = a.DeviceResult.Critical,
                 Passed = a.DeviceResult.Passed, TimeElapsedSeconds = a.ElapsedSeconds, CompletedAt = a.FinishedAt,
-                Actions = a.Log.Actions, Reactions = a.Reactions, Reflection = a.Reflection, Synced = true,
-            });
+                Actions = a.Log.Actions, Synced = true,
+            };
+            a.Written.Reactions = a.Reactions;
+            a.Written.Reflection = a.Reflection;
+            result.Write(a.Written);
+            await storage.SaveSessionAsync(result);
         }
     }
 
@@ -206,6 +213,7 @@ public class SyncService(BackendClient backend, AccountService account, OfflineS
         public DeviceResultDto DeviceResult { get; set; } = new();
         public string Reactions { get; set; } = "";
         public string Reflection { get; set; } = "";
+        public WrittenWork Written { get; set; } = new();
     }
 
     private sealed class AttemptLog

@@ -2,6 +2,7 @@
   "schemaVersion": 2,
   "scenarioId": "community-acquired-pneumonia",
   "reviewStatus": "draft",
+  "npAreas": ["NP3"],
   "reviewNotes": "TODO(faculty): New in case engine v2 (Phase 21), all unreviewed: the states and values (sepsis progressing after 5 minutes without antibiotics: HR 112, BP 96/60, RR 28, SpO2 89, temperature 39.0; treatment started: HR 92, RR 22, temperature 38.2), the oxygen response (SpO2 95 by nasal cannula), the 10-minute limit for the first antibiotic dose (compressed time for 'within 4 hours'), the BUN (18 mg/dL) used for CURB-65 (score 1, for age), the CBC, chest X-ray and Gram stain results, the antibiotic orders (ceftriaxone 2 g IV once daily with azithromycin 500 mg orally once daily) and their checks, the ISBAR options and the 'wait for cultures' distractor. The scenario's open questions (antibiotic choice and 4-hour timing against the 2021 Philippine CAP guideline, CURB-65/CRB-65 teaching) still apply.",
   "baseline": { "gcs": 15, "pain": 5 },
   "initialState": "baseline",
@@ -141,11 +142,11 @@
     { "id": "no-delay", "kind": "must-not", "action": "wait-cultures", "reason": "Waiting for culture results delays life-saving antibiotics." }
   ],
   "objectives": [
-    { "id": "obj-curb", "text": "Calculate the CURB-65 / CRB-65 score to determine inpatient vs outpatient admission.", "rubric": "interpreting", "evidence": ["check-mental", "order-labs", "curb65"] },
-    { "id": "obj-consolidation", "text": "Recognize physical signs of pulmonary consolidation (bronchial breath sounds, egophony).", "rubric": "noticing", "evidence": ["auscultate-lungs", "palpate-fremitus", "consolidation"] },
-    { "id": "obj-cultures", "text": "Obtain sputum Gram stain and blood cultures prior to antibiotic initiation.", "rubric": "responding", "evidence": ["sputum-gram", "blood-cultures"] },
-    { "id": "obj-antibiotics", "text": "Administer empiric antibiotics (beta-lactam + macrolide) within 4 hours of arrival.", "rubric": "responding", "evidence": ["ceftriaxone", "azithromycin"], "afterAny": ["blood-cultures"] },
-    { "id": "obj-escalate", "text": "Escalate to the physician using ISBAR.", "rubric": "responding", "evidence": ["isbar-call"] }
+    { "id": "obj-curb", "text": "Calculate the CURB-65 / CRB-65 score to determine inpatient vs outpatient admission.", "rubric": "interpreting", "evidence": ["check-mental", "order-labs", "curb65"], "outcomes": ["PO1", "PO3"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-consolidation", "text": "Recognize physical signs of pulmonary consolidation (bronchial breath sounds, egophony).", "rubric": "noticing", "evidence": ["auscultate-lungs", "palpate-fremitus", "consolidation"], "outcomes": ["PO1", "PO2"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-cultures", "text": "Obtain sputum Gram stain and blood cultures prior to antibiotic initiation.", "rubric": "responding", "evidence": ["sputum-gram", "blood-cultures"], "outcomes": ["PO2", "PO3"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-antibiotics", "text": "Administer empiric antibiotics (beta-lactam + macrolide) within 4 hours of arrival.", "rubric": "responding", "evidence": ["ceftriaxone", "azithromycin"], "afterAny": ["blood-cultures"], "outcomes": ["PO2", "PO3"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-escalate", "text": "Escalate to the physician using ISBAR.", "rubric": "responding", "evidence": ["isbar-call"], "outcomes": ["PO5", "PO7"], "keyAreas": ["Communication", "Collaboration and teamwork"] }
   ],
   "debrief": {
     "takeaways": [

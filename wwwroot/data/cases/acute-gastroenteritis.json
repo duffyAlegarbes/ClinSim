@@ -2,6 +2,7 @@
   "schemaVersion": 2,
   "scenarioId": "acute-gastroenteritis",
   "reviewStatus": "draft",
+  "npAreas": ["NP3", "NP4"],
   "reviewNotes": "TODO(faculty): New in case engine v2 (Phase 21), all unreviewed: the ongoing loss (fluid balance -1 mL/s, compressed time) and starting urine output (20 mL/hour), the states and values (severe dehydration after 4 minutes: HR 124, BP 86/58, urine 5 mL/hour; rehydrating: HR 92, BP 110/70, urine 40 mL/hour), the 5-minute limit for starting rehydration, the dehydration classification ('some'), the ORS order (75 mL/kg over 4 hours, WHO Plan B) and its checks, the IV Plain Lactated Ringer's option for persistent vomiting, the history and examination findings, the stool and electrolyte results, the teaching options, the ISBAR options and the 'nothing by mouth' distractor. The scenario's open questions still apply: some versus severe dehydration for HR 105 and BP 100/65, the IV fluid choice, and zinc (recommended for children under 5; this patient is 19, so the teaching options leave zinc out).",
   "baseline": { "urineOutput": 20, "fluidBalance": 0, "pain": 6, "gcs": 15 },
   "initialState": "baseline",
@@ -136,12 +137,12 @@
     { "id": "rehydration-in-time", "kind": "must-do", "anyOf": ["ors", "iv-plr"], "withinSeconds": 300, "reason": "Dehydration with ongoing losses needs replacement started promptly." }
   ],
   "objectives": [
-    { "id": "obj-assess", "text": "Assess degree of dehydration based on WHO/DOH diarrhea assessment matrix.", "rubric": "interpreting", "evidence": ["inspect-skin", "classify"] },
-    { "id": "obj-deficit", "text": "Calculate fluid deficit and maintenance requirements.", "rubric": "interpreting", "evidence": ["fluid-plan"] },
-    { "id": "obj-rehydrate", "text": "Initiate Oral Rehydration Salts (ORS) or IV Plasmalyte / Ringer's Lactate if vomiting persists.", "rubric": "responding", "evidence": ["ors"] },
-    { "id": "obj-teach", "text": "Educate on food safety, personal hygiene, and zinc supplementation.", "rubric": "responding", "evidence": ["health-teaching"] },
-    { "id": "obj-history", "text": "Take a focused history and vital signs.", "rubric": "noticing", "evidence": ["ask-onset", "ask-stool", "vitals"] },
-    { "id": "obj-reassess", "text": "Reassess hydration after starting replacement.", "rubric": "responding", "evidence": ["inspect-skin"], "afterAny": ["ors", "iv-plr"] }
+    { "id": "obj-assess", "text": "Assess degree of dehydration based on WHO/DOH diarrhea assessment matrix.", "rubric": "interpreting", "evidence": ["inspect-skin", "classify"], "outcomes": ["PO1", "PO3"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-deficit", "text": "Calculate fluid deficit and maintenance requirements.", "rubric": "interpreting", "evidence": ["fluid-plan"], "outcomes": ["PO1", "PO3"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-rehydrate", "text": "Initiate Oral Rehydration Salts (ORS) or IV Plasmalyte / Ringer's Lactate if vomiting persists.", "rubric": "responding", "evidence": ["ors"], "outcomes": ["PO2", "PO3"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-teach", "text": "Educate on food safety, personal hygiene, and zinc supplementation.", "rubric": "responding", "evidence": ["health-teaching"], "outcomes": ["PO2", "PO5"], "keyAreas": ["Health education", "Communication"] },
+    { "id": "obj-history", "text": "Take a focused history and vital signs.", "rubric": "noticing", "evidence": ["ask-onset", "ask-stool", "vitals"], "outcomes": ["PO1", "PO2"], "keyAreas": ["Safe and quality nursing care"] },
+    { "id": "obj-reassess", "text": "Reassess hydration after starting replacement.", "rubric": "responding", "evidence": ["inspect-skin"], "afterAny": ["ors", "iv-plr"], "outcomes": ["PO2", "PO3"], "keyAreas": ["Safe and quality nursing care"] }
   ],
   "debrief": {
     "takeaways": [
