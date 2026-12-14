@@ -5,9 +5,9 @@
 // wwwroot/data/backend.json is not changed. An instructor is approved and creates a class, a student joins by
 // code, work done offline uploads later and appears on a second device, and the account can be deleted.
 
-import { chromium } from 'playwright-core';
 import fs from 'node:fs';
-import path from 'node:path';
+import { chromium } from 'playwright-core';
+import { devices } from './lib/devices.mjs';
 import { startServer } from './lib/local-supabase.mjs';
 
 const base = (process.argv[2] ?? 'http://localhost:5086').replace(/\/$/, '');
@@ -21,35 +21,7 @@ const results = [];
 const errors = [];
 const check = (name, ok, detail = '') => { results.push(!!ok); console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`); };
 
-/** A separate browser profile: its own storage, like another computer. */
-const device = async (name) => {
-  const context = await browser.newContext({ viewport: { width: 1200, height: 900 }, acceptDownloads: true });
-  await context.route('**/data/backend.json', (r) => r.fulfill({ json: { url: api.url, publishableKey: 'sb_publishable_test' } }));
-  const page = await context.newPage();
-  page.on('pageerror', (e) => errors.push(`${name}: ${e}`));
-  page.on('console', (m) => m.type() === 'error' && !/ERR_INTERNET_DISCONNECTED|status of 400/.test(m.text()) && errors.push(`${name}: ${m.text()}`));
-  const go = async (route, ready) => { await page.goto(`${base}/${route}`); await page.waitForSelector(ready, { timeout: 60000 }); };
-  const signIn = async (email, password) => {
-    await go('account', '[data-sign-in]');
-    await page.fill('#email', email);
-    await page.fill('#password', password);
-    await page.click('[data-sign-in] button[type=submit]');
-  };
-  const signUp = async (f) => {
-    await go('account', '[data-tab=sign-up]');
-    await page.click('[data-tab=sign-up]');
-    await page.fill('#full-name', f.name);
-    await page.fill('#email', f.email);
-    await page.fill('#password', f.password);
-    if (f.number) await page.fill('#student-number', f.number);
-    if (f.teach) await page.check('#wants-instructor');
-    if (f.consent !== false) await page.check('#consent');
-    await page.click('[data-sign-up] button[type=submit]');
-  };
-  const shot = async (file) => { if (!shots) return; fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, `${file}.png`), fullPage: true }); };
-  const synced = () => page.waitForSelector('[data-sync-state=Synced]', { timeout: 20000 });
-  return { context, page, go, signIn, signUp, shot, synced };
-};
+const device = devices({ browser, api, base, shots, errors });
 
 try {
   const prof = await device('instructor');

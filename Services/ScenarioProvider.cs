@@ -19,9 +19,10 @@ public class ScenarioProvider
 
     private static HashSet<string>? _playable;
 
-    public static bool IsPlayable(string? id) => id != null && PlayableScenarioIds.Contains(id);
+    public static bool IsPlayable(string? id) => id != null && (PlayableScenarioIds.Contains(id) || ContentService.IsAuthoredCase(id));
 
     private readonly HttpClient _http;
+    private readonly ContentService? _content;
     private List<Scenario>? _cachedScenarios;
 
     internal static readonly JsonSerializerOptions JsonOptions = new()
@@ -44,12 +45,21 @@ public class ScenarioProvider
         "community-acquired-pneumonia.json"
     };
 
-    public ScenarioProvider(HttpClient http)
+    public ScenarioProvider(HttpClient http, ContentService? content = null)
     {
         _http = http;
+        _content = content;
     }
 
+    /// <summary>The built-in cases, then the instructors' reviewed cases. Not the case being previewed.</summary>
     public async Task<List<Scenario>> GetScenariosAsync()
+    {
+        var builtIn = await GetBuiltInAsync();
+        if (_content == null) return builtIn;
+        return builtIn.Concat((await _content.CasesAsync()).Select(c => c.Scenario).Where(s => s.Id != ContentService.PreviewId)).ToList();
+    }
+
+    private async Task<List<Scenario>> GetBuiltInAsync()
     {
         if (_cachedScenarios != null && _cachedScenarios.Any())
             return _cachedScenarios;
@@ -82,9 +92,12 @@ public class ScenarioProvider
         return _cachedScenarios;
     }
 
+    /// <summary>The case with this id. An unknown id gives the first case, except an instructor's case that was taken back: null.</summary>
     public async Task<Scenario?> GetScenarioByIdAsync(string id)
     {
-        var all = await GetScenariosAsync();
+        if (ContentService.IsAuthoredCase(id))
+            return _content == null ? null : (await _content.CasesAsync()).FirstOrDefault(c => c.Scenario.Id == id)?.Scenario;
+        var all = await GetBuiltInAsync();
         return all.FirstOrDefault(s => string.Equals(s.Id, id, StringComparison.OrdinalIgnoreCase))
                ?? all.FirstOrDefault();
     }

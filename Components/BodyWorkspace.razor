@@ -125,7 +125,7 @@
         }
         else if (ManifestStructure != null)
         {
-            <PartCard Selection="selection" Structures="manifest" />
+            <PartCard Selection="@(selection with { StructureId = ManifestStructure.Id })" Structures="manifest" />
         }
         else
         {
@@ -221,13 +221,18 @@
     private string announcement = "";
     private bool disposed;
 
+    private IReadOnlyList<AuthoredNote> notes = Array.Empty<AuthoredNote>();
+
+    /// <summary>The study note for the selected part: a reviewed instructor's note linked to it, else the built-in mapping.</summary>
     private AnatomyStructure? ManifestStructure =>
-        selection?.StructureId is { } id ? manifest.FirstOrDefault(s => s.Id == id) : null;
+        (selectedEntry?.Name ?? selection?.PartId) is { } part && notes.FirstOrDefault(n => n.Parts.Contains(part)) is { } note ? note.Structure
+        : selection?.StructureId is { } id ? manifest.FirstOrDefault(s => s.Id == id) : null;
 
     protected override async Task OnInitializedAsync()
     {
         config = await Body.GetConfigAsync();
         manifest = await Catalog.GetStructuresAsync();
+        notes = await Catalog.GetNotesAsync();
         foreach (var s in config.Systems)
             systems[s.Id] = new SystemState { On = s.DefaultOn, Loaded = s.DefaultOn };
         organ = await Body.GetOrganAsync(Organ);

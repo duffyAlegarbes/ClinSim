@@ -1,0 +1,420 @@
+@* Case builder (Batch 2, Phase 24): a form over case schema v2. Everything is edited in place in AuthoredCase;
+   AuthorItem.razor saves, checks and previews it. *@
+
+<div role="tablist" aria-label="Parts of the case" class="flex flex-wrap gap-2">
+    @foreach (var t in Tabs)
+    {
+        var count = Problems.Count(p => p.Where == t && p.Blocks);
+        <button type="button" role="tab" aria-selected="@(tab == t ? "true" : "false")" @onclick="() => tab = t" data-case-tab="@t"
+                class="px-4 py-2 rounded-full text-sm font-bold border @(tab == t ? "bg-studio-blue text-white border-studio-blue" : "bg-white text-slate-700 border-studio-border hover:bg-slate-50")">
+            @t@(count > 0 ? $" ({count} to fix)" : "")
+        </button>
+    }
+</div>
+
+<fieldset disabled="@ReadOnly" class="space-y-6">
+@if (tab == "Patient")
+{
+    <section class="@Ui.Card">
+        <h2 class="text-lg font-bold text-slate-900">Briefing</h2>
+        <Field Label="Situation (shown in the case library and briefing)" Id="case-description" Rows="3" @bind-Value="S.Description" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <SelectField Label="Type" Id="case-category" Options="Types" Value="@S.Category.ToString()" ValueChanged="v => S.Category = Enum.Parse<ScenarioCategory>(v)" />
+            <SelectField Label="Difficulty" Id="case-difficulty" Options="Levels" Value="@S.Difficulty.ToString()" ValueChanged="v => S.Difficulty = Enum.Parse<DifficultyLevel>(v)" />
+            <SelectField Label="Organ shown in 3D" Id="case-organ" Empty="Choose" Options="organs" @bind-Value="S.PrimaryOrganSystem" />
+            <NumberField Label="Expected minutes" Id="case-minutes" Value="S.EstimatedDurationMinutes" ValueChanged="v => S.EstimatedDurationMinutes = (int)(v ?? 10)" />
+        </div>
+    </section>
+    <section class="@Ui.Card">
+        <h2 class="text-lg font-bold text-slate-900">Patient</h2>
+        <p class="text-sm text-slate-600">Use a made-up person. Never enter a real patient's details.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Field Label="Name" Id="pt-name" @bind-Value="S.Patient.FullName" />
+            <NumberField Label="Age" Id="pt-age" Value="S.Patient.Age" ValueChanged="v => S.Patient.Age = (int)(v ?? 0)" />
+            <SelectField Label="Sex" Id="pt-gender" Options="Sexes" @bind-Value="S.Patient.Gender" />
+            <Field Label="Bed or place" Id="pt-bed" @bind-Value="S.Patient.BedLocation" />
+        </div>
+        <Field Label="Chief complaint" Id="pt-complaint" Rows="2" @bind-Value="S.Patient.ChiefComplaint" />
+        <Field Label="History" Id="pt-history" Rows="3" @bind-Value="S.Patient.MedicalHistory" />
+    </section>
+    <section class="@Ui.Card">
+        <h2 class="text-lg font-bold text-slate-900">Starting vital signs</h2>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <NumberField Label="Systolic BP (mmHg)" Id="v-sys" Value="V.BloodPressureSystolic" ValueChanged="v => V.BloodPressureSystolic = (int)(v ?? 0)" />
+            <NumberField Label="Diastolic BP (mmHg)" Id="v-dia" Value="V.BloodPressureDiastolic" ValueChanged="v => V.BloodPressureDiastolic = (int)(v ?? 0)" />
+            <NumberField Label="Heart rate (/min)" Id="v-hr" Value="V.HeartRate" ValueChanged="v => V.HeartRate = (int)(v ?? 0)" />
+            <NumberField Label="Respiratory rate (/min)" Id="v-rr" Value="V.RespiratoryRate" ValueChanged="v => V.RespiratoryRate = (int)(v ?? 0)" />
+            <NumberField Label="SpO₂ (%)" Id="v-spo2" Value="V.OxygenSaturation" ValueChanged="v => V.OxygenSaturation = (int)(v ?? 0)" />
+            <NumberField Label="Temperature (°C)" Id="v-temp" Value="V.TemperatureCelsius" ValueChanged="v => V.TemperatureCelsius = v ?? 0" />
+        </div>
+        <ParamRows Label="Other starting values (glucose, GCS, pain...)" Id="baseline" Values="C.Baseline" Changed="(p, v) => PutNumber(C.Baseline, p, v)" Start="StartValue" Without="BedsideVitals" />
+    </section>
+}
+else if (tab == "States")
+{
+    <p class="text-sm text-slate-600">A state is how the patient is doing: the start, getting worse, getting better. Say where the vital signs go in each one, and what moves the patient into it.</p>
+    <div class="sm:w-1/2"><SelectField Label="The case starts in" Id="initial-state" Empty="Choose" Options="States" @bind-Value="C.InitialState" /></div>
+    @for (var n = 0; n < C.States.Count; n++)
+    {
+        var s = C.States[n];
+        var id = $"s{n}";
+        <section class="@Ui.Card" @key="s" data-state="@s.Label" aria-label="@($"State {s.Label}")">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Field Label="Name of the state" Id="@($"{id}-label")" @bind-Value="s.Label" />
+                <SelectField Label="The patient is" Id="@($"{id}-kind")" Options="StateKinds" @bind-Value="s.Kind" />
+            </div>
+            <Field Label="What is happening" Id="@($"{id}-description")" Rows="2" @bind-Value="s.Description" />
+            <Field Label="What the student sees (breathing, behaviour)" Id="@($"{id}-presentation")" @bind-Value="s.Presentation" />
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <ParamRows Label="Vital signs move to" Id="@($"{id}-targets")" Values="s.Targets.ToDictionary(t => t.Key, t => t.Value.Value)"
+                           Changed="(p, v) => Put(s.Targets, p, v == null ? null : new TargetSpec(v.Value, s.Targets.GetValueOrDefault(p)?.Rate))" Start="StartValue" />
+                <ParamRows Label="Steady change (bleeding, fluids)" Id="@($"{id}-flows")" Values="s.Flows" Changed="(p, v) => PutNumber(s.Flows, p, v)" PerSecond="true" />
+            </div>
+            @if (s.Id != C.InitialState || C.Transitions.Any(t => t.To == s.Id))
+            {
+                <fieldset class="space-y-3">
+                    <legend class="text-xs font-bold text-slate-700">What moves the patient here</legend>
+                    @foreach (var t in C.Transitions.Where(t => t.To == s.Id).ToList())
+                    {
+                        var tid = $"t{C.Transitions.IndexOf(t)}";
+                        <div class="rounded-2xl border border-slate-200 p-3 space-y-3" @key="t" data-transition>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <SelectField Label="From" Id="@($"{tid}-from")" Options="FromStates" @bind-Value="t.From" />
+                                <SelectField Label="When" Id="@($"{tid}-kind")" Empty="Choose" Options="TriggerKinds" Value="@(t.When.Kind == "none" ? "" : t.When.Kind)" ValueChanged="k => SetTrigger(t, k)" />
+                                @switch (t.When.Kind)
+                                {
+                                    case "action":
+                                        <SelectField Label="Action" Id="@($"{tid}-action")" Empty="Choose" Options="Actions" @bind-Value="t.When.Action" />
+                                        break;
+                                    case "allActions":
+                                        <CheckGroup Label="All of these" Id="@($"{tid}-all")" Options="Actions" Selected="t.When.AllActions!" Empty="Add actions first." />
+                                        break;
+                                    case "noneActive":
+                                        <CheckGroup Label="None of these is on" Id="@($"{tid}-none")" Options="LastingActions" Selected="t.When.NoneActive!" Empty="No action stays on." />
+                                        break;
+                                    case "time":
+                                        <NumberField Label="Seconds in the state" Id="@($"{tid}-after")" Value="t.When.AfterSeconds" ValueChanged="v => t.When.AfterSeconds = (int)(v ?? 0)" />
+                                        break;
+                                    case "vital":
+                                        <SelectField Label="Measurement" Id="@($"{tid}-param")" Options="Params" @bind-Value="t.When.Param" />
+                                        <NumberField Label="Below" Id="@($"{tid}-below")" @bind-Value="t.When.Below" />
+                                        <NumberField Label="or above" Id="@($"{tid}-above")" @bind-Value="t.When.Above" />
+                                        break;
+                                }
+                            </div>
+                            <Field Label="Message in the event log" Id="@($"{tid}-message")" @bind-Value="t.Message" />
+                            <button type="button" class="@Remove" @onclick="() => C.Transitions.Remove(t)">Remove this change</button>
+                        </div>
+                    }
+                    <button type="button" class="@Ui.Link" @onclick="() => C.Transitions.Add(new() { From = C.InitialState, To = s.Id })" data-add-transition>Add a change to this state</button>
+                </fieldset>
+            }
+            <button type="button" class="@Remove" @onclick="() => RemoveState(s)">Remove this state</button>
+        </section>
+    }
+    <button type="button" class="@Ui.Secondary" @onclick="AddState" data-add-state>Add a state</button>
+}
+else if (tab == "Findings")
+{
+    <p class="text-sm text-slate-600">What the student finds when they ask, examine or test. Vital signs, glucose, GCS, pain, urine output and blood loss are ready to use: you do not add them here. Write {spo2} or {glucose} in a text to show the current value.</p>
+    @for (var n = 0; n < C.Findings.Count; n++)
+    {
+        var f = C.Findings[n];
+        var id = $"f{n}";
+        <section class="@Ui.Card" @key="f" data-finding="@f.Label" aria-label="@($"Finding {f.Label}")">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Field Label="Name" Id="@($"{id}-label")" @bind-Value="f.Label" />
+                <SelectField Label="Found by" Id="@($"{id}-kind")" Options="FindingKinds" Value="@f.Kind" ValueChanged="k => SetFindingKind(f, k)" />
+            </div>
+            <Field Label="What the student finds" Id="@($"{id}-text")" Rows="2" @bind-Value="f.Text" />
+            <Field Label="Interpretation (optional)" Id="@($"{id}-detail")" Rows="2" @bind-Value="f.Detail" />
+            @if (f.Kind == "auscultation" && f.Sound?.Type != "heart")
+            {
+                <div class="sm:w-1/2"><SelectField Label="Lung sound" Id="@($"{id}-sound")" Empty="None" Options="LungSounds" Value="@f.Sound?.Pattern" ValueChanged="p => SetSound(f, p)" /></div>
+            }
+            <details open="@(f.ByState.Count > 0)">
+                <summary class="cursor-pointer text-xs font-bold text-slate-700">Different in another state</summary>
+                <div class="pt-3 space-y-3">
+                    @foreach (var (sid, label) in States)
+                    {
+                        <Field Label="@($"Text in: {label}")" Id="@($"{id}-{sid}")" Value="@f.ByState.GetValueOrDefault(sid)" ValueChanged="v => Put(f.ByState, sid, string.IsNullOrWhiteSpace(v) ? null : v)" />
+                        @if (f.Sound is { Type: "lung" } sound)
+                        {
+                            <SelectField Label="@($"Lung sound in: {label}")" Id="@($"{id}-{sid}-sound")" Empty="The same" Options="LungSounds" Value="@sound.ByState.GetValueOrDefault(sid)" ValueChanged="v => Put(sound.ByState, sid, string.IsNullOrEmpty(v) ? null : v)" />
+                        }
+                    }
+                </div>
+            </details>
+            <button type="button" class="@Remove" @onclick="() => RemoveFinding(f)">Remove this finding</button>
+        </section>
+    }
+    <button type="button" class="@Ui.Secondary" @onclick="AddFinding" data-add-finding>Add a finding</button>
+}
+else if (tab == "Actions")
+{
+    <section class="@Ui.Card">
+        <h2 class="text-lg font-bold text-slate-900">Add an action</h2>
+        <div class="flex flex-wrap items-end gap-3">
+            <SelectField Label="Common actions" Id="use-action" Empty="Choose" Options="CommonActions" @bind-Value="use" />
+            <button type="button" disabled="@string.IsNullOrEmpty(use)" @onclick="AddCommon" class="@Ui.Secondary" data-add-common>Add</button>
+            <button type="button" @onclick="AddNewAction" class="@Ui.Secondary" data-add-action>Write a new action</button>
+        </div>
+    </section>
+    @for (var n = 0; n < C.Actions.Count; n++)
+    {
+        var a = C.Actions[n];
+        var id = $"a{n}";
+        <section class="@Ui.Card" @key="a" data-author-action="@a.Id" aria-label="@($"Action {a.Label}")">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <button type="button" class="text-left text-base font-bold text-slate-900 hover:text-studio-blue" aria-expanded="@(openAction == a ? "true" : "false")" @onclick="() => openAction = openAction == a ? null : a" data-open-action>@(a.Label.Length > 0 ? a.Label : "New action")</button>
+                <span class="text-xs text-slate-600">@CategoryLabel(a.Category)@(a.Distractor ? " · wrong choice" : "")</span>
+            </div>
+            @if (openAction == a)
+            {
+                <Field Label="Action, as the student reads it" Id="@($"{id}-label")" @bind-Value="a.Label" />
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <SelectField Label="Type" Id="@($"{id}-category")" Options="Categories" Value="@a.Category" ValueChanged="c => SetCategory(a, c)" />
+                    <Field Label="Heading in the list (optional)" Id="@($"{id}-group")" Value="@a.Group" ValueChanged="v => a.Group = string.IsNullOrWhiteSpace(v) ? null : v" />
+                </div>
+                <div class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-800">
+                    <label class="inline-flex items-center gap-2"><input type="checkbox" @bind="a.Continuous" class="accent-blue-600" /> Stays on until stopped</label>
+                    <label class="inline-flex items-center gap-2"><input type="checkbox" @bind="a.Repeatable" class="accent-blue-600" /> Can be done again</label>
+                    <label class="inline-flex items-center gap-2"><input type="checkbox" @bind="a.Distractor" class="accent-blue-600" data-distractor /> Wrong choice (distractor)</label>
+                </div>
+                <Field Label="@(a.Distractor ? "Why it is wrong" : "Feedback after the action (optional)")" Id="@($"{id}-feedback")" Rows="2" @bind-Value="a.Feedback" />
+                <CheckGroup Label="Shows these findings" Id="@($"{id}-reveals")" Options="FindingOptions" Selected="a.Reveals" />
+                <fieldset class="space-y-2" data-effects>
+                    <legend class="text-xs font-bold text-slate-700">Effects on the patient</legend>
+                    @for (var m = 0; m < a.Effects.Count; m++)
+                    {
+                        var e = a.Effects[m];
+                        var eid = $"{id}-e{m}";
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 items-end" @key="e">
+                            <SelectField Label="Measurement" Id="@($"{eid}-param")" Empty="Choose" Options="Params" @bind-Value="e.Param" />
+                            <SelectField Label="Effect" Id="@($"{eid}-kind")" Options="EffectKinds" Value="@EffectKind(e)" ValueChanged="k => SetEffect(e, k, EffectValue(e))" />
+                            <NumberField Label="@(e.Param.Length > 0 ? $"Value ({CaseParams.Spec(e.Param).Unit})" : "Value")" Id="@($"{eid}-value")" Value="EffectValue(e)" ValueChanged="v => SetEffect(e, EffectKind(e), v)" />
+                            @if (EffectKind(e) == "target")
+                            {
+                                <NumberField Label="Speed per s (optional)" Id="@($"{eid}-rate")" @bind-Value="e.Rate" />
+                            }
+                            <button type="button" class="@Remove pb-2 text-left" @onclick="() => a.Effects.Remove(e)">Remove</button>
+                        </div>
+                    }
+                    <button type="button" class="@Ui.Link" @onclick="() => a.Effects.Add(new())" data-add-effect>Add an effect</button>
+                </fieldset>
+                <CheckGroup Label="Must be done first" Id="@($"{id}-requires")" Options="Actions.Where(x => x.Id != a.Id)" Selected="a.Requires" />
+                @if (a.Category == "medicate" && !a.Distractor && a.Medication is { } order)
+                {
+                    <fieldset>
+                        <legend class="text-xs font-bold text-slate-700 pb-2">Doctor's order</legend>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <Field Label="Drug" Id="@($"{id}-drug")" @bind-Value="order.Drug" />
+                            <Field Label="Dose" Id="@($"{id}-dose")" @bind-Value="order.Dose" />
+                            <Field Label="Route" Id="@($"{id}-route")" @bind-Value="order.Route" />
+                            <Field Label="Frequency" Id="@($"{id}-frequency")" @bind-Value="order.Frequency" />
+                            <Field Label="Reason" Id="@($"{id}-indication")" @bind-Value="order.Indication" />
+                        </div>
+                        <p class="pt-2 text-xs text-slate-600">The simulator adds the right-patient question.</p>
+                    </fieldset>
+                }
+                <ChoicesEditor Action="a" Id="@id" />
+                <button type="button" class="@Remove" @onclick="() => RemoveAction(a)">Remove this action</button>
+            }
+        </section>
+    }
+}
+else
+{
+    <p class="text-sm text-slate-600">An objective is met when the student does all its actions. A critical action is one the patient's safety depends on: failing it fails the case.</p>
+    @for (var n = 0; n < C.Objectives.Count; n++)
+    {
+        var o = C.Objectives[n];
+        var id = $"o{n}";
+        <section class="@Ui.Card" @key="o" data-objective aria-label="@($"Objective {n + 1}")">
+            <Field Label="@($"Objective {n + 1}")" Id="@($"{id}-text")" @bind-Value="o.Text" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <SelectField Label="Clinical judgment (Lasater rubric)" Id="@($"{id}-rubric")" Empty="Choose" Options="Rubric" @bind-Value="o.Rubric" />
+                <NumberField Label="Within seconds (optional)" Id="@($"{id}-within")" Value="o.WithinSeconds" ValueChanged="v => o.WithinSeconds = v is > 0 ? (int)v : null" />
+                <CheckGroup Label="Met by doing all of" Id="@($"{id}-evidence")" Options="Actions" Selected="o.Evidence" />
+                <CheckGroup Label="And after any of (optional)" Id="@($"{id}-after")" Options="Actions" Selected="o.AfterAny" />
+            </div>
+            <button type="button" class="@Remove" @onclick="() => C.Objectives.Remove(o)">Remove this objective</button>
+        </section>
+    }
+    <button type="button" class="@Ui.Secondary" @onclick="AddObjective" data-add-objective>Add an objective</button>
+
+    @for (var n = 0; n < C.CriticalActions.Count; n++)
+    {
+        var c = C.CriticalActions[n];
+        var id = $"c{n}";
+        <section class="@Ui.Card" @key="c" data-critical aria-label="@($"Critical action {n + 1}")">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <SelectField Label="@($"Critical action {n + 1}")" Id="@($"{id}-kind")" Options="CriticalKinds" @bind-Value="c.Kind" />
+                @if (c.Kind == "must-do")
+                {
+                    <NumberField Label="Within seconds (empty: before the case ends)" Id="@($"{id}-within")" Value="c.WithinSeconds" ValueChanged="v => c.WithinSeconds = v is > 0 ? (int)v : null" />
+                }
+            </div>
+            <CheckGroup Label="Any one of" Id="@($"{id}-actions")" Options="Actions" Selected="c.AnyOf" />
+            <Field Label="Why it matters (shown when it is missed)" Id="@($"{id}-reason")" Rows="2" @bind-Value="c.Reason" />
+            <button type="button" class="@Remove" @onclick="() => C.CriticalActions.Remove(c)">Remove this critical action</button>
+        </section>
+    }
+    <button type="button" class="@Ui.Secondary" @onclick="AddCritical" data-add-critical>Add a critical action</button>
+
+    <section class="@Ui.Card">
+        <Field Label="Take-home points for the debrief, one per line" Id="takeaways" Rows="4" Value="@string.Join("\n", C.Debrief.Takeaways)" ValueChanged="v => C.Debrief.Takeaways = Lines(v)" />
+        <Field Label="Curriculum tags, one per line (optional)" Id="curriculum" Rows="2" Value="@string.Join("\n", S.CurriculumTags)" ValueChanged="v => S.CurriculumTags = Lines(v)" />
+    </section>
+}
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public AuthoredCase Item { get; set; } = new();
+    [Parameter, EditorRequired] public ActionCatalog Catalog { get; set; } = new();
+    [Parameter] public IReadOnlyList<ContentProblem> Problems { get; set; } = Array.Empty<ContentProblem>();
+    /// <summary>For the reviewer: the tabs and cards still open.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+    [Inject] private BodyService Body { get; set; } = default!;
+
+    private const string Remove = "text-sm font-semibold text-red-700 hover:underline";
+    private static readonly string[] Tabs = { "Patient", "States", "Findings", "Actions", "Objectives" };
+    private static readonly (string, string)[] Types = Enum.GetValues<ScenarioCategory>().Select(c => (c.ToString(), c.ToDisplayName())).ToArray();
+    private static readonly (string, string)[] Levels = Enum.GetValues<DifficultyLevel>().Select(c => (c.ToString(), c.ToDisplayName())).ToArray();
+    private static readonly (string, string)[] Sexes = { ("Female", "Female"), ("Male", "Male") };
+    private static readonly (string, string)[] StateKinds = { ("baseline", "As at the start"), ("worsening", "Getting worse"), ("critical", "In danger"), ("improving", "Getting better"), ("resolved", "Stable") };
+    private static readonly (string, string)[] TriggerKinds = { ("action", "the student does an action"), ("allActions", "the student did all of these actions"), ("noneActive", "no such treatment is on"), ("time", "time passes"), ("vital", "a measurement passes a limit") };
+    private static readonly (string, string)[] FindingKinds = { ("interview", "Interview"), ("inspection", "Inspection"), ("palpation", "Palpation"), ("percussion", "Percussion"), ("auscultation", "Auscultation"), ("measurement", "Measurement"), ("lab", "Laboratory test"), ("abg", "Arterial blood gas"), ("imaging", "Imaging"), ("ecg", "ECG") };
+    private static readonly (string, string)[] LungSounds = { ("vesicular", "Vesicular (normal)"), ("bronchial", "Bronchial"), ("diminished", "Diminished"), ("wheeze", "Wheeze"), ("crackles", "Crackles"), ("absent", "Absent") };
+    private static readonly (string Id, string Text)[] Categories = { ("assess", "Assess"), ("interpret", "Analyse"), ("intervene", "Act"), ("medicate", "Medicate"), ("communicate", "Communicate"), ("document", "Document") };
+    private static readonly (string, string)[] EffectKinds = { ("target", "moves to"), ("change", "changes at once by"), ("flow", "changes each second by") };
+    private static readonly (string, string)[] CriticalKinds = { ("must-do", "Must be done"), ("must-not", "Must not be done") };
+    private static readonly string[] BedsideVitals = { CaseParams.HeartRate, CaseParams.Systolic, CaseParams.Diastolic, CaseParams.RespiratoryRate, CaseParams.SpO2, CaseParams.Temperature };
+    private static readonly (string, string)[] Rubric = CaseScorer.Dimensions.Where(d => d.Id != "reflecting").Select(d => (d.Id, d.Label)).ToArray();
+    private static readonly (string, string)[] Params = CaseParams.Specs.Select(s => (s.Key, $"{s.Value.Label} ({s.Value.Unit})")).ToArray();
+
+    private string tab = "Patient";
+    private string? use;
+    private CaseAction? openAction;
+    private List<(string, string)> organs = new();
+
+    private Scenario S => Item.Scenario;
+    private CaseDefinition C => Item.Case;
+    private PatientVitals V => Item.Scenario.Patient.Vitals;
+
+    private IEnumerable<(string Id, string Text)> States => C.States.Select(s => (s.Id, s.Label.Length > 0 ? s.Label : "Unnamed state"));
+    private IEnumerable<(string Id, string Text)> FromStates => States.Prepend(("*", "Any state"));
+    private IEnumerable<(string Id, string Text)> Actions => C.Actions.Select(a => (a.Id, a.Label.Length > 0 ? a.Label : "Unnamed action"));
+    private IEnumerable<(string Id, string Text)> LastingActions => C.Actions.Where(a => a.Continuous).Select(a => (a.Id, a.Label));
+    private IEnumerable<(string Id, string Text)> CommonActions => Catalog.Actions.Where(a => C.Action(a.Id) == null).Select(a => (a.Id, $"{CategoryLabel(a.Category)}: {a.Label}"));
+    private IEnumerable<(string Id, string Text)> FindingOptions => C.Findings.Concat(Catalog.Findings.Where(f => C.Finding(f.Id) == null)).Select(f => (f.Id, f.Label.Length > 0 ? f.Label : "Unnamed finding"));
+
+    protected override async Task OnInitializedAsync() => organs = (await Body.GetConfigAsync()).Organs.Select(o => (o.Id, o.Label)).ToList();
+
+    private static string CategoryLabel(string id) => Categories.FirstOrDefault(c => c.Id == id).Text ?? id;
+    internal static string NewId(string prefix) => $"{prefix}-{Guid.NewGuid().ToString("N")[..6]}";
+    internal static List<string> Lines(string? text) => (text ?? "").Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToList();
+
+    private static void Put<T>(Dictionary<string, T> map, string key, T? value) where T : class
+    {
+        if (value == null) map.Remove(key); else map[key] = value;
+    }
+
+    private static void PutNumber(Dictionary<string, double> map, string key, double? value)
+    {
+        if (value == null) map.Remove(key); else map[key] = value.Value;
+    }
+
+    /// <summary>A new row starts at the patient's starting value, so it changes nothing until edited.</summary>
+    private double StartValue(string param) => param switch
+    {
+        CaseParams.HeartRate => V.HeartRate,
+        CaseParams.Systolic => V.BloodPressureSystolic,
+        CaseParams.Diastolic => V.BloodPressureDiastolic,
+        CaseParams.RespiratoryRate => V.RespiratoryRate,
+        CaseParams.SpO2 => V.OxygenSaturation,
+        CaseParams.Temperature => V.TemperatureCelsius,
+        _ => C.Baseline.TryGetValue(param, out var v) ? v : Math.Max(0, CaseParams.Spec(param).Min),
+    };
+
+    private static void SetTrigger(CaseTransition t, string kind) => t.When = kind switch
+    {
+        "action" => new() { Action = "" },
+        "allActions" => new() { AllActions = new() },
+        "noneActive" => new() { NoneActive = new() },
+        "time" => new() { AfterSeconds = 120 },
+        "vital" => new() { Param = CaseParams.SpO2 },
+        _ => new(),
+    };
+
+    private static string EffectKind(ActionEffect e) => e.Change != null ? "change" : e.Flow != null ? "flow" : "target";
+    private static double? EffectValue(ActionEffect e) => e.Change ?? e.Flow ?? e.Target;
+
+    private static void SetEffect(ActionEffect e, string kind, double? value) =>
+        (e.Target, e.Change, e.Flow, e.Rate) = (kind == "target" ? value : null, kind == "change" ? value ?? 0 : null, kind == "flow" ? value ?? 0 : null, kind == "target" ? e.Rate : null);
+
+    private static void SetCategory(CaseAction a, string category)
+    {
+        a.Category = category;
+        a.Medication = category == "medicate" ? a.Medication ?? new() : null;
+    }
+
+    private static void SetFindingKind(CaseFinding f, string kind)
+    {
+        f.Kind = kind;
+        if (kind != "auscultation") f.Sound = null;
+    }
+
+    private static void SetSound(CaseFinding f, string? pattern)
+    {
+        if (string.IsNullOrEmpty(pattern)) f.Sound = null;
+        else (f.Sound ??= new()).Pattern = pattern;
+    }
+
+    private void AddState() => C.States.Add(new() { Id = NewId("state"), Kind = "worsening" });
+    private void AddFinding() => C.Findings.Add(new() { Id = NewId("finding"), Kind = "inspection" });
+    private void AddNewAction() => AddAction(new() { Id = NewId("action"), Category = "intervene" });
+    private void AddObjective() => C.Objectives.Add(new() { Id = NewId("objective") });
+    private void AddCritical() => C.CriticalActions.Add(new() { Id = NewId("critical") });
+
+    private void AddCommon()
+    {
+        if (Catalog.Actions.FirstOrDefault(a => a.Id == use) is { } a) AddAction(ContentService.Copy(a));
+        use = null;
+    }
+
+    private void AddAction(CaseAction a)
+    {
+        if (a.Category == "medicate") a.Medication ??= new();
+        C.Actions.Insert(0, a);
+        openAction = a;
+    }
+
+    private void RemoveState(CaseState s)
+    {
+        C.States.Remove(s);
+        C.Transitions.RemoveAll(t => t.To == s.Id || t.From == s.Id);
+        foreach (var f in C.Findings) { f.ByState.Remove(s.Id); f.Sound?.ByState.Remove(s.Id); }
+        if (C.InitialState == s.Id) C.InitialState = "";
+    }
+
+    private void RemoveFinding(CaseFinding f)
+    {
+        C.Findings.Remove(f);
+        foreach (var a in C.Actions) a.Reveals.Remove(f.Id);
+    }
+
+    private void RemoveAction(CaseAction a)
+    {
+        C.Actions.Remove(a);
+        foreach (var x in C.Actions) x.Requires.Remove(a.Id);
+        foreach (var o in C.Objectives) { o.Evidence.Remove(a.Id); o.AfterAny.Remove(a.Id); }
+        foreach (var c in C.CriticalActions) c.AnyOf.Remove(a.Id);
+        foreach (var t in C.Transitions)
+        {
+            if (t.When.Action == a.Id) t.When.Action = "";
+            t.When.AllActions?.Remove(a.Id);
+            t.When.NoneActive?.Remove(a.Id);
+        }
+    }
+}

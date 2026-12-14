@@ -1,0 +1,24 @@
+@* A labelled drop-down for forms. *@
+<div class="space-y-1">
+    <label for="@Id" class="block text-xs font-bold text-slate-700">@Label</label>
+    <select id="@Id" value="@(Value ?? "")" @onchange="e => ValueChanged.InvokeAsync(e.Value?.ToString())" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
+        @if (Empty != null)
+        {
+            <option value="">@Empty</option>
+        }
+        @foreach (var (id, text) in Options)
+        {
+            <option value="@id">@text</option>
+        }
+    </select>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public IEnumerable<(string Id, string Text)> Options { get; set; } = Array.Empty<(string, string)>();
+    /// <summary>Text of the empty choice; null: there is none.</summary>
+    [Parameter] public string? Empty { get; set; }
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+}

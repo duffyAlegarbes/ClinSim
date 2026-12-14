@@ -4,7 +4,11 @@
 @inject NavigationManager Nav
 
 <div class="max-w-4xl mx-auto space-y-6 pb-16">
-    @if (scenario == null)
+    @if (notFound)
+    {
+        <p class="py-20 text-center text-sm text-slate-600" data-case-gone>This case is no longer available. <a href="scenarios" class="font-semibold text-studio-blue hover:underline">Open the case library</a></p>
+    }
+    else if (scenario == null)
     {
         <div class="py-20 text-center font-mono text-slate-500 animate-pulse">
             Loading scenario briefing...
@@ -130,9 +134,11 @@
 @code {
     [Parameter] public string? Id { get; set; }
     private Scenario? scenario;
+    private bool notFound;
 
     protected override async Task OnParametersSetAsync()
     {
         scenario = await Provider.GetScenarioByIdAsync(Id ?? "respiratory-distress");
+        notFound = scenario == null;
     }
 }

@@ -28,5 +28,6 @@ internal static class TestServices
         Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<ClinSim.Services.BackendClient>(s);
         Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<ClinSim.Services.AccountService>(s);
         Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<ClinSim.Services.SyncService>(s);
+        Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<ClinSim.Services.ContentService>(s);
     }
 }

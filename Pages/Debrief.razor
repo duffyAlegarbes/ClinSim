@@ -216,7 +216,7 @@ else
         var saved = Sim.Ended ? (await Storage.GetSessionsAsync()).FirstOrDefault(s => s.Id == Sim.RunId) : null;
         reactions = saved?.Reactions ?? await Storage.GetSettingAsync(ReactionsKey);
         reflection = saved?.Reflection ?? await Storage.GetSettingAsync(ReflectionKey);
-        if (!Sim.Ended) return;
+        if (!Sim.Ended || Sim.ScenarioId == ContentService.PreviewId) return; // an instructor's preview is not an attempt
         attempt = saved ?? CaseScorer.ToResult(report, Sim);
         if (saved == null) await SaveAttempt();
     }
