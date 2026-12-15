@@ -654,6 +654,86 @@
       "retrievedOn": "2026-12-11",
       "modified": "Cut to 8 whole cardiac cycles on the dataset's S1 annotations so they loop; loudness normalised; kept as 4 kHz WAV.",
       "notes": "Normal recordings only (murmur absent, normal outcome). Played at the patient heart rate by small speed changes."
+    },
+    {
+      "id": "makehuman-bedside-man",
+      "title": "Bedside patient, man of about 33 (built with MakeHuman / MPFB)",
+      "files": [
+        "models/bedside/man.glb",
+        "models/bedside/skins/man/light.webp",
+        "models/bedside/skins/man/light-medium.webp",
+        "models/bedside/skins/man/medium.webp",
+        "models/bedside/skins/man/medium-dark.webp",
+        "models/bedside/skins/man/dark.webp"
+      ],
+      "category": "3D model",
+      "source": "MakeHuman Community asset packs via MPFB 2 for Blender",
+      "url": "https://static.makehumancommunity.org/assets/assetpacks.html",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "retrievedOn": "2026-12-15",
+      "notes": "CC0: no attribution required; credited anyway. Not a real person.",
+      "author": "MakeHuman team (base mesh, rig, middle-aged male skins, short01 hair, eyes, eyebrow001, eyelashes01, teeth, tongue); Elvaerwyn (T-shirt, edited from MakeHuman); Margaret Toigo (wool pants); Mika Suominen (ARKit faceunits)",
+      "attribution": [
+        "MakeHuman system assets - CC0",
+        "Shirts 01: \"Crude T-shirt male\" by Elvaerwyn - CC0 (recoloured)",
+        "Pants 01: \"Wool pants\" by Margaret Toigo - CC0 (recoloured)",
+        "Faceunits 01 (ARKit-style face targets) by Mika Suominen - CC0"
+      ],
+      "modified": "Character assembled headless by tools/blender/build-patient.py (male, about 33, mostly Asian macro mix), posed in High-Fowler's, body mesh cut away under the clothes, 11 face morph targets, cyanosis mask as a vertex colour. tools/optimize-bedside.mjs: two tones mixed from neighbouring middle-aged male skins, skin texture painted over where the clothes hide it, meshopt and WebP."
+    },
+    {
+      "id": "makehuman-bedside-older-man",
+      "title": "Bedside patient, older man of about 62 (built with MakeHuman / MPFB)",
+      "files": [
+        "models/bedside/older-man.glb",
+        "models/bedside/skins/older-man/light.webp",
+        "models/bedside/skins/older-man/light-medium.webp",
+        "models/bedside/skins/older-man/medium.webp",
+        "models/bedside/skins/older-man/medium-dark.webp",
+        "models/bedside/skins/older-man/dark.webp"
+      ],
+      "category": "3D model",
+      "source": "MakeHuman Community asset packs via MPFB 2 for Blender",
+      "url": "https://static.makehumancommunity.org/assets/assetpacks.html",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "retrievedOn": "2026-12-15",
+      "notes": "CC0: no attribution required; credited anyway. Not a real person.",
+      "author": "MakeHuman team (base mesh, rig, old male skins, short04 hair, eyes, eyebrow001, eyelashes01, teeth, tongue); Elvaerwyn (T-shirt, edited from MakeHuman); Margaret Toigo (wool pants); Mika Suominen (ARKit faceunits)",
+      "attribution": [
+        "MakeHuman system assets - CC0 (short04 hair recoloured grey)",
+        "Shirts 01: \"Crude T-shirt male\" by Elvaerwyn - CC0 (recoloured)",
+        "Pants 01: \"Wool pants\" by Margaret Toigo - CC0 (recoloured)",
+        "Faceunits 01 (ARKit-style face targets) by Mika Suominen - CC0"
+      ],
+      "modified": "Character assembled headless by tools/blender/build-patient.py (male, about 62, mostly Asian macro mix), posed in High-Fowler's, body mesh cut away under the clothes, 11 face morph targets, cyanosis mask as a vertex colour. tools/optimize-bedside.mjs: hair made grey, two tones mixed from neighbouring old male skins, skin texture painted over where the clothes hide it, meshopt and WebP."
+    },
+    {
+      "id": "makehuman-bedside-young-woman",
+      "title": "Bedside patient, young woman of about 28 (built with MakeHuman / MPFB)",
+      "files": [
+        "models/bedside/young-woman.glb",
+        "models/bedside/skins/young-woman/light.webp",
+        "models/bedside/skins/young-woman/light-medium.webp",
+        "models/bedside/skins/young-woman/medium.webp",
+        "models/bedside/skins/young-woman/medium-dark.webp",
+        "models/bedside/skins/young-woman/dark.webp"
+      ],
+      "category": "3D model",
+      "source": "MakeHuman Community asset packs via MPFB 2 for Blender",
+      "url": "https://static.makehumancommunity.org/assets/assetpacks.html",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "retrievedOn": "2026-12-15",
+      "notes": "CC0: no attribution required; credited anyway. Not a real person.",
+      "author": "MakeHuman team (base mesh, rig, young female skins, ponytail01 hair, eyes, eyebrow001, eyelashes01, teeth, tongue); Margaret Toigo (shift dress); Mika Suominen (ARKit faceunits)",
+      "attribution": [
+        "MakeHuman system assets - CC0",
+        "Dress 01: \"Shift dress\" by Margaret Toigo - CC0 (recoloured as a hospital gown)",
+        "Faceunits 01 (ARKit-style face targets) by Mika Suominen - CC0"
+      ],
+      "modified": "Character assembled headless by tools/blender/build-patient.py (female, about 28, mostly Asian macro mix), posed in High-Fowler's, 11 face morph targets, cyanosis mask as a vertex colour. tools/optimize-bedside.mjs: two tones mixed from neighbouring young female skins, skin texture painted over where the gown hides it, meshopt and WebP."
     }
   ]
 }

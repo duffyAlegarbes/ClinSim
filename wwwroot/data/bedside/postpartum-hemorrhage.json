@@ -1,0 +1,20 @@
+{
+  "_comment": "Bedside data for the postpartum haemorrhage case. It has no clinical numbers of its own: readings come from the engine, and the equipment performs the case's own actions (equipment in data/cases).",
+  "scenarioId": "postpartum-hemorrhage",
+  "reviewStatus": "draft",
+  "reviewNotes": "TODO(faculty): the patient looks sweaty in the baseline and shock states (diaphoresis, cold and clammy in the case text). Confirm whether oxygen by mask should be available (it is often given in PPH but no response is defined here), whether a urine catheter bag and visible blood loss pads are wanted, and that the two IV lines are shown as one IV set.",
+  "patient": "young-woman",
+  "defaultSkinTone": "medium",
+  "sweatingStates": [
+    "baseline",
+    "shock"
+  ],
+  "unavailable": {
+    "stethoscope": "No auscultation findings are recorded for this case.",
+    "nasal-cannula": "No oxygen response is defined for this case.",
+    "nrb-mask": "No oxygen response is defined for this case.",
+    "venturi-mask": "No oxygen response is defined for this case.",
+    "glucometer": "No blood glucose is recorded for this case."
+  },
+  "auscultation": []
+}

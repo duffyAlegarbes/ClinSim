@@ -2,7 +2,7 @@
 // Optimise a bedside patient built by tools/blender/build-patient.py and write the
 // swappable skin textures.
 //
-//   node optimize-bedside.mjs [woman58|woman66|boy7]      (default woman58)
+//   node optimize-bedside.mjs [woman58|woman66|boy7|man30|man62|woman28]      (default woman58)
 //     CLINSIM_WORK   folder holding the raw file, see PATIENTS (default C:/DUFFY/clinsim-work)
 //     MPFB_DATA      MPFB user data folder (default: Blender 5.3 extension data under %APPDATA%)
 //
@@ -76,6 +76,30 @@ const PATIENTS = {
     },
   },
 };
+const MID_MALE = {
+  light: ['middleage_caucasian_male', 'middleage_lightskinned_male_diffuse.png'],
+  medium: ['middleage_asian_male', 'middleage_lightskinned_male_diffuse2.png'],
+  dark: ['middleage_african_male', 'middleage_darkskinned_male_diffuse.png'],
+};
+const OLD_MALE = {
+  light: ['old_caucasian_male', 'old_lightskinned_male_diffuse.png'],
+  medium: ['old_asian_male', 'old_lightskinned_male_diffuse2.png'],
+  dark: ['old_african_male', 'old_darkskinned_male_diffuse.png'],
+};
+const YOUNG_FEMALE = {
+  light: ['young_caucasian_female', 'young_lightskinned_female_diffuse.png'],
+  medium: ['young_asian_female', 'young_lightskinned_female_diffuse3.png'],
+  dark: ['young_african_female', 'young_darkskinned_female_diffuse.png'],
+};
+/** Five tones from a light, medium and dark skin; the in-between tones are even mixes. */
+const fiveTones = (t) => ({ light: t.light, 'light-medium': [t.light, t.medium], medium: t.medium, 'medium-dark': [t.medium, t.dark], dark: t.dark });
+PATIENTS.man30 = { raw: 'man30.raw.glb', out: 'man.glb', skinDir: 'skins/man', embed: 512, paintHidden: true, skins: fiveTones(MID_MALE) };
+PATIENTS.man62 = {
+  raw: 'man62.raw.glb', out: 'older-man.glb', skinDir: 'skins/older-man', embed: 512, paintHidden: true,
+  hair: { saturation: 0.08, gain: 0.9, lift: 70 }, skins: fiveTones(OLD_MALE),
+};
+PATIENTS.woman28 = { raw: 'woman28.raw.glb', out: 'young-woman.glb', skinDir: 'skins/young-woman', embed: 512, paintHidden: true, skins: fiveTones(YOUNG_FEMALE) };
+
 const who = process.argv[2] ?? 'woman58';
 const patient = PATIENTS[who];
 if (!patient) {

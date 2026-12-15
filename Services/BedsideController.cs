@@ -59,6 +59,10 @@ public class BedsideController
     private CaseAction? CaseActionFor(string itemId) =>
         _sim.Case?.Actions.FirstOrDefault(a => a.Equipment == itemId && !a.Id.StartsWith("auscultate", StringComparison.Ordinal));
     public string? UnavailableReason(string id) => _case.Unavailable.GetValueOrDefault(id);
+
+    /// <summary>The case's own listening action: auscultate-lungs when it has one, otherwise any stethoscope action.</summary>
+    private CaseAction? StethoscopeAction() =>
+        _sim.Case?.Action("auscultate-lungs") ?? _sim.Case?.Actions.FirstOrDefault(a => a.Equipment == "stethoscope");
     public bool IsAttached(string id) => _attached.ContainsKey(id);
     public bool IsHeld(string id) => LeftHand?.Id == id || RightHand?.Id == id;
     public bool HoldsStethoscope => IsHeld("stethoscope");
@@ -136,12 +140,13 @@ public class BedsideController
         var v = _sim.CurrentVitals;
         switch (item.Action)
         {
-            // A case with one general lung finding and no finding per zone: listening is the case's own action.
-            case "auscultate" when _case.Auscultation.Count == 0 && _sim.Case?.Action("auscultate-lungs") != null:
-                var listened = _sim.Perform("auscultate-lungs");
+            // A case with one general finding and no finding per zone: listening is the case's own stethoscope
+            // action (lungs, or the heart in the hypertension case).
+            case "auscultate" when _case.Auscultation.Count == 0 && StethoscopeAction() is { } listen:
+                var listened = _sim.Perform(listen.Id);
                 Feedback = !listened.Accepted
                     ? new(BedsideFeedback.Warning, item.Name, listened.Message)
-                    : new(BedsideFeedback.Success, "Breath sounds", string.Join(" ", listened.Findings.Select(f => f.Text)));
+                    : new(BedsideFeedback.Success, listen.Id.Contains("heart") ? "Heart sounds" : "Breath sounds", string.Join(" ", listened.Findings.Select(f => f.Text)));
                 break;
 
             case "auscultate":
