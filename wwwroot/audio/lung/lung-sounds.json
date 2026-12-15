@@ -1,0 +1,43 @@
+{
+  "_comment": "Written by tools/fetch-lung-sounds.mjs. One real recording per breath-sound pattern (Fraiwan et al., CC BY 4.0), played at the recorded breathing rate. Diminished and absent breath sounds are synthesised.",
+  "reviewStatus": "draft",
+  "reviewNotes": "TODO(faculty): listen to each loop and confirm it is a fair example of its pattern for students (labels are the dataset authors' annotations).",
+  "sounds": [
+    {
+      "file": "audio/lung/lung-vesicular.wav",
+      "pattern": "vesicular",
+      "label": "Normal vesicular breath sounds",
+      "diagnosis": "healthy volunteer",
+      "site": "posterior right middle zone",
+      "seconds": 12,
+      "source": "Fraiwan et al. DP99_N,N,P R M,50,M.wav"
+    },
+    {
+      "file": "audio/lung/lung-wheeze.wav",
+      "pattern": "wheeze",
+      "label": "Expiratory wheeze",
+      "diagnosis": "asthma",
+      "site": "posterior left middle zone",
+      "seconds": 12,
+      "source": "Fraiwan et al. DP58_asthma,E W,P L M,40,M.wav"
+    },
+    {
+      "file": "audio/lung/lung-crackles.wav",
+      "pattern": "crackles",
+      "label": "Crackles (crepitations)",
+      "diagnosis": "pneumonia",
+      "site": "posterior right middle zone",
+      "seconds": 12,
+      "source": "Fraiwan et al. DP36_pneumonia,Crep,P R M,36,F.wav"
+    },
+    {
+      "file": "audio/lung/lung-bronchial.wav",
+      "pattern": "bronchial",
+      "label": "Bronchial breath sounds",
+      "diagnosis": "pneumonia",
+      "site": "posterior right lower zone",
+      "seconds": 12,
+      "source": "Fraiwan et al. DP69_pneumonia,Bronchial,P R L ,64,M.wav"
+    }
+  ]
+}

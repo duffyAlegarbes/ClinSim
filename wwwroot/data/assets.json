@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedOn": "2026-12-11",
+  "updatedOn": "2026-12-15",
   "assets": [
     {
       "id": "zanatomy-systems",
@@ -738,6 +738,31 @@
         "Faceunits 01 (ARKit-style face targets) by Mika Suominen - CC0"
       ],
       "modified": "Character assembled headless by tools/blender/build-patient.py (female, about 28, mostly Asian macro mix), posed in High-Fowler's, 11 face morph targets, cyanosis mask as a vertex colour. tools/optimize-bedside.mjs: two tones mixed from neighbouring young female skins, skin texture painted over where the gown hides it, meshopt and WebP."
+    },
+    {
+      "id": "fraiwan-lung-sounds",
+      "category": "Audio",
+      "title": "Lung sounds (vesicular, wheeze, crackles, bronchial)",
+      "files": [
+        "audio/lung/lung-vesicular.wav",
+        "audio/lung/lung-wheeze.wav",
+        "audio/lung/lung-crackles.wav",
+        "audio/lung/lung-bronchial.wav",
+        "audio/lung/lung-sounds.json"
+      ],
+      "source": "A dataset of lung sounds recorded from the chest wall using an electronic stethoscope, version 3 (Mendeley Data), doi:10.17632/jwyy9np4gv.3",
+      "url": "https://data.mendeley.com/datasets/jwyy9np4gv/3",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "author": "Mohammad Fraiwan, Luay Fraiwan, Basheer Khassawneh, Ali Ibnian",
+      "attribution": [
+        "Fraiwan M, Fraiwan L, Khassawneh B, Ibnian A. A dataset of lung sounds recorded from the chest wall using an electronic stethoscope. Mendeley Data, V3, 2021. doi:10.17632/jwyy9np4gv.3",
+        "Fraiwan M, Fraiwan L, Khassawneh B, Ibnian A. A dataset of lung sounds recorded from the chest wall using an electronic stethoscope. Data in Brief. 2021;35:106913.",
+        "Recordings P99, P58, P36, P69 (diaphragm mode)."
+      ],
+      "retrievedOn": "2026-12-15",
+      "modified": "Cut to 12 s loops (end crossfaded into the start), loudness matched; kept as 4 kHz WAV.",
+      "notes": "Real recordings from patients, labelled by the dataset authors. Played at the recorded breathing rate, not the patient's."
     }
   ]
 }
