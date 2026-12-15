@@ -5,6 +5,8 @@ public class AiGlossaryEntry : IReviewable
     public string Term { get; set; } = string.Empty;
     public string Definition { get; set; } = string.Empty;
     public string ClinicalRationale { get; set; } = string.Empty;
+    /// <summary>Words that make the AI preceptor answer from this entry (matched at the start of a word).</summary>
+    public List<string> Keywords { get; set; } = new();
     public List<string> Sources { get; set; } = new();
     /// <summary>All sources as one line; setting it (legacy "source" field) splits on ";".</summary>
     public string Source

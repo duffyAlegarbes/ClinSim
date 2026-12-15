@@ -34,7 +34,7 @@ builder.Services.AddScoped<IAiCompanion, CurriculumGroundedAiCompanion>();
 
 builder.Services.AddScoped<SpacedRepetitionService>();
 
-builder.Services.AddSingleton<PnleService>();
+builder.Services.AddScoped<PnleService>();
 
 builder.Services.AddSingleton<ILearnerModel, LearnerModelService>();
 

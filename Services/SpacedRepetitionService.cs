@@ -35,6 +35,8 @@ public class SpacedRepetitionService
 
     private void SeedInitialPhilippineCards()
     {
+        // TODO(faculty): starter-1 teaches a non-rebreather for the COPD case; GOLD/BTS give controlled oxygen to SpO2 88-92%
+        // when CO2 retention is a risk (see starter-5). Left unchanged pending review (docs/CLINICAL_REVIEW.md).
         _deck.Add(new Flashcard
         {
             Id = "starter-1",
@@ -70,6 +72,8 @@ public class SpacedRepetitionService
             Category = "Infectious Disease",
             SourceCaseLink = "Pulmonary Tuberculosis"
         });
+
+        _deck.AddRange(StarterCards.All());
     }
 
     // ---------- reading ----------

@@ -27,7 +27,7 @@ This checklist is for a clinical instructor (RN or physician) to check every cli
 | Pulmonary Tuberculosis (PTB) with Hemoptysis | `wwwroot/data/scenarios/pulmonary-tuberculosis.json` | Draft content |
 | Acute Respiratory Distress | `wwwroot/data/scenarios/respiratory-distress.json` | Draft content |
 
-Glossary: 0 of 5 entries verified. Anatomy: 0 of 34 entries verified.
+Glossary: 0 of 41 entries verified. Anatomy: 0 of 34 entries verified.
 
 ## Flagged values (check these first)
 
@@ -58,16 +58,18 @@ These values may conflict with common guidance, or are missing details. They hav
 23. **Bedside responses, pediatric-asthma** (`wwwroot/data/bedside/pediatric-asthma.json`): confirm that the tray may stay without a nebuliser (salbutamol is given from the actions panel), whether the child should look sweaty in any state, whether findings per lung zone are wanted, and whether mask oxygen and IV access belong in this case. The patient model is about 7 years old; sitting upright in bed is a display pose.
 24. **Bedside responses, respiratory-distress** (`wwwroot/data/bedside/respiratory-distress.json`): The case gives a non-rebreather at 15 L/min a target of SpO2 97%. For COPD with CO2 retention, GOLD/BTS guidance targets SpO2 88-92% with controlled oxygen (Venturi or nasal cannula). Confirm the intended teaching point, add a Venturi response, and confirm the per-zone auscultation split before marking reviewed.
 25. **Patient appearance** (`wwwroot/data/bedside/presentation.json`): confirm the SpO2 range over which cyanosis is drawn, and the RR/SpO2 cut-offs for accessory muscle use, diaphoresis and facial distress.
-26. **Glossary: Non-Rebreather Mask** (`wwwroot/data/glossary.json`): The AI preceptor quotes this entry for the COPD case. For COPD with CO2 retention, GOLD/BTS target SpO2 88-92% with controlled oxygen rather than a non-rebreather; confirm how this entry should be worded for that case.
-27. `Models/AuthoredContent.cs:131` confirm the school tags items with these, and not with the 2012 National Nursing Core Competency Standards.
-28. `Models/CaseRun.cs:46` confirm the cut-offs used to show AVPU from GCS.
-29. `Models/Curriculum.cs:7` check the wording and numbering against the order.
-30. `Models/Flashcard.cs:112` confirm the titles against the Enhanced Table of Specifications (Board Resolution No. 10, s. 2025) when it is available; tags stay draft until then.
-31. `Models/WrittenWork.cs:62` confirm the criteria and their points.
-32. `Services/Analytics.cs:14` confirm the cut-offs the school uses.
-33. `Services/CaseScorer.cs:34` the level cut-offs (all met = Exemplary, at least 2/3 = Accomplished, at least 1/3 = Developing) and the pass rule (no critical failure and at least 70% of objectives met) are placeholders for faculty review.
-34. `Services/CurriculumGroundedAiCompanion.cs:54` this answer recommends a non-rebreather for the COPD case; GOLD/BTS target SpO2 88-92% with controlled oxygen when CO2 retention is a risk. Left unchanged pending review (docs/CLINICAL_REVIEW.md).
-35. `Services/VitalStatus.cs:9` confirm these display thresholds (Phase 17 review).
+26. **PNLE question pnle-01** (`wwwroot/data/pnle/questions.json`): the key is the non-rebreather mask. For COPD with risk of CO2 retention, GOLD and BTS guidance give controlled oxygen (Venturi 24-28% or low-flow nasal cannula) to a target SpO2 of 88-92%, and an SpO2 of 88% is already at that target; option B may be the expected answer. Same concern as the flagged Acute Respiratory Distress case. Confirm the key and rationale.
+27. **Glossary: Non-Rebreather Mask** (`wwwroot/data/glossary.json`): The AI preceptor quotes this entry for the COPD case. For COPD with CO2 retention, GOLD/BTS target SpO2 88-92% with controlled oxygen rather than a non-rebreather; confirm how this entry should be worded for that case.
+28. `Models/AuthoredContent.cs:131` confirm the school tags items with these, and not with the 2012 National Nursing Core Competency Standards.
+29. `Models/CaseRun.cs:46` confirm the cut-offs used to show AVPU from GCS.
+30. `Models/Curriculum.cs:7` check the wording and numbering against the order.
+31. `Models/Flashcard.cs:112` confirm the titles against the Enhanced Table of Specifications (Board Resolution No. 10, s. 2025) when it is available; tags stay draft until then.
+32. `Models/WrittenWork.cs:62` confirm the criteria and their points.
+33. `Services/Analytics.cs:14` confirm the cut-offs the school uses.
+34. `Services/CaseScorer.cs:34` the level cut-offs (all met = Exemplary, at least 2/3 = Accomplished, at least 1/3 = Developing) and the pass rule (no critical failure and at least 70% of objectives met) are placeholders for faculty review.
+35. `Services/CurriculumGroundedAiCompanion.cs:54` this answer recommends a non-rebreather for the COPD case; GOLD/BTS target SpO2 88-92% with controlled oxygen when CO2 retention is a risk. Left unchanged pending review (docs/CLINICAL_REVIEW.md).
+36. `Services/SpacedRepetitionService.cs:38` starter-1 teaches a non-rebreather for the COPD case; GOLD/BTS give controlled oxygen to SpO2 88-92% when CO2 retention is a risk (see starter-5). Left unchanged pending review (docs/CLINICAL_REVIEW.md).
+37. `Services/VitalStatus.cs:9` confirm these display thresholds (Phase 17 review).
 
 ## Acute Gastroenteritis with Moderate Dehydration
 
@@ -1205,6 +1207,294 @@ Draft content
 - [ ] Rationale: Requires negative-pressure isolation room (minimum 12 air changes/hour) and N95 particulate respirator mask with user seal check before room entry. GeneXpert MTB/RIF provides rapid molecular confirmation within 2 hours.
 - [ ] Source: Philippine National Tuberculosis Control Program (NTP) Manual 6th Edition
 
+### Venturi Mask
+
+Draft content
+
+- [ ] Definition: Fixed-performance oxygen mask with a colour-coded jet that mixes oxygen with room air to give a set FiO₂ (24% to 60%).
+- [ ] Rationale: Gives a precise FiO₂ whatever the patient's breathing pattern, so it is used for controlled oxygen when CO₂ retention is a risk (for example COPD with a target SpO₂ of 88-92%). Set the flow rate printed on the jet.
+- [ ] No sources listed: supply at least one
+
+### Nasal Cannula
+
+Draft content
+
+- [ ] Definition: Low-flow oxygen device with two prongs in the nostrils, usually run at 1 to 6 L/min.
+- [ ] Rationale: Roughly 24% to 44% FiO₂, which varies with the patient's breathing. Comfortable for eating and talking; humidify at higher flows and check the ears and nostrils for pressure injury.
+- [ ] No sources listed: supply at least one
+
+### Pulse Oximetry (SpO₂)
+
+Draft content
+
+- [ ] Definition: Non-invasive estimate of the percentage of haemoglobin saturated with oxygen, measured by light through a finger, toe or earlobe.
+- [ ] Rationale: Usual target 94-98% for most adults, 88-92% for those at risk of hypercapnia. Readings are unreliable with poor perfusion, cold fingers, nail polish, movement and carbon monoxide poisoning; it does not show CO₂ levels.
+- [ ] No sources listed: supply at least one
+
+### Glasgow Coma Scale
+
+Draft content
+
+- [ ] Definition: Score of level of consciousness from eye opening (1-4), verbal response (1-5) and motor response (1-6), total 3 to 15.
+- [ ] Rationale: A fall of 2 or more points is significant and must be reported. A score of 8 or less usually means the patient cannot protect the airway.
+- [ ] No sources listed: supply at least one
+
+### AVPU
+
+Draft content
+
+- [ ] Definition: Quick consciousness check: Alert, responds to Voice, responds to Pain, Unresponsive.
+- [ ] Rationale: Used in triage and early warning scores. 'P' or 'U' roughly matches a GCS of 8 or less and needs urgent airway assessment.
+- [ ] No sources listed: supply at least one
+
+### Mean Arterial Pressure (MAP)
+
+Draft content
+
+- [ ] Definition: Average pressure in the arteries during one cardiac cycle, estimated as (systolic + 2 × diastolic) ÷ 3.
+- [ ] Rationale: A MAP of at least 65 mmHg is usually needed to perfuse the brain, heart and kidneys; it is the common target in septic shock.
+- [ ] No sources listed: supply at least one
+
+### Pulse Pressure
+
+Draft content
+
+- [ ] Definition: Systolic minus diastolic blood pressure, normally about 40 mmHg.
+- [ ] Rationale: A narrow pulse pressure (20 mmHg or less) suggests low stroke volume, as in dengue shock or hypovolaemia; a widening pulse pressure with bradycardia suggests raised intracranial pressure.
+- [ ] No sources listed: supply at least one
+
+### Capillary Refill Time
+
+Draft content
+
+- [ ] Definition: Time for colour to return to a nail bed or skin after pressing for 5 seconds.
+- [ ] Rationale: More than 2 seconds suggests poor peripheral perfusion (dehydration, shock), but cold surroundings also slow it. Useful in children.
+- [ ] No sources listed: supply at least one
+
+### Shock
+
+Draft content
+
+- [ ] Definition: Failure of the circulation to deliver enough oxygen to the tissues. Types: hypovolaemic, cardiogenic, distributive (septic, anaphylactic, neurogenic) and obstructive.
+- [ ] Rationale: Early signs are tachycardia, cool clammy skin, anxiety and falling urine output; hypotension is a late sign, especially in children and young adults.
+- [ ] No sources listed: supply at least one
+
+### Sepsis
+
+Draft content
+
+- [ ] Definition: Life-threatening organ dysfunction caused by a dysregulated response to infection.
+- [ ] Rationale: Screen with qSOFA (RR 22 or more, altered mentation, SBP 100 or less). Hour-1 bundle: lactate, blood cultures, broad-spectrum antibiotics, 30 mL/kg crystalloid for hypotension or lactate 4 or more, and vasopressors if hypotension persists.
+- [ ] No sources listed: supply at least one
+
+### Hypovolaemia and Dehydration
+
+Draft content
+
+- [ ] Definition: Loss of body water (dehydration) or of circulating blood volume (hypovolaemia).
+- [ ] Rationale: Assess thirst, mucous membranes, skin turgor, heart rate, BP, capillary refill, urine output and daily weight. Replace with oral rehydration or isotonic IV fluids as ordered and reassess often.
+- [ ] No sources listed: supply at least one
+
+### Oral Rehydration Solution (ORS)
+
+Draft content
+
+- [ ] Definition: Balanced glucose-electrolyte solution that uses sodium-glucose co-transport in the gut to absorb water.
+- [ ] Rationale: First-line for diarrhoea with no or some dehydration. Mix with the exact volume of clean water on the sachet, give in small frequent sips, discard after 24 hours; give zinc to children under 5 as per DOH and WHO.
+- [ ] No sources listed: supply at least one
+
+### Intake and Output Monitoring
+
+Draft content
+
+- [ ] Definition: Recording all fluid taken in (oral, IV, tube) and lost (urine, vomit, drains, stool) over a set period.
+- [ ] Rationale: Adult urine output below 0.5 mL/kg/h (about 30 mL/h) for several hours suggests poor perfusion or acute kidney injury and should be reported.
+- [ ] No sources listed: supply at least one
+
+### Hypokalaemia
+
+Draft content
+
+- [ ] Definition: Serum potassium below 3.5 mEq/L.
+- [ ] Rationale: Causes muscle weakness, cramps, ileus and arrhythmias (flat T waves, U waves). IV potassium is always diluted and given by pump, never IV push; check urine output first.
+- [ ] No sources listed: supply at least one
+
+### Hyperkalaemia
+
+Draft content
+
+- [ ] Definition: Serum potassium above 5.0 mEq/L.
+- [ ] Rationale: Risk of fatal arrhythmia (peaked T waves, wide QRS). IV calcium gluconate protects the heart; insulin with dextrose and salbutamol shift potassium into cells; binders or dialysis remove it.
+- [ ] No sources listed: supply at least one
+
+### Hypoglycaemia
+
+Draft content
+
+- [ ] Definition: Blood glucose below 70 mg/dL (3.9 mmol/L), severe below 54 mg/dL.
+- [ ] Rationale: Signs: sweating, tremor, hunger, confusion, seizures. If able to swallow give 15-20 g fast carbohydrate and recheck in 15 minutes; if not, IV dextrose or IM glucagon.
+- [ ] No sources listed: supply at least one
+
+### Diabetic Ketoacidosis (DKA)
+
+Draft content
+
+- [ ] Definition: Insulin deficiency causing high glucose, ketones and metabolic acidosis.
+- [ ] Rationale: Kussmaul breathing, fruity breath, dehydration and abdominal pain. Treatment: IV fluids first, then insulin infusion, with close potassium monitoring because insulin drives potassium into cells.
+- [ ] No sources listed: supply at least one
+
+### Pre-eclampsia
+
+Draft content
+
+- [ ] Definition: New hypertension (140/90 or higher) after 20 weeks of pregnancy with proteinuria or organ involvement.
+- [ ] Rationale: Severe features: BP 160/110 or higher, headache, visual disturbance, epigastric pain, low platelets. Magnesium sulfate prevents eclamptic seizures; monitor reflexes, respiratory rate and urine output, and keep calcium gluconate ready.
+- [ ] No sources listed: supply at least one
+
+### Magnesium Sulfate
+
+Draft content
+
+- [ ] Definition: Anticonvulsant used to prevent and treat eclamptic seizures.
+- [ ] Rationale: Toxicity signs: loss of patellar reflexes, RR below 12, urine output below 30 mL/h, then cardiac arrest. Antidote: calcium gluconate 10% IV.
+- [ ] No sources listed: supply at least one
+
+### Oxytocin
+
+Draft content
+
+- [ ] Definition: Hormone that makes the uterus contract; given to induce or augment labour and to prevent and treat postpartum haemorrhage.
+- [ ] Rationale: Active management of the third stage: oxytocin 10 IU IM within 1 minute of birth. During infusion watch for hyperstimulation of the uterus, fetal distress and water intoxication.
+- [ ] No sources listed: supply at least one
+
+### Essential Intrapartum and Newborn Care (EINC)
+
+Draft content
+
+- [ ] Definition: DOH protocol ('Unang Yakap') of time-bound steps at birth.
+- [ ] Rationale: Immediate thorough drying, early skin-to-skin contact, cord clamping after pulsations stop (about 1-3 minutes), and non-separation for breastfeeding within the first hour.
+- [ ] No sources listed: supply at least one
+
+### APGAR Score
+
+Draft content
+
+- [ ] Definition: Newborn score at 1 and 5 minutes for appearance, pulse, grimace, activity and respiration, each 0 to 2.
+- [ ] Rationale: 7-10 normal, 4-6 moderately depressed, 0-3 severely depressed. Resuscitation is started on breathing and heart rate, not by waiting for the score.
+- [ ] No sources listed: supply at least one
+
+### IMCI
+
+Draft content
+
+- [ ] Definition: Integrated Management of Childhood Illness: WHO and DOH approach for sick children 2 months to 5 years.
+- [ ] Rationale: Check general danger signs (unable to drink, vomits everything, convulsions, lethargic or unconscious), then assess cough, diarrhoea, fever, ear problems, malnutrition and immunisation, and classify by colour (pink urgent referral, yellow treat, green home care).
+- [ ] No sources listed: supply at least one
+
+### Expanded Program on Immunization
+
+Draft content
+
+- [ ] Definition: Philippine national programme giving free routine childhood vaccines.
+- [ ] Rationale: BCG and hepatitis B at birth; pentavalent, OPV and PCV at 6, 10 and 14 weeks; IPV; MMR at 9 and 12 months. Keep the cold chain at +2 to +8°C.
+- [ ] No sources listed: supply at least one
+
+### Asthma Exacerbation
+
+Draft content
+
+- [ ] Definition: Acute worsening of airway narrowing from bronchospasm, mucosal swelling and mucus.
+- [ ] Rationale: Give inhaled salbutamol, oxygen to keep SpO₂ 94-98%, and systemic steroids as ordered. A silent chest, exhaustion, confusion or rising CO₂ are life-threatening signs.
+- [ ] No sources listed: supply at least one
+
+### Community-Acquired Pneumonia
+
+Draft content
+
+- [ ] Definition: Lung infection acquired outside hospital.
+- [ ] Rationale: CURB-65 (confusion, urea, RR 30 or more, low BP, age 65 or more) guides where to treat. Give antibiotics promptly after cultures, oxygen to target, fluids, and encourage deep breathing and mobilisation.
+- [ ] No sources listed: supply at least one
+
+### Leptospirosis
+
+Draft content
+
+- [ ] Definition: Bacterial infection from water or soil contaminated by animal (rat) urine, common after floods.
+- [ ] Rationale: Fever, calf pain, red eyes; severe disease (Weil's) causes jaundice, kidney failure and lung bleeding. DOH advises doxycycline prophylaxis after high-risk flood exposure; monitor urine output.
+- [ ] No sources listed: supply at least one
+
+### Hypertensive Emergency
+
+Draft content
+
+- [ ] Definition: Severe hypertension (often 180/120 or higher) with acute organ damage (brain, heart, kidney, eye).
+- [ ] Rationale: Lower MAP by no more than 20-25% in the first hour with IV drugs in a monitored setting; lowering too fast can cause stroke. Without organ damage (urgency), oral drugs lower BP gradually over 24-48 hours.
+- [ ] No sources listed: supply at least one
+
+### Acute Coronary Syndrome
+
+Draft content
+
+- [ ] Definition: Sudden reduction of blood flow to the heart: unstable angina, NSTEMI or STEMI.
+- [ ] Rationale: 12-lead ECG within 10 minutes of arrival; aspirin, nitrates and oxygen only if SpO₂ is below 90%, as ordered; STEMI needs urgent reperfusion. Avoid nitrates with low BP or right ventricular infarction.
+- [ ] No sources listed: supply at least one
+
+### Stroke (BE-FAST)
+
+Draft content
+
+- [ ] Definition: Sudden loss of brain function from a blocked (ischaemic) or burst (haemorrhagic) blood vessel.
+- [ ] Rationale: BE-FAST: Balance, Eyes, Face drooping, Arm weakness, Speech difficulty, Time to call. Note the time last known well, check glucose, keep nil by mouth until the swallow is screened, and get an urgent CT.
+- [ ] No sources listed: supply at least one
+
+### Raised Intracranial Pressure
+
+Draft content
+
+- [ ] Definition: Increased pressure inside the skull from swelling, bleeding or blocked CSF.
+- [ ] Rationale: Headache, vomiting, falling GCS, a dilated pupil, and late Cushing's triad (high systolic BP with wide pulse pressure, bradycardia, irregular breathing). Head of bed 30°, neck midline, avoid hypoxia.
+- [ ] No sources listed: supply at least one
+
+### Anaphylaxis
+
+Draft content
+
+- [ ] Definition: Severe, rapid, life-threatening allergic reaction.
+- [ ] Rationale: IM epinephrine 1 mg/mL into the mid anterolateral thigh (0.5 mg adult, 0.01 mg/kg child), repeat after 5 minutes if needed; lie flat with legs raised, oxygen and IV fluids. Antihistamines are only add-ons.
+- [ ] No sources listed: supply at least one
+
+### Blood Transfusion Reaction
+
+Draft content
+
+- [ ] Definition: Adverse reaction to blood products: haemolytic, febrile, allergic, circulatory overload (TACO) or lung injury (TRALI).
+- [ ] Rationale: Check identity at the bedside with two staff, give with normal saline only, stay with the patient for the first 15 minutes. If a reaction occurs, stop the transfusion, keep the line open with saline, and notify the doctor and blood bank.
+- [ ] No sources listed: supply at least one
+
+### Infection Control: Standard Precautions
+
+Draft content
+
+- [ ] Definition: Measures used with every patient: hand hygiene, PPE by risk, safe sharps, respiratory etiquette and cleaning.
+- [ ] Rationale: Hand hygiene at the WHO five moments is the single most effective measure. Contact, droplet and airborne precautions are added for specific infections.
+- [ ] No sources listed: supply at least one
+
+### SBAR Handover
+
+Draft content
+
+- [ ] Definition: Structured communication: Situation, Background, Assessment, Recommendation.
+- [ ] Rationale: Use it when calling a doctor or handing over, so that urgent findings and the action needed are clear. Read back verbal orders.
+- [ ] No sources listed: supply at least one
+
+### Therapeutic Communication
+
+Draft content
+
+- [ ] Definition: Purposeful, patient-centred communication that supports the patient's wellbeing.
+- [ ] Rationale: Use open questions, reflection, silence and clarification; avoid false reassurance, giving advice, 'why' questions and changing the subject. Ask directly about suicide when there are warning signs.
+- [ ] No sources listed: supply at least one
+
 ## Anatomy entries (3D viewer part cards)
 
 Text written for ClinSim. No sources are listed yet; the reviewer should name one (for example a standard anatomy text) for each entry they approve.
@@ -1991,11 +2281,436 @@ Draft content
 - [ ] **Posterior pituitary** (covers: Neurohypophysis): Back lobe of the pituitary, an extension of the hypothalamus. Releases ADH (water balance) and oxytocin (labour and milk let-down). Nursing: Too little ADH causes diabetes insipidus (lots of dilute urine); too much causes SIADH (low sodium). Monitor intake, output and sodium after head injury.
 - [ ] **Pineal gland**: Small pine-cone shaped gland at the back of the third ventricle. Makes melatonin, which regulates the sleep-wake cycle. Nursing: Keeping lights low at night and daylight in the day supports sleep and reduces delirium in hospital.
 
+## PNLE practice questions
+
+`wwwroot/data/pnle/questions.json`: 60 original questions, not taken from review books. Draft content. The bank is reviewed as a whole; tick each question whose stem, key and rationale are correct.
+
+- [ ] **pnle-01** (NP3, Care of Clients with Oxygenation Problems): Nurse Maria is assessing a 58-year-old male with chronic COPD presenting with severe tachypnea (RR 30/min), pursed-lip breathing, and SpO₂ 88% on room air. The physician writes an order for oxygen therapy. Which of the following delivery methods should the nurse prepare first?
+  - A. Nasal cannula delivering oxygen at 6 L/min
+  - B. Venturi mask set precisely at 28% FiO₂
+  - C. Non-rebreather mask at 15 L/min with fully inflated reservoir bag **(key)**
+  - D. Simple face mask at 4 L/min
+  - E. Mechanical ventilator with 100% FiO₂ endotracheal intubation
+  - Rationale: In acute severe hypoxemia (SpO₂ < 90%) with respiratory exhaustion, the immediate priority is reversing tissue hypoxia via high-flow oxygen (Non-rebreather mask at 10–15 L/min). Although CO₂ retention is a concern in COPD, oxygenation takes absolute precedence over hypoventilation fears during acute emergencies.
+- [ ] **pnle-02** (NP1, Infectious & Communicable Disease Nursing): During a dengue outbreak in a rural barangay, a 9-year-old child presents on the 4th day of illness with temperature dropping from 39.5°C to 37.1°C. The mother is relieved that the fever has subsided. How should the community health nurse accurately respond?
+  - A. Discharge the patient with advice to increase oral fluids and return if fever recurs
+  - B. Reassure the mother that defervescence marks the beginning of the recovery phase
+  - C. Advise immediate admission because the critical phase of plasma leakage begins upon defervescence **(key)**
+  - D. Administer oral aspirin 300 mg to prevent platelet aggregation
+  - E. Prescribe broad-spectrum oral amoxicillin to treat secondary bacterial infections
+  - Rationale: Per DOH Dengue Guidelines, the Critical Phase begins at the time of defervescence (Day 3–7 of illness). This is the window where vascular permeability and plasma leakage peak, precipitating dengue shock and severe hemorrhage. Discharging or reassuring the mother at this stage is a catastrophic clinical omission.
+- [ ] **pnle-03** (NP2, Maternal & Child Nursing (NCM 107)): A primiparous client delivers a 3.8 kg infant 20 minutes ago. While assessing the perineum, the nurse notes continuous bright red trickle of vaginal bleeding. Fundal palpation reveals a firm, contracted uterus located at the level of the umbilicus. What is the nurse's priority action?
+  - A. Perform vigorous bimanual fundal massage
+  - B. Notify the physician and prepare for inspection of cervical and vaginal lacerations **(key)**
+  - C. Increase the rate of the Oxytocin IV infusion
+  - D. Apply warm compress to the suprapubic area
+  - E. Administer Methylergonovine 0.2 mg IM immediately
+  - Rationale: When continuous vaginal bleeding occurs in the presence of a firm, contracted uterus, the source is NOT uterine atony. It is almost certainly a cervical, vaginal, or perineal laceration requiring direct visual speculum inspection and surgical repair.
+- [ ] **pnle-04** (NP3, Pharmacological & Parenteral Therapy): Nurse Carlo is administering intravenous potassium chloride (KCl) 20 mEq in 500 mL D5W to a patient with severe hypokalemia (serum K⁺ 2.8 mEq/L). Which nursing intervention is mandatory to ensure patient safety?
+  - A. Administer the solution via rapid IV push over 3 to 5 minutes
+  - B. Verify urine output is at least 30 mL/hr before and during infusion **(key)**
+  - C. Restrict cardiac monitoring because hypokalemia causes no dysrhythmias
+  - D. Administer the IV infusion concurrently with oral spironolactone
+  - E. Use a gravity IV line without an infusion pump
+  - Rationale: Potassium is primarily excreted by the kidneys. If oliguria (< 30 mL/hr) or renal impairment exists, potassium will rapidly accumulate, inducing lethal hyperkalemic cardiac arrest. Furthermore, IV KCl must NEVER be given IV push or bolus.
+- [ ] **pnle-05** (NP3, Infection Prevention & Control): A 45-year-old male with active pulmonary tuberculosis is admitted to the hospital. Which personal protective equipment (PPE) must the nurse don prior to entering the client's negative-pressure isolation room?
+  - A. Standard three-ply surgical mask and clean non-sterile gloves
+  - B. N95 particulate respirator mask fitted with a seal check **(key)**
+  - C. Full sterile gown, face shield, and sterile surgical gloves
+  - D. Powered air-purifying respirator (PAPR) with chemical suit
+  - E. Double pair of surgical masks and shoe covers
+  - Rationale: Mycobacterium tuberculosis is transmitted via droplet nuclei (< 5 microns) that remain suspended in the air. Standard surgical masks do NOT filter airborne particles. An N95 particulate respirator with a verified seal check is required under Airborne Precautions.
+- [ ] **pnle-06** (NP1, Community Health Nursing: Expanded Program on Immunization): A mother brings her 6-week-old infant to the barangay health station for the first scheduled immunization. The baby received BCG and hepatitis B at birth. Which vaccines should the nurse give today?
+  - A. Measles, mumps and rubella only
+  - B. Pentavalent vaccine, oral polio vaccine and pneumococcal conjugate vaccine **(key)**
+  - C. BCG booster and hepatitis B second dose
+  - D. Inactivated polio vaccine alone
+  - E. No vaccine until the infant is 3 months old
+  - Rationale: Under the national immunization schedule the first doses of pentavalent (DPT-HepB-Hib), OPV and PCV are given at 6 weeks, then repeated at 10 and 14 weeks. MMR is given later, and BCG has no booster.
+- [ ] **pnle-07** (NP1, Community Health Nursing: Cold chain): While checking the health centre refrigerator, the nurse finds the thermometer reading 12°C. Which action is most appropriate?
+  - A. Continue using the vaccines because they are stable up to 15°C
+  - B. Discard all vaccines immediately without recording
+  - C. Move the vaccines to a working cold box at +2 to +8°C, record the temperature and report it before using them **(key)**
+  - D. Freeze all vaccines to restore their potency
+  - E. Give the vaccines quickly before the end of the day
+  - Rationale: Most vaccines must be kept at +2 to +8°C. When the cold chain breaks, protect the vaccines in a proper cold box, document the exposure and report it so the supervisor can decide which vaccines are still usable (for example by the vaccine vial monitor and shake test). Freezing damages vaccines such as pentavalent and hepatitis B.
+- [ ] **pnle-08** (NP1, Community Health Nursing: Family nursing): During a home visit the public health nurse notes that the family stores drinking water in an uncovered drum next to the toilet. In the typology of nursing problems in family nursing practice, this finding is classified as:
+  - A. A health deficit
+  - B. A health threat **(key)**
+  - C. A foreseeable crisis
+  - D. A stress point
+  - E. A wellness state
+  - Rationale: A health threat is a condition that favours disease or injury, such as unsafe water storage. A health deficit is an existing illness or failure in health, and a foreseeable crisis or stress point is an anticipated period of unusual demand on the family, such as a new baby or a death.
+- [ ] **pnle-09** (NP1, Community Health Nursing: Bag technique): During a home visit, where should the nurse place the public health bag?
+  - A. On the floor beside the patient's bed
+  - B. On a clean, flat surface lined with the paper lining from the bag, away from children **(key)**
+  - C. On the patient's bed so supplies are within reach
+  - D. Inside the kitchen sink
+  - E. On any chair the family offers
+  - Rationale: Bag technique keeps the bag clean and prevents spreading infection between homes: it is placed on a clean, flat surface, protected by its paper lining, out of reach of children and pets, and never on the floor or the patient's bed.
+- [ ] **pnle-10** (NP1, Community Health Nursing: Epidemiology): In a barangay of 5,000 people, 50 new cases of leptospirosis were reported in the month after a typhoon. This figure is best described as:
+  - A. Prevalence rate
+  - B. Incidence rate **(key)**
+  - C. Case fatality rate
+  - D. Crude death rate
+  - E. Attack rate among the dead
+  - Rationale: Incidence counts new cases in a population at risk over a period (here 50 per 5,000, or 10 per 1,000, in a month). Prevalence counts all existing cases, old and new, at a point in time.
+- [ ] **pnle-11** (NP1, Community Health Nursing: Environmental sanitation): After a flood, a farmer asks how to avoid leptospirosis while clearing his rice field. Which advice is most important?
+  - A. Drink boiled water only
+  - B. Wear boots and gloves and avoid wading with open wounds; see a health worker about prophylaxis after exposure **(key)**
+  - C. Sleep under an insecticide-treated net
+  - D. Wash vegetables before eating
+  - E. Avoid eating pork during the rainy season
+  - Rationale: Leptospira enter through broken skin and mucous membranes in contact with water or soil contaminated with animal (rat) urine. Protective footwear and gloves, covering wounds and doxycycline prophylaxis after high-risk exposure as advised by DOH reduce infection.
+- [ ] **pnle-12** (NP1, Community Health Nursing: Communicable disease): A 3-year-old has had watery diarrhoea for two days. He is restless and irritable, has sunken eyes, drinks eagerly, and a skin pinch goes back slowly. Using IMCI, the nurse classifies the dehydration as:
+  - A. No dehydration
+  - B. Some dehydration **(key)**
+  - C. Severe dehydration
+  - D. Persistent diarrhoea
+  - E. Dysentery
+  - Rationale: Two or more of restless or irritable, sunken eyes, drinks eagerly or thirsty, and slow skin pinch classify as some dehydration, managed with ORS in the clinic (Plan B) and zinc. Severe dehydration needs lethargy or unconsciousness, not able to drink, or a very slow skin pinch.
+- [ ] **pnle-13** (NP1, Community Health Nursing: Health education): A mother asks how to prepare oral rehydration solution from a standard ORS sachet. The correct instruction is:
+  - A. Mix the sachet in one glass of water
+  - B. Mix the whole sachet in the amount of clean water stated on the packet (usually 1 litre), and make a fresh batch every 24 hours **(key)**
+  - C. Add sugar and salt to taste
+  - D. Dissolve the sachet in fruit juice for better taste
+  - E. Boil the solution after mixing
+  - Rationale: Too little water makes the solution hypertonic and can worsen diarrhoea. Use the full volume of clean water stated on the sachet and discard unused solution after 24 hours.
+- [ ] **pnle-14** (NP1, Community Health Nursing: Tuberculosis programme): A patient on treatment for drug-susceptible pulmonary TB tells the barangay health worker that his urine is orange-red. The nurse should explain that:
+  - A. He must stop rifampicin immediately
+  - B. This is an expected, harmless effect of rifampicin **(key)**
+  - C. He has developed kidney failure
+  - D. The tablets are expired
+  - E. He needs a higher dose of isoniazid
+  - Rationale: Rifampicin colours urine, sweat and tears orange-red. It is harmless but can stain soft contact lenses. Stopping treatment risks relapse and drug resistance; report jaundice, vomiting or vision changes instead.
+- [ ] **pnle-15** (NP1, Community Health Nursing: Levels of prevention): Which activity of the rural health unit is an example of primary prevention?
+  - A. Sputum microscopy for people with a two-week cough
+  - B. Rehabilitation exercises after a stroke
+  - C. Tetanus-diphtheria immunization of pregnant women **(key)**
+  - D. Blood sugar screening at a barangay fair
+  - E. Treatment of hypertension with amlodipine
+  - Rationale: Primary prevention stops disease before it starts (immunization, health education). Screening and early treatment are secondary prevention, and rehabilitation is tertiary prevention.
+- [ ] **pnle-16** (NP2, Maternal Nursing: Antenatal care): A woman at 32 weeks of gestation has a BP of 150/100 mmHg on two readings, a headache and 2+ proteinuria. Which finding should the nurse report immediately as a sign of worsening pre-eclampsia?
+  - A. Mild ankle oedema at the end of the day
+  - B. Epigastric pain and blurred vision **(key)**
+  - C. Fetal heart rate of 140 beats per minute
+  - D. Increased urinary frequency
+  - E. Linea nigra
+  - Rationale: Epigastric or right upper quadrant pain (liver swelling) and visual disturbances signal severe pre-eclampsia and impending eclampsia or HELLP syndrome. Mild ankle oedema is common in pregnancy, and an FHR of 110-160 is normal.
+- [ ] **pnle-17** (NP2, Maternal Nursing: Medication safety): A client with severe pre-eclampsia is receiving magnesium sulfate. Which finding requires the nurse to stop the infusion and notify the physician?
+  - A. Respiratory rate 18 per minute
+  - B. Urine output 40 mL per hour
+  - C. Absent patellar reflexes and respiratory rate 10 per minute **(key)**
+  - D. Feeling of warmth and flushing
+  - E. BP 140/90 mmHg
+  - Rationale: Loss of deep tendon reflexes, respiratory depression (RR below 12) and low urine output (below 30 mL/h) are signs of magnesium toxicity. Stop the infusion and prepare calcium gluconate, the antidote. Warmth and flushing are expected side effects.
+- [ ] **pnle-18** (NP2, Maternal Nursing: Labour): During the first stage of labour, the fetal monitor shows a gradual slowing of the fetal heart rate that begins after the peak of each contraction and returns to baseline after the contraction ends. The nurse's first action is to:
+  - A. Document it as a normal finding
+  - B. Turn the woman to her left side, stop oxytocin if running, give oxygen as per protocol and notify the physician **(key)**
+  - C. Encourage pushing to speed up delivery
+  - D. Increase the oxytocin infusion
+  - E. Perform vaginal examination to rupture the membranes
+  - Rationale: Late decelerations suggest uteroplacental insufficiency. Improve placental blood flow (left lateral position, stop oxytocin, IV fluids, oxygen per local protocol) and report at once. Early decelerations, which mirror the contraction, are from head compression and are benign.
+- [ ] **pnle-19** (NP2, Maternal Nursing: Essential Intrapartum and Newborn Care): Under the Essential Intrapartum and Newborn Care (EINC) protocol, which is the correct sequence immediately after a term baby is born crying?
+  - A. Suction the mouth and nose, then clamp the cord immediately
+  - B. Thoroughly dry the baby, place skin-to-skin on the mother, then clamp the cord after pulsations stop (about 1 to 3 minutes) **(key)**
+  - C. Bathe the baby, weigh, then give to the mother
+  - D. Clamp the cord at once and give the baby to the paediatrician
+  - E. Hold the baby upside down and slap the soles
+  - Rationale: EINC time-bound steps: immediate thorough drying, early skin-to-skin contact, properly timed cord clamping after pulsations stop, and non-separation for early breastfeeding. Routine suctioning and early bathing are not recommended.
+- [ ] **pnle-20** (NP2, Maternal Nursing: Postpartum care): Two hours after delivery, the nurse finds the fundus boggy, 2 cm above the umbilicus and deviated to the right. The first action is to:
+  - A. Massage the fundus and help the mother empty her bladder **(key)**
+  - B. Give methylergonovine IV push
+  - C. Prepare for hysterectomy
+  - D. Apply an ice pack to the perineum
+  - E. Document it as a normal finding
+  - Rationale: A high fundus deviated to one side usually means a full bladder, which stops the uterus contracting and leads to atony and bleeding. Massage the fundus until firm and empty the bladder (void or catheterise), then reassess.
+- [ ] **pnle-21** (NP2, Maternal Nursing: Breastfeeding): A first-time mother on day 3 says her nipples are sore and cracked. The most helpful nursing action is to:
+  - A. Advise her to stop breastfeeding until the nipples heal
+  - B. Observe a feed and correct the baby's latch and positioning **(key)**
+  - C. Recommend formula feeding at night
+  - D. Tell her to wash the nipples with soap before every feed
+  - E. Limit each feed to 5 minutes
+  - Rationale: Poor latch is the most common cause of sore nipples. Observe a feed and teach correct attachment (mouth wide open, more areola below the lip, chin touching the breast). Soap dries the skin and limiting feeds reduces milk supply.
+- [ ] **pnle-22** (NP2, Child Nursing: Growth and development): At which age would the nurse expect a healthy infant to sit without support?
+  - A. 2 months
+  - B. 4 months
+  - C. 6 to 8 months **(key)**
+  - D. 12 months
+  - E. 15 months
+  - Rationale: Most infants sit without support at about 6 to 8 months. Head control comes at about 3 to 4 months, and walking alone at about 12 to 15 months.
+- [ ] **pnle-23** (NP2, Child Nursing: Respiratory problems): A 3-year-old with a barking cough, hoarse voice and inspiratory stridor at rest is brought to the emergency room at night. Which action should the nurse avoid?
+  - A. Keeping the child calm on the parent's lap
+  - B. Giving humidified oxygen if saturation is low
+  - C. Examining the throat with a tongue depressor **(key)**
+  - D. Monitoring respiratory rate and oxygen saturation
+  - E. Preparing nebulised epinephrine as ordered
+  - Rationale: Stridor at rest means significant airway narrowing. Agitating the child or examining the throat can worsen the obstruction (and if the cause is epiglottitis, can trigger complete obstruction). Keep the child calm and upright and prepare the ordered treatment.
+- [ ] **pnle-24** (NP2, Child Nursing: Fluid and electrolytes): A 10 kg child needs maintenance IV fluid. Using the Holliday-Segar method, the daily maintenance volume is:
+  - A. 500 mL
+  - B. 1,000 mL **(key)**
+  - C. 1,500 mL
+  - D. 2,000 mL
+  - E. 100 mL
+  - Rationale: Holliday-Segar: 100 mL/kg/day for the first 10 kg, 50 mL/kg/day for the next 10 kg, and 20 mL/kg/day for each kg above 20. A 10 kg child needs 10 × 100 = 1,000 mL a day.
+- [ ] **pnle-25** (NP2, Child Nursing: Newborn care): A term newborn becomes jaundiced on the first day of life. The nurse knows that this is:
+  - A. Normal physiological jaundice that needs no action
+  - B. Pathological until proven otherwise and must be reported at once **(key)**
+  - C. Caused by breast milk and needs formula
+  - D. Expected in all babies of Filipino mothers
+  - E. Treated by placing the baby in direct midday sunlight
+  - Rationale: Physiological jaundice appears after 24 hours. Jaundice in the first 24 hours suggests haemolysis (for example ABO or Rh incompatibility, or G6PD deficiency, which is common in the Philippines) and needs bilirubin measurement and medical review.
+- [ ] **pnle-26** (NP2, Child Nursing: Newborn screening): A mother asks why her baby's heel was pricked before discharge. The nurse explains that expanded newborn screening:
+  - A. Diagnoses dengue in newborns
+  - B. Detects congenital disorders such as congenital hypothyroidism, G6PD deficiency and phenylketonuria early, before signs appear, so treatment can prevent disability **(key)**
+  - C. Measures the baby's blood type for future transfusions
+  - D. Is only needed for premature babies
+  - E. Replaces the need for immunization
+  - Rationale: Newborn screening (RA 9288) is ideally done 24 to 72 hours after birth. Early treatment of conditions such as congenital hypothyroidism prevents intellectual disability, and G6PD-deficient babies avoid triggers such as certain drugs and mothballs.
+- [ ] **pnle-27** (NP3, Perioperative Nursing): Before a patient signs the consent for surgery, the nurse's role is to:
+  - A. Explain the risks and benefits of the operation
+  - B. Witness the signature and confirm the patient understood the surgeon's explanation and is not sedated **(key)**
+  - C. Sign the consent for the patient if the family agrees
+  - D. Tell the patient the surgery has no risks
+  - E. Give the preoperative sedative first so the patient is calm
+  - Rationale: The surgeon explains the procedure, risks and alternatives. The nurse witnesses the signature and checks that the patient is competent, informed and not under the influence of sedatives; if the patient does not understand, the nurse informs the surgeon.
+- [ ] **pnle-28** (NP3, Perioperative Nursing: Postoperative care): On the second day after abdominal surgery, the patient says 'something gave way' after coughing, and the nurse sees loops of bowel through the incision. The immediate action is to:
+  - A. Push the bowel back into the abdomen
+  - B. Cover the wound with sterile gauze soaked in warm sterile saline, place the patient in low Fowler's with knees bent, and call the surgeon **(key)**
+  - C. Apply a dry dressing and tape tightly
+  - D. Ask the patient to walk to reduce pressure
+  - E. Give oral fluids to keep the patient hydrated
+  - Rationale: Wound evisceration is a surgical emergency. Keep the organs moist with sterile saline-soaked dressings, reduce abdominal tension (low Fowler's, knees flexed), keep the patient NPO, monitor for shock and notify the surgeon. Never try to replace the organs.
+- [ ] **pnle-29** (NP3, Care of Clients with Oxygenation Problems): A patient has a chest drain connected to a water-seal system. The nurse notes continuous bubbling in the water-seal chamber. This suggests:
+  - A. The system is working normally
+  - B. An air leak in the system or from the patient **(key)**
+  - C. The lung has fully re-expanded
+  - D. The suction is turned off
+  - E. The tube is blocked
+  - Rationale: Intermittent bubbling with breathing can be expected while a pneumothorax is draining, but continuous bubbling in the water-seal chamber means an air leak. Check the tubing and connections from the patient toward the drain and report. Tidalling stops when the lung re-expands or the tube is blocked.
+- [ ] **pnle-30** (NP3, Fluid and Electrolyte Balance): A patient with chronic kidney disease has a serum potassium of 6.8 mEq/L and peaked T waves on the ECG. Which medication will the nurse prepare first to protect the heart?
+  - A. Potassium chloride IV
+  - B. Calcium gluconate IV **(key)**
+  - C. Furosemide oral
+  - D. Sodium polystyrene sulfonate enema
+  - E. Spironolactone oral
+  - Rationale: IV calcium gluconate stabilises the heart membrane within minutes but does not lower potassium. Insulin with dextrose and salbutamol shift potassium into cells, and binders, diuretics or dialysis remove it.
+- [ ] **pnle-31** (NP3, Fluid and Electrolyte Balance): Which assessment best indicates that a patient receiving IV fluids for dehydration is improving?
+  - A. Urine output of 0.5 mL/kg/hour or more and a falling heart rate **(key)**
+  - B. Increased thirst
+  - C. Dark concentrated urine
+  - D. Rising haematocrit
+  - E. Weight loss of 1 kg overnight
+  - Rationale: Adequate urine output (at least 0.5 mL/kg/h in adults) and normalising heart rate and BP show improved perfusion. Daily weight is the most accurate measure of fluid balance; overnight weight loss would suggest ongoing fluid loss.
+- [ ] **pnle-32** (NP3, Infection Prevention & Control): Which is the most effective single measure to prevent healthcare-associated infections?
+  - A. Routine antibiotics for all admitted patients
+  - B. Hand hygiene at the WHO five moments **(key)**
+  - C. Wearing gloves for all patient contact instead of washing hands
+  - D. Daily room fumigation
+  - E. Wearing an N95 mask at all times
+  - Rationale: Hand hygiene before touching a patient, before a clean or aseptic procedure, after body fluid exposure, after touching a patient and after touching patient surroundings is the most effective way to prevent cross-infection. Gloves do not replace hand hygiene.
+- [ ] **pnle-33** (NP3, Immunologic Response): Ten minutes after the start of IV ceftriaxone, the patient develops wheezing, hives, and a BP of 80/50 mmHg. After stopping the infusion, the nurse should prepare to give:
+  - A. Diphenhydramine orally
+  - B. Epinephrine 1 mg/mL (1:1000) intramuscularly into the anterolateral thigh **(key)**
+  - C. Hydrocortisone cream
+  - D. Paracetamol IV
+  - E. Furosemide IV
+  - Rationale: Anaphylaxis is treated first with IM epinephrine (0.5 mg in adults, 0.01 mg/kg in children) into the mid anterolateral thigh, repeated after 5 minutes if needed, with oxygen, IV fluids and lying flat with legs raised. Antihistamines and steroids are only add-ons.
+- [ ] **pnle-34** (NP3, Cellular Aberrations): A patient receiving chemotherapy has an absolute neutrophil count of 400 cells/mm³. Which nursing action is most appropriate?
+  - A. Encourage visits from family members with colds to lift mood
+  - B. Place fresh flowers in the room
+  - C. Teach strict hand hygiene, avoid people with infections and report a temperature of 38°C or higher at once **(key)**
+  - D. Take rectal temperatures every 4 hours
+  - E. Give live vaccines to boost immunity
+  - Rationale: An ANC below 500 is severe neutropenia with a high infection risk. Use protective measures, avoid rectal procedures and live vaccines, and treat fever as an emergency (neutropenic sepsis) needing cultures and antibiotics quickly.
+- [ ] **pnle-35** (NP3, Care of Clients with Oxygenation Problems): A patient with pneumonia has thick secretions. Which nursing measure best helps clear them?
+  - A. Restricting fluids to 500 mL a day
+  - B. Keeping the patient flat in bed
+  - C. Encouraging adequate fluid intake, deep breathing and coughing, and frequent position changes **(key)**
+  - D. Giving cough suppressants every 4 hours
+  - E. Avoiding ambulation
+  - Rationale: Hydration thins secretions, and deep breathing, effective coughing, repositioning and early mobilisation move them. Cough suppressants keep secretions in the lungs.
+- [ ] **pnle-36** (NP3, Perioperative Nursing: Blood transfusion): Fifteen minutes into a blood transfusion, the patient complains of back pain and chills, and has a temperature of 38.6°C. The nurse's first action is to:
+  - A. Slow the transfusion and give paracetamol
+  - B. Stop the transfusion, keep the IV line open with normal saline using new tubing, and notify the physician and blood bank **(key)**
+  - C. Continue the transfusion and recheck in 30 minutes
+  - D. Flush the blood through quickly to finish it
+  - E. Add dextrose to the blood bag
+  - Rationale: Back pain, fever and chills early in a transfusion suggest an acute haemolytic reaction. Stop the blood, keep the vein open with saline through new tubing, monitor vital signs and urine, and send the bag and samples to the blood bank. Only normal saline is used with blood.
+- [ ] **pnle-37** (NP4, Metabolism and Endocrine: Diabetes): A patient with type 2 diabetes is sweating, shaky and confused. A capillary blood glucose is 50 mg/dL and she can still swallow. The nurse should first give:
+  - A. Her usual dose of insulin
+  - B. 15 to 20 g of fast-acting carbohydrate, such as 150 mL of regular soft drink or juice, and recheck after 15 minutes **(key)**
+  - C. A large meal of rice and meat
+  - D. Glucagon IV push
+  - E. Nothing until the doctor arrives
+  - Rationale: The rule of 15: give 15 to 20 g of fast-acting carbohydrate, recheck in 15 minutes and repeat if still low, then give a snack with complex carbohydrate. If she cannot swallow, give IV dextrose or IM glucagon.
+- [ ] **pnle-38** (NP4, Metabolism and Endocrine: Insulin): A patient is due for regular insulin and NPH insulin at the same time. When mixing them in one syringe, the nurse should:
+  - A. Draw up NPH first, then regular
+  - B. Inject air into the NPH vial, then into the regular vial, draw up the regular (clear) insulin first, then the NPH (cloudy) **(key)**
+  - C. Shake the NPH vial vigorously
+  - D. Mix them in a medicine cup
+  - E. Give them in two separate syringes into the same site without checking doses
+  - Rationale: 'Clear before cloudy' keeps the intermediate-acting NPH from contaminating the regular insulin vial. Roll, do not shake, the NPH vial to mix it.
+- [ ] **pnle-39** (NP4, Metabolism and Endocrine: Thyroid): After a total thyroidectomy, the patient reports tingling around the mouth and in the fingers. The nurse should check for:
+  - A. Hypokalaemia
+  - B. Hypocalcaemia, by checking Chvostek's and Trousseau's signs, and have calcium gluconate available **(key)**
+  - C. Hyperglycaemia
+  - D. Thyroid storm only
+  - E. Hypernatraemia
+  - Rationale: The parathyroid glands may be injured or removed in thyroid surgery, causing low calcium: perioral tingling, muscle cramps, positive Chvostek's and Trousseau's signs, and possibly laryngospasm. IV calcium gluconate is the treatment.
+- [ ] **pnle-40** (NP4, Gastro-Intestinal: Liver): A patient with liver cirrhosis becomes confused and has a flapping tremor of the hands. Which medication does the nurse expect to give?
+  - A. Lactulose **(key)**
+  - B. Paracetamol
+  - C. Diazepam
+  - D. Iron sulfate
+  - E. A high-protein supplement
+  - Rationale: Confusion with asterixis suggests hepatic encephalopathy from ammonia build-up. Lactulose traps ammonia in the bowel and causes soft stools (aim for 2 to 3 a day). Sedatives can worsen encephalopathy.
+- [ ] **pnle-41** (NP4, Gastro-Intestinal: Tube feeding): Before giving a feed through a newly inserted nasogastric tube, the best way to confirm its position is:
+  - A. Placing the end of the tube in water to look for bubbles
+  - B. Listening over the stomach while injecting air
+  - C. A chest X-ray, or aspirate with a pH of 5.5 or less, according to hospital policy **(key)**
+  - D. Asking the patient to hum
+  - E. Checking that the patient is not coughing
+  - Rationale: X-ray confirmation is the most reliable method, and testing aspirate pH is the accepted bedside check. The air 'whoosh' test is unreliable and no longer recommended. Recheck the position before every feed and medication.
+- [ ] **pnle-42** (NP4, Gastro-Intestinal: Stoma care): A patient with a new colostomy asks about the stoma. Which finding should the nurse report?
+  - A. A moist, beefy-red stoma
+  - B. A stoma that is dark purple or black **(key)**
+  - C. Mild swelling in the first weeks
+  - D. A small amount of bleeding when cleaning
+  - E. Stool that is semi-formed from a descending colostomy
+  - Rationale: A healthy stoma is moist and red to pink. A dusky, purple or black stoma means poor blood supply (necrosis) and must be reported at once. Mild swelling and slight bleeding when cleaned are expected.
+- [ ] **pnle-43** (NP4, Perception and Coordination: Stroke): A patient arrives with right-sided weakness and slurred speech that began 90 minutes ago. Which is the nurse's priority?
+  - A. Give aspirin by mouth immediately
+  - B. Note the exact time last known well and send the patient for an urgent brain CT **(key)**
+  - C. Feed the patient to prevent hypoglycaemia
+  - D. Lower the blood pressure quickly to normal
+  - E. Wait 24 hours to see whether symptoms resolve
+  - Rationale: Thrombolysis is time-dependent (generally within 4.5 hours of onset) and needs a CT first to exclude bleeding. Keep the patient nil by mouth until the swallow is screened, check blood glucose, and avoid lowering BP sharply before treatment decisions.
+- [ ] **pnle-44** (NP4, Perception and Coordination: Head injury): A patient with a head injury has a GCS that falls from 14 to 9, a slowing pulse, a widening pulse pressure and irregular breathing. These signs suggest:
+  - A. Hypovolaemic shock
+  - B. Rising intracranial pressure (Cushing's triad) **(key)**
+  - C. Normal recovery
+  - D. Hypoglycaemia
+  - E. Spinal shock
+  - Rationale: A falling GCS with bradycardia, rising systolic pressure with a widening pulse pressure and irregular respirations is a late sign of raised ICP and brain herniation. Notify immediately; keep the head of the bed at 30 degrees with the neck in line.
+- [ ] **pnle-45** (NP4, Perception and Coordination: Eye care): After cataract surgery, which instruction should the nurse give?
+  - A. Bend down to tie shoes as usual
+  - B. Avoid bending, lifting heavy objects and rubbing the eye, and wear the eye shield at night **(key)**
+  - C. Sleep on the operated side
+  - D. Remove the eye shield to rub away itching
+  - E. Strain at stool to avoid constipation
+  - Rationale: Activities that raise intraocular pressure (bending, lifting, straining, coughing) and rubbing the eye risk damaging the wound. Report sudden pain or loss of vision.
+- [ ] **pnle-46** (NP4, Nutrition): A patient with chronic kidney disease not yet on dialysis asks what foods to limit. The nurse advises limiting foods high in:
+  - A. Potassium, phosphorus and sodium, such as bananas, processed meats and instant noodles **(key)**
+  - B. Vitamin C
+  - C. Fibre
+  - D. Carbohydrates from rice
+  - E. Water-soluble vitamins
+  - Rationale: Failing kidneys cannot excrete potassium, phosphorus, sodium and fluid well. Common Filipino high-potassium foods include bananas, and processed foods and instant noodles are high in sodium and phosphate. Protein is usually moderated, not stopped.
+- [ ] **pnle-47** (NP5, Psychiatric Nursing: Therapeutic communication): A patient says, 'Nobody cares whether I live or die.' Which response by the nurse is most therapeutic?
+  - A. 'Of course your family cares about you.'
+  - B. 'You feel that nobody cares. Are you thinking of hurting yourself?' **(key)**
+  - C. 'Let's talk about something more cheerful.'
+  - D. 'Why would you say something like that?'
+  - E. 'Everyone feels that way sometimes.'
+  - Rationale: Reflecting the feeling shows understanding, and asking directly about suicide does not plant the idea; it opens the way to assess risk. Reassurance, changing the subject and 'why' questions block communication.
+- [ ] **pnle-48** (NP5, Psychiatric Nursing: Suicide risk): A depressed patient who has been withdrawn suddenly appears calm and gives away her belongings. The nurse should:
+  - A. Document improvement and reduce observation
+  - B. Recognise a possible sign of a suicide plan, assess suicide risk directly and increase observation **(key)**
+  - C. Praise her generosity
+  - D. Arrange discharge since her mood has improved
+  - E. Ignore it as a normal finding
+  - Rationale: A sudden lift in mood and giving away possessions may mean the person has decided on a suicide plan. Suicide risk is also higher as energy returns early in antidepressant treatment.
+- [ ] **pnle-49** (NP5, Psychiatric Nursing: Psychopharmacology): A patient taking lithium has diarrhoea, vomiting, coarse hand tremor and unsteady gait. The nurse should first:
+  - A. Give the next dose with food
+  - B. Withhold lithium and report for a serum lithium level **(key)**
+  - C. Encourage a low-salt diet
+  - D. Increase the dose to control mood
+  - E. Give an antidiarrhoeal and continue
+  - Rationale: These are signs of lithium toxicity. The therapeutic range is narrow (about 0.6 to 1.2 mEq/L). Dehydration and low sodium raise lithium levels, so steady fluid and salt intake are taught.
+- [ ] **pnle-50** (NP5, Psychiatric Nursing: Schizophrenia): A patient with schizophrenia says the voices are telling him the nurse is poisoning his food. The best response is:
+  - A. 'There are no voices. You're imagining it.'
+  - B. 'I don't hear the voices, but I can see you are frightened. The food is from the hospital kitchen; you can watch me open it.' **(key)**
+  - C. 'What else are the voices saying about me?' (to explore the delusion in detail)
+  - D. 'If you don't eat, I'll have to give you an injection.'
+  - E. 'Why do you think I would poison you?'
+  - Rationale: Acknowledge the feeling, present reality without arguing about the hallucination, and build trust (sealed food, letting him watch). Do not reinforce the delusion by exploring its content or argue with it.
+- [ ] **pnle-51** (NP5, Psychiatric Nursing: Substance use): A patient admitted after a road accident drank heavily every day for years. On the second hospital day he is tremulous, sweating, agitated and sees insects on the wall. The nurse expects:
+  - A. Alcohol withdrawal (possible delirium tremens), managed with a benzodiazepine as ordered, thiamine, and a quiet, well-lit room **(key)**
+  - B. Normal post-operative confusion needing no treatment
+  - C. Opioid overdose needing naloxone
+  - D. Hypoglycaemia only
+  - E. Schizophrenia needing an antipsychotic
+  - Rationale: Alcohol withdrawal starts 6 to 24 hours after the last drink and delirium tremens at about 48 to 72 hours. Treatment includes benzodiazepines, thiamine before glucose, fluids, seizure precautions and a calm, well-lit environment to reduce misperceptions.
+- [ ] **pnle-52** (NP5, Psychiatric Nursing: Anxiety): A patient is having a panic attack: breathing rapidly, saying she is dying. The nurse's first action is to:
+  - A. Leave her alone to calm down
+  - B. Stay with her, speak in short calm sentences and guide slow breathing **(key)**
+  - C. Teach her the theory of anxiety
+  - D. Ask her to explain what caused the attack
+  - E. Restrain her to prevent injury
+  - Rationale: During severe anxiety the person cannot learn or reason. Stay, reduce stimuli, use simple instructions and help slow the breathing. Explore causes and teach coping once anxiety is lower.
+- [ ] **pnle-53** (NP5, Critical Care: Shock): A patient with a post-operative bleed has BP 82/50 mmHg, HR 128, cool clammy skin and urine output 10 mL in the last hour. After calling for help, the nurse should:
+  - A. Place the patient in high Fowler's position
+  - B. Give oxygen, start large-bore IV access and give the ordered fluids rapidly, and lie the patient flat **(key)**
+  - C. Give a sedative to reduce anxiety
+  - D. Encourage oral fluids
+  - E. Wait for the next scheduled vital signs
+  - Rationale: These are signs of hypovolaemic shock. Restore circulating volume (large-bore IV, fluids and blood as ordered), give oxygen, lie the patient flat, and monitor vital signs and urine output closely while the bleeding is controlled.
+- [ ] **pnle-54** (NP5, Emergency Care: Basic life support): An adult collapses in the hospital corridor, is unresponsive and not breathing normally. After calling for help and an AED, the nurse should:
+  - A. Give 2 rescue breaths, then check the pulse for 1 minute
+  - B. Start chest compressions at 100 to 120 per minute, at least 5 cm deep, with full recoil **(key)**
+  - C. Wait for the doctor before starting
+  - D. Give 5 back blows
+  - E. Raise the legs and wait
+  - Rationale: In adult cardiac arrest start high-quality compressions immediately (CAB): 100 to 120 per minute, 5 to 6 cm deep, full recoil, minimal pauses, 30:2 with breaths if trained, and use the AED as soon as it arrives.
+- [ ] **pnle-55** (NP5, Emergency Care: Triage): In a mass casualty incident using START triage, a patient is breathing at 36 breaths per minute after repositioning the airway. This patient is tagged:
+  - A. Green (minor)
+  - B. Yellow (delayed)
+  - C. Red (immediate) **(key)**
+  - D. Black (expectant or dead)
+  - E. No tag needed
+  - Rationale: In START, a respiratory rate above 30, capillary refill over 2 seconds (or no radial pulse), or inability to follow commands puts an adult in the red, immediate category.
+- [ ] **pnle-56** (NP5, Emergency Care: Burns): An adult has partial and full-thickness burns covering the front of both legs and the front of the trunk. Using the rule of nines, the burned area is about:
+  - A. 18%
+  - B. 27%
+  - C. 36% **(key)**
+  - D. 45%
+  - E. 54%
+  - Rationale: Rule of nines for adults: each leg is 18% (front 9%, back 9%) and the trunk is 36% (front 18%, back 18%). Front of both legs 9 + 9 = 18% plus front of trunk 18% = 36%.
+- [ ] **pnle-57** (NP5, Emergency Care: Poisoning): A farmer is brought in after spraying an organophosphate pesticide. He has pinpoint pupils, heavy sweating, drooling and wheezing. The nurse prepares:
+  - A. Naloxone
+  - B. Atropine, after removing contaminated clothes and washing the skin while wearing protective equipment **(key)**
+  - C. Flumazenil
+  - D. Activated charcoal only
+  - E. Vitamin K
+  - Rationale: Organophosphates cause a cholinergic crisis (salivation, lacrimation, urination, diarrhoea, bronchorrhoea, bradycardia, miosis). Decontaminate while protecting staff and give atropine, titrated until secretions dry; pralidoxime may also be ordered.
+- [ ] **pnle-58** (NP5, Critical Care: Sepsis): A patient with pneumonia has a temperature of 39°C, HR 118, RR 26, BP 88/54 mmHg and new confusion. Within the first hour, the nurse anticipates:
+  - A. Antibiotics only after the culture results return
+  - B. Blood cultures, lactate, IV broad-spectrum antibiotics and IV fluid as ordered, without delaying antibiotics **(key)**
+  - C. Oral paracetamol and observation
+  - D. Restricting IV fluids
+  - E. Waiting for the morning rounds
+  - Rationale: These findings suggest sepsis with hypotension. The hour-1 bundle includes lactate, blood cultures before antibiotics (if this causes no delay), broad-spectrum antibiotics, fluid for hypotension or high lactate, and vasopressors if hypotension persists.
+- [ ] **pnle-59** (NP5, Psychiatric Nursing: Eating disorders): A severely underweight adolescent with anorexia nervosa begins nutritional rehabilitation. The nurse monitors closely for refeeding syndrome by checking:
+  - A. Serum phosphate, potassium and magnesium **(key)**
+  - B. Hair growth
+  - C. Blood type
+  - D. Visual acuity
+  - E. Bone age
+  - Rationale: When feeding restarts after starvation, insulin drives phosphate, potassium and magnesium into cells; very low phosphate can cause heart failure, arrhythmia and death. Start feeds slowly and check electrolytes daily.
+- [ ] **pnle-60** (NP5, Psychiatric Nursing: Ethics and legal): A voluntarily admitted adult patient in a psychiatric unit asks to be discharged. The nurse knows that the patient:
+  - A. Can never leave without the family's consent
+  - B. Has the right to request discharge; the team must follow the hospital procedure, and can only keep the patient if criteria for involuntary admission under the law are met **(key)**
+  - C. Must be restrained until the doctor arrives
+  - D. Loses all rights after admission
+  - E. Can be discharged only after one year
+  - Rationale: Under the Philippine Mental Health Act (RA 11036) patients have the right to informed consent and to liberty. A voluntary patient may ask to leave; holding them requires the legal criteria and process for involuntary admission.
+
 ## Other clinical text in the app
 
 Not covered by the per-case checklists above; please skim these too:
 
-- [ ] PNLE practice questions and rationales: `Services/PnleService.cs` (original questions, not taken from review books)
+- [ ] Starter flashcard deck: `Services/SpacedRepetitionService.cs` (starter-1 to 4) and `Services/StarterCards.cs` (starter-5 to 40)
 - [ ] Challenges (escape room, branching, triage): `Pages/GamifiedHub.razor`
 - [ ] AI preceptor canned answers: `Services/CurriculumGroundedAiCompanion.cs`
 - [ ] Shared case actions, reading templates and the right-patient check: `wwwroot/data/cases/actions.json`

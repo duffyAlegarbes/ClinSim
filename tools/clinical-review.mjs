@@ -24,6 +24,7 @@ const bedside = Object.fromEntries(fs.readdirSync(path.join(DATA, 'bedside'))
 const glossary = read(path.join(DATA, 'glossary.json'));
 const anatomy = read(path.join(DATA, 'anatomy', 'manifest.json'));
 const presentation = read(path.join(DATA, 'bedside', 'presentation.json'));
+const pnle = read(path.join(DATA, 'pnle', 'questions.json'));
 
 const verified = c => !!(c.reviewedBy && /^\d{4}-\d{2}-\d{2}$/.test(c.reviewedOn ?? '') && (c.sources ?? []).some(s => s?.trim()));
 const status = c => verified(c) ? `Faculty Verified (${c.reviewedBy}, ${c.reviewedOn})` : 'Draft content';
@@ -149,6 +150,7 @@ for (const s of flagged) if (s.reviewNotes) L.push(`${++n}. **${s.title}** (\`${
 for (const s of flagged) { const c = caseFiles[s.id]; if (c?.reviewNotes) L.push(`${++n}. **Case engine, ${s.title}** (\`${c.file}\`): ${c.reviewNotes.replace(/^TODO\(faculty\):\s*/, '')}`); }
 for (const b of Object.values(bedside)) if (b.reviewNotes) L.push(`${++n}. **Bedside responses, ${b.scenarioId}** (\`${b.file}\`): ${b.reviewNotes.replace(/^TODO\(faculty\):\s*/, '')}`);
 if (presentation.reviewNotes) L.push(`${++n}. **Patient appearance** (\`wwwroot/data/bedside/presentation.json\`): ${presentation.reviewNotes.replace(/^TODO\(faculty\):\s*/, '')}`);
+for (const q of pnle.questions) if (q.reviewNotes) L.push(`${++n}. **PNLE question ${q.id}** (\`wwwroot/data/pnle/questions.json\`): ${q.reviewNotes.replace(/^TODO\(faculty\):\s*/, '')}`);
 for (const g of glossary) if (g.reviewNotes) L.push(`${++n}. **Glossary: ${g.term}** (\`wwwroot/data/glossary.json\`): ${g.reviewNotes.replace(/^TODO\(faculty\):\s*/, '')}`);
 for (const t of codeTodos()) L.push(`${++n}. ${t.replace('TODO(faculty): ', '')}`);
 L.push('');
@@ -258,9 +260,18 @@ for (const f of partNotes) {
   L.push('');
 }
 
+L.push('## PNLE practice questions', '');
+L.push(`\`wwwroot/data/pnle/questions.json\`: ${pnle.questions.length} original questions, not taken from review books. ${status(pnle)}. The bank is reviewed as a whole; tick each question whose stem, key and rationale are correct.`, '');
+for (const q of pnle.questions) {
+  L.push(box(`**${q.id}** (${q.area}, ${q.competency}): ${q.stem}`));
+  q.options.forEach((o, i) => L.push(`  - ${String.fromCharCode(65 + i)}. ${o}${i === q.answer ? ' **(key)**' : ''}`));
+  L.push(`  - Rationale: ${q.rationale}`);
+}
+L.push('');
+
 L.push('## Other clinical text in the app', '');
 L.push('Not covered by the per-case checklists above; please skim these too:', '');
-L.push(box('PNLE practice questions and rationales: `Services/PnleService.cs` (original questions, not taken from review books)'));
+L.push(box('Starter flashcard deck: `Services/SpacedRepetitionService.cs` (starter-1 to 4) and `Services/StarterCards.cs` (starter-5 to 40)'));
 L.push(box('Challenges (escape room, branching, triage): `Pages/GamifiedHub.razor`'));
 L.push(box('AI preceptor canned answers: `Services/CurriculumGroundedAiCompanion.cs`'));
 L.push(box('Shared case actions, reading templates and the right-patient check: `wwwroot/data/cases/actions.json`'));
