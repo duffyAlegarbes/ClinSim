@@ -1,0 +1,15 @@
+{
+  "_comment": "Bedside data for the tuberculosis case. It has no clinical numbers of its own: readings come from the engine, and the equipment performs the case's own actions (equipment in data/cases).",
+  "scenarioId": "pulmonary-tuberculosis",
+  "reviewStatus": "draft",
+  "reviewNotes": "TODO(faculty): confirm that nasal cannula is the only oxygen device for this case, whether the patient should look thin or sweaty (night sweats are history, not a sign shown now), and whether a surgical mask on the patient should be shown. The man model is about 33; the patient is 44.",
+  "patient": "man",
+  "defaultSkinTone": "medium",
+  "unavailable": {
+    "nrb-mask": "No oxygen response by non-rebreather mask is defined for this case.",
+    "venturi-mask": "No oxygen response by Venturi mask is defined for this case.",
+    "glucometer": "No blood glucose is recorded for this case.",
+    "iv-set": "No IV access is ordered in this case."
+  },
+  "auscultation": []
+}

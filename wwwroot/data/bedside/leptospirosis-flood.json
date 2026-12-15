@@ -1,0 +1,15 @@
+{
+  "_comment": "Bedside data for the leptospirosis case. It has no clinical numbers of its own: readings come from the engine, and the equipment performs the case's own actions (equipment in data/cases).",
+  "scenarioId": "leptospirosis-flood",
+  "reviewStatus": "draft",
+  "reviewNotes": "TODO(faculty): confirm whether the patient should look jaundiced or sweaty in any state, whether a urine bag should show the low urine output, and whether oxygen belongs in this case.",
+  "patient": "man",
+  "defaultSkinTone": "medium",
+  "unavailable": {
+    "nasal-cannula": "No oxygen response is defined for this case.",
+    "nrb-mask": "No oxygen response is defined for this case.",
+    "venturi-mask": "No oxygen response is defined for this case.",
+    "glucometer": "No blood glucose is recorded for this case."
+  },
+  "auscultation": []
+}
