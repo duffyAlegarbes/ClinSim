@@ -1,10 +1,10 @@
 """Build a bedside patient (Phase 14b, session B1) headless with Blender + MPFB.
 
-Run (from the repo root; WHO is woman58, woman66 or boy7, see PATIENTS):
+Run (from the repo root; WHO is woman58, woman66, boy7, man30, man62 or woman28, see PATIENTS):
   WHO=woman58 "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b \
       --python tools/blender/build-patient.py -- <work folder>/patient.raw.glb
 
-Then optimise with `node tools/optimize-bedside.mjs [woman66|boy7]`.
+Then optimise with `node tools/optimize-bedside.mjs <WHO>`.
 
 What it makes (all assets CC0 MakeHuman, see wwwroot/data/assets.json), described for woman58:
 - Female, about 58 years old, mostly Asian macro mix, average build.
@@ -57,6 +57,27 @@ PATIENTS = {
         "lift": ("elvs_crude_t-shirt_male", 0.012),  # metres, so the shirt lies over the trousers
         "covered": r"^(pelvis.*|spine0[2-5]|breast.*|upperleg0[12].*|lowerleg01.*)$",
     },
+    # Adult man for the cases with men aged 19 to 44 (gastroenteritis, dengue, leptospirosis, tuberculosis).
+    "man30": {
+        "years": 33, "macro": {"gender": 1.0, "weight": 0.5, "muscle": 0.6, "height": 0.45}, "skin": "middleage_asian_male",
+        "hair": "short01", "forearm": "0.35,-0.85,-0.2",  # hands a little higher, so the fingers stay above the trousers
+        "clothes": [("elvs_crude_t-shirt_male", (0.55, 0.6, 0.64)), ("toigo_wool_pants", (0.18, 0.2, 0.26))],
+        "lift": ("elvs_crude_t-shirt_male", 0.012),
+        "covered": r"^(pelvis.*|spine0[2-5]|breast.*|upperleg0[12].*|lowerleg01.*)$",
+    },
+    # Older man for the hypertensive crisis case (62). The hair is turned grey in optimize-bedside.mjs.
+    "man62": {
+        "years": 62, "macro": {"gender": 1.0, "weight": 0.6, "muscle": 0.4, "height": 0.42}, "skin": "old_asian_male",
+        "hair": "short04", "forearm": "0.35,-0.85,-0.2",
+        "clothes": [("elvs_crude_t-shirt_male", (0.7, 0.72, 0.68)), ("toigo_wool_pants", (0.22, 0.22, 0.24))],
+        "lift": ("elvs_crude_t-shirt_male", 0.012),
+        "covered": r"^(pelvis.*|spine0[2-5]|breast.*|upperleg0[12].*|lowerleg01.*)$",
+    },
+    # Young woman just after giving birth (postpartum haemorrhage case, 28).
+    "woman28": {
+        "years": 28, "macro": {"weight": 0.6, "muscle": 0.4, "height": 0.4}, "skin": "young_asian_female",
+        "hair": "ponytail01", "clothes": [GOWN],
+    },
 }
 WHO = PATIENTS[os.environ.get("WHO", "woman58")]
 AGE_YEARS = WHO["years"]
@@ -90,7 +111,7 @@ MORPHS = [
 # this is a display pose, not a clinical value.
 BED_DEG = float(os.environ.get("BED_DEG", 60))
 ELBOW_OUT = float(os.environ.get("ELBOW_OUT", 0.28))   # how far the upper arms angle out from the torso
-FOREARM = tuple(float(c) for c in os.environ.get("FOREARM", "0.35,-0.85,-0.35").split(","))  # left forearm dir (x mirrored for right)
+FOREARM = tuple(float(c) for c in os.environ.get("FOREARM", WHO.get("forearm", "0.35,-0.85,-0.35")).split(","))  # left forearm dir (x mirrored for right); a patient may set its own
 
 
 def p(*a):
