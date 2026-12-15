@@ -158,6 +158,15 @@ const bodyGlbs = (page) => {
   const femur = (await page.textContent('[data-part-card=structure]').catch(() => '')) ?? '';
   check('a bone opens its own study note', femur.includes('Femur (left)') && /thigh bone/i.test(femur) && femur.includes('buto ng hita'), femur.trim().replace(/\s+/g, ' ').slice(0, 80));
   await shot(page, 'body-search-femur');
+
+  // A nerve in a system that is not loaded yet opens its own note too
+  await page.fill('[data-body-search]', 'sciatic n');
+  await page.waitForSelector('[data-result="Sciatic nerve.r"]', { timeout: 10000 });
+  await page.click('[data-result="Sciatic nerve.r"]');
+  await page.waitForFunction(() => document.querySelector('[data-part-card=structure]')?.textContent.includes('Sciatic nerve (right)'), null, { timeout: 120000 }).catch(() => {});
+  const nerve = (await page.textContent('[data-part-card=structure]').catch(() => '')) ?? '';
+  check('a nerve opens its own study note', nerve.includes('Sciatic nerve (right)') && /dorsogluteal/i.test(nerve), nerve.trim().replace(/\s+/g, ' ').slice(0, 80));
+  await shot(page, 'body-search-sciatic');
   await page.close();
 }
 
