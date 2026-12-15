@@ -278,9 +278,11 @@
         "models/bedside/iv-pole.glb",
         "models/bedside/iv-line.glb",
         "models/bedside/glucometer.glb",
+        "images/bedside/glucometer.webp",
         "models/bedside/venturi-mask.glb",
         "images/bedside/venturi-mask.webp",
         "models/bedside/urine-bag.glb",
+        "images/bedside/urine-bag.webp",
         "models/bedside/urine-bag-hung.glb"
       ],
       "source": "Original work, built by tools/blender/build-equipment.py in Blender",
