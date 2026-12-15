@@ -93,13 +93,30 @@ await shot('bedside-nrb');
 // in the middle of an HTML drag cancels it.
 await page.$eval('[data-equipment=pulse-oximeter]', (el) => el.scrollIntoView({ block: 'end' }));
 await page.waitForTimeout(400);
-const finger = await projectRegion('finger');
-const host = await page.$(CANVAS_HOST);
-const box = await host.boundingBox();
-await page.dragAndDrop('[data-equipment=pulse-oximeter]', CANVAS_HOST, { targetPosition: { x: finger.x - box.x, y: finger.y - box.y } });
-await page.waitForTimeout(500);
-check('dropping on the finger in 3D applies the pulse oximeter', (await logText()).includes('Applied pulse oximeter'));
-check('pulse oximeter device shown or reported', await deviceOk('pulse-oximeter'));
+// A stepped mouse drag: a single jump to the target can end the HTML drag before the canvas sees dragover
+// when frames are slow (software WebGL). Measure the finger after the hover (which can scroll), and use a
+// point near its projected centre that really picks the finger: the hand rests on the breathing chest.
+await page.hover('[data-equipment=pulse-oximeter]');
+const finger = await page.evaluate((sel) => {
+  const v = document.querySelector(sel).bedsideViewer;
+  const c = v.projectRegion('finger');
+  for (let r = 0; r <= 12; r += 3)
+    for (const [dx, dy] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, -r], [r, -r], [-r, r]])
+      if (v.regionAt(c.x + dx, c.y + dy) === 'finger') return { x: c.x + dx, y: c.y + dy };
+  return c;
+}, CANVAS_HOST);
+await page.mouse.down();
+await page.mouse.move(finger.x, finger.y, { steps: 12 });
+await page.waitForTimeout(150);
+await page.mouse.up();
+const applied = await page
+  .waitForFunction(() => document.body.innerText.includes('Applied pulse oximeter'), null, { timeout: 3000 })
+  .then(() => true, () => false);
+const fingerPicks = await page.evaluate(([sel, p]) => document.querySelector(sel).bedsideViewer?.regionAt(p.x, p.y), [CANVAS_HOST, finger]);
+check('dropping on the finger in 3D applies the pulse oximeter', applied, `finger ${Math.round(finger.x)},${Math.round(finger.y)} picks ${fingerPicks}`);
+let oxOk = false;
+for (let i = 0; i < 10 && !(oxOk = await deviceOk('pulse-oximeter')); i++) await page.waitForTimeout(300);
+check('pulse oximeter device shown or reported', oxOk);
 
 await page.waitForTimeout(12000);
 const after = await spo2();
@@ -136,18 +153,27 @@ check('hypoglycemia: IV access placed', /IV access placed/.test(await page.textC
 await page.waitForTimeout(1500);
 await shot('bedside-hypoglycemia', CANVAS_HOST);
 
-// Patients of their own: a boy and an older woman, never the default patient in their place.
-for (const [id, patient, devices] of [
-  ['pediatric-asthma', 'boy', ['pulse-oximeter', 'bp-cuff', 'nasal-cannula']],
-  ['community-acquired-pneumonia', 'older-woman', ['pulse-oximeter', 'bp-cuff', 'nasal-cannula', 'iv-set']],
+// Patients of their own, never the default patient in their place. listen: the stethoscope's feedback title,
+// or null when the case records no auscultation (the stethoscope is then unavailable).
+for (const [id, patient, listen, devices] of [
+  ['pediatric-asthma', 'boy', /Breath sounds/, ['pulse-oximeter', 'bp-cuff', 'nasal-cannula']],
+  ['community-acquired-pneumonia', 'older-woman', /Breath sounds/, ['pulse-oximeter', 'bp-cuff', 'nasal-cannula', 'iv-set']],
+  ['pulmonary-tuberculosis', 'man', /Breath sounds/, ['pulse-oximeter', 'bp-cuff', 'nasal-cannula']],
+  ['dengue-warning-signs', 'man', /Breath sounds/, ['pulse-oximeter', 'bp-cuff', 'iv-set']],
+  ['acute-gastroenteritis', 'man', null, ['pulse-oximeter', 'iv-set']],
+  ['hypertensive-urgency', 'older-man', /Heart sounds/, ['pulse-oximeter', 'bp-cuff', 'iv-set']],
+  ['postpartum-hemorrhage', 'young-woman', null, ['pulse-oximeter', 'bp-cuff', 'iv-set']],
 ]) {
   await page.goto(`${base}/simulation/${id}`, { waitUntil: 'load' });
   await page.waitForSelector(`${VIEW}[data-viewer-state=ready]`, { timeout: 90000 }).catch(() => {});
   const shown = await page.evaluate((sel) => document.querySelector(sel).bedsideViewer?.patientConfig, CANVAS_HOST);
   check(`${id}: its own patient`, shown?.model === `models/bedside/${patient}.glb`, shown?.model);
-  await page.click('[data-equipment=stethoscope]');
-  await page.click('[data-region=chest]');
-  check(`${id}: the stethoscope gives the case's finding`, /Breath sounds/.test(await page.textContent('[data-feedback]')));
+  if (listen) {
+    await page.click('[data-equipment=stethoscope]');
+    await page.click('[data-region=chest]');
+    const heard = await page.textContent('[data-feedback]');
+    check(`${id}: the stethoscope gives the case's finding`, listen.test(heard), heard.replace(/\s+/g, ' ').trim().slice(0, 80));
+  }
   for (const d of devices) {
     await page.click(`[data-equipment=${d}]`);
     await page.click(`[data-region=${{ 'pulse-oximeter': 'finger', 'bp-cuff': 'upper-arm', 'nasal-cannula': 'face', 'iv-set': 'forearm' }[d]}]`);
@@ -155,7 +181,7 @@ for (const [id, patient, devices] of [
     check(`${id}: ${d} on the patient`, await deviceOk(d));
   }
   await page.waitForTimeout(1500);
-  await shot(`bedside-${patient}`, CANVAS_HOST);
+  await shot(`bedside-${id}`, CANVAS_HOST);
 }
 
 check('no console errors', errors.length === 0, errors.join(' | '));
