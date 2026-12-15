@@ -26,7 +26,7 @@
     { "id": "glucose-check", "category": "assess", "group": "Vital signs", "label": "Check capillary blood glucose", "equipment": "glucometer", "repeatable": true, "reveals": ["glucose-reading"] },
     { "id": "gcs-check", "category": "assess", "group": "Vital signs", "label": "Assess level of consciousness (GCS and AVPU)", "repeatable": true, "reveals": ["gcs-reading"] },
     { "id": "pain-assess", "category": "assess", "group": "Vital signs", "label": "Assess pain (0 to 10 scale)", "repeatable": true, "reveals": ["pain-reading"] },
-    { "id": "urine-check", "category": "assess", "group": "Vital signs", "label": "Measure urine output and fluid balance", "repeatable": true, "reveals": ["urine-reading"] },
+    { "id": "urine-check", "category": "assess", "group": "Vital signs", "label": "Measure urine output and fluid balance", "equipment": "urine-bag", "repeatable": true, "reveals": ["urine-reading"] },
     { "id": "blood-loss-check", "category": "assess", "group": "Vital signs", "label": "Quantify blood loss (weigh pads)", "repeatable": true, "reveals": ["blood-loss-reading"] },
 
     { "id": "auscultate-lungs", "category": "assess", "group": "Examination", "label": "Auscultate the lungs", "repeatable": true },

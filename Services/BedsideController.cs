@@ -60,6 +60,10 @@ public class BedsideController
         _sim.Case?.Actions.FirstOrDefault(a => a.Equipment == itemId && !a.Id.StartsWith("auscultate", StringComparison.Ordinal));
     public string? UnavailableReason(string id) => _case.Unavailable.GetValueOrDefault(id);
 
+    /// <summary>Every case action done with this item, interventions before assessments.</summary>
+    private List<CaseAction> CaseActionsFor(string itemId) =>
+        _sim.Case?.Actions.Where(a => a.Equipment == itemId).OrderBy(a => a.Category == "assess").ToList() ?? new();
+
     /// <summary>The case's own listening action: auscultate-lungs when it has one, otherwise any stethoscope action.</summary>
     private CaseAction? StethoscopeAction() =>
         _sim.Case?.Action("auscultate-lungs") ?? _sim.Case?.Actions.FirstOrDefault(a => a.Equipment == "stethoscope");
@@ -180,6 +184,28 @@ public class BedsideController
 
             case "oxygen":
                 ApplyOxygen(item, region);
+                break;
+
+            // The case's own urine actions: inserting the catheter first (postpartum hemorrhage), then the hourly
+            // reading, which is repeatable. The reading's text and numbers come from the engine.
+            case "urine-output" when UnavailableReason(item.Id) == null && CaseActionsFor(item.Id) is { Count: > 0 } urineActions:
+                var urineOutcomes = urineActions
+                    .Where(a => a.Repeatable || !_sim.Done(a.Id))
+                    .Select(a => _sim.Perform(a.Id))
+                    .ToList();
+                var accepted = urineOutcomes.Where(o => o.Accepted).ToList();
+                if (accepted.Count == 0)
+                {
+                    Feedback = new(BedsideFeedback.Warning, item.Name, urineOutcomes.LastOrDefault()?.Message ?? "Nothing to measure yet.");
+                    break;
+                }
+                Attach(item, region);
+                var urineText = string.Join(" ", accepted.SelectMany(o => o.Findings).Select(f => f.Text));
+                Feedback = new(BedsideFeedback.Success, "Urine output", urineText.Length > 0 ? urineText : accepted[^1].Message);
+                break;
+
+            case "urine-output":
+                Feedback = new(BedsideFeedback.Warning, $"{item.Name} not available", UnavailableReason(item.Id) ?? "No urine output is recorded for this case.");
                 break;
 
             case "iv-access" when CaseActionFor(item.Id) is { } ivAction:

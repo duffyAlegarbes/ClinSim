@@ -25,6 +25,7 @@
     }
   },
   "unavailable": {
+    "urine-bag": "No urine output is recorded for this case.",
     "venturi-mask": "No Venturi response is defined for this case yet (awaiting faculty review).",
     "glucometer": "No blood glucose is recorded for this case."
   },

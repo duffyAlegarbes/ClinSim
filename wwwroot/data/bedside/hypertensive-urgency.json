@@ -6,6 +6,7 @@
   "patient": "older-man",
   "defaultSkinTone": "medium",
   "unavailable": {
+    "urine-bag": "No urine output is recorded for this case.",
     "nasal-cannula": "No oxygen response is defined for this case.",
     "nrb-mask": "No oxygen response is defined for this case.",
     "venturi-mask": "No oxygen response is defined for this case.",

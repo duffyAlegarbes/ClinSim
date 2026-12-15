@@ -101,6 +101,17 @@
             </g>
             break;
 
+        case "urine-bag":
+            <g stroke-linejoin="round" stroke-linecap="round">
+                <path d="M32 4 c0 6 -6 6 -6 12" fill="none" stroke="#94A3B8" stroke-width="2" />
+                <rect x="20" y="16" width="14" height="12" rx="2" fill="#F8FAFC" stroke="#64748B" stroke-width="1.6" />
+                <path d="M27 28 v4" stroke="#94A3B8" stroke-width="2" />
+                <path d="M14 32 h30 v20 c0 4 -3 7 -7 7 h-16 c-4 0 -7 -3 -7 -7 z" fill="#F8FAFC" stroke="#64748B" stroke-width="2" />
+                <path d="M15 46 h28 v6 c0 3 -2 6 -6 6 h-16 c-4 0 -6 -3 -6 -6 z" fill="#FDE68A" />
+                <path d="M44 36 h6 v4 h-6" fill="none" stroke="#64748B" stroke-width="1.6" />
+            </g>
+            break;
+
         default:
             <g>
                 <rect x="4" y="4" width="56" height="56" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-dasharray="4 3" />
@@ -119,6 +130,6 @@
     /// <summary>Item ids that have artwork (tests check every tray item is covered).</summary>
     public static readonly IReadOnlySet<string> Known = new HashSet<string>
     {
-        "stethoscope", "pulse-oximeter", "bp-cuff", "thermometer", "nasal-cannula", "nrb-mask", "venturi-mask", "iv-set", "glucometer",
+        "stethoscope", "pulse-oximeter", "bp-cuff", "thermometer", "nasal-cannula", "nrb-mask", "venturi-mask", "iv-set", "glucometer", "urine-bag",
     };
 }

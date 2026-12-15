@@ -53,14 +53,14 @@ These values may conflict with common guidance, or are missing details. They hav
 18. **Case engine, Pediatric Bronchial Asthma Exacerbation** (`wwwroot/data/cases/pediatric-asthma.json`): New in case engine v2 (Phase 21), all unreviewed: the states and values (tiring after 2 minutes: SpO2 87, HR 148, RR 44, GCS 14; after bronchodilator: HR 128, RR 28; settled: HR 120, RR 24, SpO2 96), the oxygen response (SpO2 95 by paediatric nasal cannula), the 3- and 5-minute limits for oxygen and salbutamol (compressed time), the ipratropium dose (250 micrograms per nebulisation, from common paediatric practice), the prednisolone maximum (40 mg, from GINA for ages 6-11, as the scenario note suggests), the respiratory score wording, the history answers, the ISBAR options and the diphenhydramine and chest-percussion distractors. Salbutamol 2.5 mg every 20 minutes for 3 doses and prednisolone 1-2 mg/kg are the case objectives'; the scenario's open questions (ipratropium dose, SpO2 target 94-98%) still apply.
 19. **Case engine, Postpartum Hemorrhage (PPH) — Uterine Atony** (`wwwroot/data/cases/postpartum-hemorrhage.json`): New in case engine v2 (Phase 21), all unreviewed: the blood volume (4,300 mL) and bleeding rates (4 mL/s untreated, 1 mL/s with massage, 0.2 mL/s with oxytocin running; compressed time), the 1,200 and 1,500 mL thresholds for deepening shock, the state values (shock: HR 138, BP 72/45, SpO2 93, GCS 13; slowing: HR 118, BP 92/58; controlled: HR 104, BP 100/64), the fundal findings by state, the 4 Ts question, the methylergonovine order (0.2 mg IM) and its checks, the ISBAR options and the 'wait and recheck' distractor. The oxytocin regimen (20 IU in 1 L normal saline at 60 drops/min) is the case objective's; the scenario's open question on it still applies. Objective 3 names second-line uterotonics: they are offered but not required for the objective; decide whether they should be.
 20. **Case engine, Pulmonary Tuberculosis (PTB) with Hemoptysis** (`wwwroot/data/cases/pulmonary-tuberculosis.json`): New in case engine v2 (Phase 21), all unreviewed: the states and values (coughing bout with fresh haemoptysis after 4 minutes: SpO2 90, HR 104, RR 26; on oxygen: SpO2 95 by nasal cannula; settled with paracetamol: temperature 37.6), the 1-minute limit for the N95 (before contact), the history answers, the chest X-ray and GeneXpert results, the sputum collection and teaching questions, the paracetamol order (500 mg orally) and its checks, the ISBAR options and the surgical-mask and open-ward distractors. The scenario's open question (airborne precautions and specimen steps against the NTP Manual of Procedures, 6th edition) still applies.
-21. **Bedside responses, acute-gastroenteritis** (`wwwroot/data/bedside/acute-gastroenteritis.json`): confirm whether the patient should look sweaty in the severe state, whether auscultation (bowel sounds) and a fingertip glucose should be added, and that IV access is the only device action. The man model is about 33; the patient is 19.
+21. **Bedside responses, acute-gastroenteritis** (`wwwroot/data/bedside/acute-gastroenteritis.json`): confirm whether the patient should look sweaty in the severe state, whether auscultation (bowel sounds) and a fingertip glucose should be added, and that IV access and the urinary drainage bag (it performs the case's urine output check; an indwelling catheter is not routine in gastroenteritis) are the right device actions. The man model is about 33; the patient is 19.
 22. **Bedside responses, community-acquired-pneumonia** (`wwwroot/data/bedside/community-acquired-pneumonia.json`): confirm whether the patient should look sweaty in the sepsis state, whether findings per lung zone are wanted, whether a fingertip glucose reading should be added (the case has diabetes and a laboratory glucose), and whether mask oxygen belongs in this case.
-23. **Bedside responses, dengue-warning-signs** (`wwwroot/data/bedside/dengue-warning-signs.json`): the patient looks sweaty in the baseline state ("cold clammy extremities" in the case text); confirm whether the shock state should too, whether a tourniquet test or urine output device is wanted, and whether oxygen belongs in this case. The man model is about 33; the patient is 21.
+23. **Bedside responses, dengue-warning-signs** (`wwwroot/data/bedside/dengue-warning-signs.json`): the patient looks sweaty in the baseline state ("cold clammy extremities" in the case text); confirm whether the shock state should too, whether a tourniquet test is wanted, whether the urinary drainage bag fits (it performs the case's urine output check; an indwelling catheter is not routine in dengue with warning signs), and whether oxygen belongs in this case. The man model is about 33; the patient is 21.
 24. **Bedside responses, hypertensive-urgency** (`wwwroot/data/bedside/hypertensive-urgency.json`): the stethoscope performs the case's heart auscultation; confirm whether lung findings and a fundoscopy image are wanted, whether the patient should look flushed or sweaty, and whether oxygen belongs in this case.
 25. **Bedside responses, hypoglycemia-t2dm** (`wwwroot/data/bedside/hypoglycemia-t2dm.json`): confirm in which states the patient looks sweaty (taken from the case's own state texts), that the fingertip is the taught site, and whether auscultation and oxygen should be available in this case.
-26. **Bedside responses, leptospirosis-flood** (`wwwroot/data/bedside/leptospirosis-flood.json`): confirm whether the patient should look jaundiced or sweaty in any state, whether a urine bag should show the low urine output, and whether oxygen belongs in this case.
+26. **Bedside responses, leptospirosis-flood** (`wwwroot/data/bedside/leptospirosis-flood.json`): confirm whether the patient should look jaundiced or sweaty in any state, whether the urinary drainage bag (it performs the case's urine meter action) should show the low urine output in its fill, and whether oxygen belongs in this case.
 27. **Bedside responses, pediatric-asthma** (`wwwroot/data/bedside/pediatric-asthma.json`): confirm that the tray may stay without a nebuliser (salbutamol is given from the actions panel), whether the child should look sweaty in any state, whether findings per lung zone are wanted, and whether mask oxygen and IV access belong in this case. The patient model is about 7 years old; sitting upright in bed is a display pose.
-28. **Bedside responses, postpartum-hemorrhage** (`wwwroot/data/bedside/postpartum-hemorrhage.json`): the patient looks sweaty in the baseline and shock states (diaphoresis, cold and clammy in the case text). Confirm whether oxygen by mask should be available (it is often given in PPH but no response is defined here), whether a urine catheter bag and visible blood loss pads are wanted, and that the two IV lines are shown as one IV set.
+28. **Bedside responses, postpartum-hemorrhage** (`wwwroot/data/bedside/postpartum-hemorrhage.json`): the patient looks sweaty in the baseline and shock states (diaphoresis, cold and clammy in the case text). Confirm whether oxygen by mask should be available (it is often given in PPH but no response is defined here), that connecting the urinary drainage bag may count as inserting the catheter and measuring urine output together, whether visible blood loss pads are wanted, and that the two IV lines are shown as one IV set.
 29. **Bedside responses, pulmonary-tuberculosis** (`wwwroot/data/bedside/pulmonary-tuberculosis.json`): confirm that nasal cannula is the only oxygen device for this case, whether the patient should look thin or sweaty (night sweats are history, not a sign shown now), and whether a surgical mask on the patient should be shown. The man model is about 33; the patient is 44.
 30. **Bedside responses, respiratory-distress** (`wwwroot/data/bedside/respiratory-distress.json`): The case gives a non-rebreather at 15 L/min a target of SpO2 97%. For COPD with CO2 retention, GOLD/BTS guidance targets SpO2 88-92% with controlled oxygen (Venturi or nasal cannula). Confirm the intended teaching point, add a Venturi response, and confirm the per-zone auscultation split before marking reviewed.
 31. **Patient appearance** (`wwwroot/data/bedside/presentation.json`): confirm the SpO2 range over which cyanosis is drawn, and the RR/SpO2 cut-offs for accessory muscle use, diaphoresis and facial distress.
@@ -214,6 +214,7 @@ None in this case.
 ### Oxygen device and flow
 
 None in this case.
+- [ ] urine-bag: No urine output is recorded for this case.
 - [ ] nrb-mask: No oxygen response by non-rebreather mask is defined for this case.
 - [ ] venturi-mask: No oxygen response by Venturi mask is defined for this case.
 - [ ] glucometer: Glucose is reported with the blood tests in this case. No fingertip reading is defined.
@@ -436,6 +437,7 @@ None in this case.
 ### Oxygen device and flow
 
 None in this case.
+- [ ] urine-bag: No urine output is recorded for this case.
 - [ ] nasal-cannula: No oxygen response is defined for this case.
 - [ ] nrb-mask: No oxygen response is defined for this case.
 - [ ] venturi-mask: No oxygen response is defined for this case.
@@ -545,6 +547,7 @@ None in this case.
 ### Oxygen device and flow
 
 None in this case.
+- [ ] urine-bag: No urine output is recorded for this case.
 - [ ] stethoscope: No auscultation findings are recorded for this case.
 - [ ] nasal-cannula: No oxygen response is defined for this case.
 - [ ] nrb-mask: No oxygen response is defined for this case.
@@ -765,6 +768,7 @@ None in this case.
 ### Oxygen device and flow
 
 - [ ] Administer supplemental humidified oxygen via pediatric nasal cannula to maintain SpO₂ > 94%.
+- [ ] urine-bag: No urine output is recorded for this case.
 - [ ] nrb-mask: No oxygen response by non-rebreather mask is defined for this case.
 - [ ] venturi-mask: No oxygen response by Venturi mask is defined for this case.
 - [ ] glucometer: No blood glucose is recorded for this case.
@@ -997,6 +1001,7 @@ None in this case.
 ### Oxygen device and flow
 
 None in this case.
+- [ ] urine-bag: No urine output is recorded for this case.
 - [ ] nrb-mask: No oxygen response by non-rebreather mask is defined for this case.
 - [ ] venturi-mask: No oxygen response by Venturi mask is defined for this case.
 - [ ] glucometer: No blood glucose is recorded for this case.
@@ -1114,6 +1119,7 @@ No doses stated in this case.
 - [ ] Select high-flow oxygen via Non-Rebreather Mask (10–15 L/min) to target 94–98% SpO₂.
 - [ ] Nasal Cannula (2L): Low-flow delivery (24-28% FiO₂).
 - [ ] Non-Rebreather (15L): High-flow delivery (80-95% FiO₂) with pre-filled reservoir bag.
+- [ ] urine-bag: No urine output is recorded for this case.
 - [ ] venturi-mask: No Venturi response is defined for this case yet (awaiting faculty review).
 - [ ] glucometer: No blood glucose is recorded for this case.
 
