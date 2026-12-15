@@ -306,6 +306,44 @@ def iv_line():
     rod("roller", (x - 0.008, y - 0.2, z + 0.022), (x + 0.016, y - 0.2, z + 0.022), 0.008, grey())
 
 
+def drainage_bag(x, y, z):
+    """Closed urinary drainage bag with an hourly meter on top, hanging from a hook at (x, y, z); the bag faces the
+    student (flat in X). No scale marks or numbers: the reading comes from the engine. Returns the meter's inlet."""
+    urine = mat("urine", (0.86, 0.6, 0.12), 0.12, 0, 0.8, True)
+    # Hanger hooked over the frame, the meter below it, the bag below the meter.
+    for dz in (-0.035, 0.035):
+        tube("bag-hook", [(x + 0.06, y - 0.01, z + dz), (x + 0.05, y + 0.03, z + dz), (x, y + 0.03, z + dz), (x, y - 0.035, z + dz)], 0.003, white())
+    my = y - 0.075  # centre of the meter
+    box("meter", (x, my, z), (0.032, 0.07, 0.095), clear(), 0.006)
+    box("meter-urine", (x, my - 0.022, z), (0.026, 0.022, 0.088), urine, 0.004)
+    rod("meter-valve", (x, my - 0.035, z - 0.03), (x, my - 0.06, z - 0.03), 0.006, white())
+    top, bottom = my - 0.06, my - 0.25
+    rings = [ring_y(x, top, z, 0.004, 0.1), ring_y(x, top - 0.02, z, 0.014, 0.12), ring_y(x, (top + bottom) / 2, z, 0.02, 0.125),
+             ring_y(x, bottom + 0.02, z, 0.014, 0.12), ring_y(x, bottom, z, 0.004, 0.1)]
+    loft("bag", rings, clear(), True, True)
+    loft("bag-urine", [ring_y(x, bottom + 0.06, z, 0.015, 0.118), ring_y(x, bottom + 0.022, z, 0.012, 0.114), ring_y(x, bottom + 0.006, z, 0.004, 0.096)], urine, True, True)
+    rod("drain-spout", (x, bottom + 0.004, z + 0.07), (x, bottom - 0.03, z + 0.07), 0.005, white())
+    box("drain-clamp", (x, bottom - 0.02, z + 0.07), (0.012, 0.014, 0.02), mat("clamp-blue", (0.2, 0.45, 0.75), 0.45), 0.003)
+    rod("sampling-port", (x, my + 0.035, z + 0.03), (x, my + 0.05, z + 0.03), 0.006, white())
+    return (x, my + 0.05, z + 0.03)
+
+
+def urine_bag_hung():
+    """Shown when the student connects the bag: hung on the near frame (the patient's right), below the bladder and off
+    the floor, its tubing over the mattress edge to the catheter under the patient's thigh."""
+    x, z = -0.44, 0.6
+    inlet = drainage_bag(x, 0.33, z)
+    line = mat("drainage-tube", (0.88, 0.9, 0.86), 0.25, 0, 0.75, True)
+    tube("drainage-tube", [inlet, (x - 0.02, 0.46, z - 0.06), (-0.47, T + 0.03, 0.45), (-0.34, T + 0.04, 0.34), (-0.2, T + 0.05, 0.26)], 0.0045, line, 12)
+
+
+def urine_bag():
+    """The same bag for the tray picture, with a short loop of tubing."""
+    inlet = drainage_bag(0, 0.33, 0)
+    line = mat("drainage-tube", (0.88, 0.9, 0.86), 0.25, 0, 0.75, True)
+    tube("drainage-tube", [inlet, (0, 0.42, 0.06), (0, 0.4, 0.14), (0, 0.3, 0.16)], 0.0045, line, 12)
+
+
 # ---------- hand-held items (the viewer centres and scales them) ----------
 
 def glucometer():
@@ -348,5 +386,6 @@ def export(name, build):
 
 
 os.makedirs(OUT, exist_ok=True)
-for n, f in (("ward-bed", ward_bed), ("ward-room", ward_room), ("iv-pole", iv_pole), ("iv-line", iv_line), ("glucometer", glucometer), ("venturi-mask", venturi_mask)):
+for n, f in (("ward-bed", ward_bed), ("ward-room", ward_room), ("iv-pole", iv_pole), ("iv-line", iv_line), ("glucometer", glucometer), ("venturi-mask", venturi_mask),
+                ("urine-bag", urine_bag), ("urine-bag-hung", urine_bag_hung)):
     export(n, f)
