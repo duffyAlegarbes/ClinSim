@@ -38,7 +38,7 @@ public class AccountTests
     }
 
     [Fact]
-    public async Task Shipped_site_has_accounts_off_and_still_starts()
+    public async Task Without_a_backend_accounts_are_off_and_the_site_still_starts()
     {
         var storage = new OfflineStorageService(new MemoryStorage());
         var backend = new BackendClient(TestHttp.Wwwroot(), storage);
