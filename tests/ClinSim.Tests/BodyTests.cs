@@ -84,7 +84,35 @@ public class BodyTests : BunitContext
     [InlineData(" Posterior transverse collateral sulcus.r", "Posterior transverse collateral sulcus (right)")]
     [InlineData("Anterior occipital sulcus*.l", "Anterior occipital sulcus (left)")]
     [InlineData("Central canal'", "Central canal")]
+    [InlineData("(Ulnar recurrent artery).r", "Ulnar recurrent artery (right)")]
+    [InlineData("?x.l", "Unlabelled blood vessel (left)")]
+    [InlineData("????????", "Unlabelled blood vessel")]
+    [InlineData("Lat_Fis-post.r", "Lateral sulcus, posterior ramus (right)")]
+    [InlineData("Inferior vein of left ventricle (//Posterior '')", "Inferior vein of left ventricle")]
+    [InlineData("Posterior lateral nasal branches of sphenopalatine artery..l", "Posterior lateral nasal branches of sphenopalatine artery (left)")]
+    [InlineData("Abducens nerve (VI).l", "Abducens nerve (VI) (left)")]
+    [InlineData("Cingulate gyrus (Posteroventral part*)", "Cingulate gyrus (Posteroventral part)")]
     public void Labels_are_readable(string name, string label) => Assert.Equal(label, BodyLabels.Pretty(name));
+
+    [Fact]
+    public async Task No_part_label_looks_broken()
+    {
+        var bad = (await body.GetCatalogAsync()).Select(c => BodyLabels.Pretty(c.Name))
+            .Where(l => l.Contains('?') || l.Contains("//") || l.StartsWith('(') || l.EndsWith('.') || l.Contains('_') || l.Contains('*'))
+            .Distinct().ToList();
+        Assert.True(bad.Count == 0, string.Join(", ", bad));
+    }
+
+    [Fact]
+    public void The_3D_viewer_uses_the_same_display_names()
+    {
+        var js = File.ReadAllText(Path.Combine(TestPaths.Wwwroot, "js", "viewer", "interaction.js"));
+        var block = js[js.IndexOf("DISPLAY_NAMES = {")..];
+        block = block[..block.IndexOf("};")];
+        var pairs = System.Text.RegularExpressions.Regex.Matches(block, @"'([^']*)':\s*'([^']*)'")
+            .ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
+        Assert.Equal(BodyLabels.DisplayNames.OrderBy(p => p.Key), pairs.OrderBy(p => p.Key));
+    }
 
     [Theory]
     [InlineData("fem", "Femur (left)")]
