@@ -159,10 +159,10 @@ for (const [id, patient, listen, devices] of [
   ['pediatric-asthma', 'boy', /Breath sounds/, ['pulse-oximeter', 'bp-cuff', 'nasal-cannula']],
   ['community-acquired-pneumonia', 'older-woman', /Breath sounds/, ['pulse-oximeter', 'bp-cuff', 'nasal-cannula', 'iv-set']],
   ['pulmonary-tuberculosis', 'man', /Breath sounds/, ['pulse-oximeter', 'bp-cuff', 'nasal-cannula']],
-  ['dengue-warning-signs', 'man', /Breath sounds/, ['pulse-oximeter', 'bp-cuff', 'iv-set']],
-  ['acute-gastroenteritis', 'man', null, ['pulse-oximeter', 'iv-set']],
+  ['dengue-warning-signs', 'man', /Breath sounds/, ['pulse-oximeter', 'bp-cuff', 'iv-set', 'urine-bag']],
+  ['acute-gastroenteritis', 'man', null, ['pulse-oximeter', 'iv-set', 'urine-bag']],
   ['hypertensive-urgency', 'older-man', /Heart sounds/, ['pulse-oximeter', 'bp-cuff', 'iv-set']],
-  ['postpartum-hemorrhage', 'young-woman', null, ['pulse-oximeter', 'bp-cuff', 'iv-set']],
+  ['postpartum-hemorrhage', 'young-woman', null, ['pulse-oximeter', 'bp-cuff', 'iv-set', 'urine-bag']],
 ]) {
   await page.goto(`${base}/simulation/${id}`, { waitUntil: 'load' });
   await page.waitForSelector(`${VIEW}[data-viewer-state=ready]`, { timeout: 90000 }).catch(() => {});
@@ -176,7 +176,7 @@ for (const [id, patient, listen, devices] of [
   }
   for (const d of devices) {
     await page.click(`[data-equipment=${d}]`);
-    await page.click(`[data-region=${{ 'pulse-oximeter': 'finger', 'bp-cuff': 'upper-arm', 'nasal-cannula': 'face', 'iv-set': 'forearm' }[d]}]`);
+    await page.click(`[data-region=${{ 'pulse-oximeter': 'finger', 'bp-cuff': 'upper-arm', 'nasal-cannula': 'face', 'iv-set': 'forearm', 'urine-bag': 'groin' }[d]}]`);
     await page.waitForSelector(`[data-device=${d}][data-model-state=ready]`, { state: 'attached', timeout: 30000 }).catch(() => {});
     check(`${id}: ${d} on the patient`, await deviceOk(d));
   }
