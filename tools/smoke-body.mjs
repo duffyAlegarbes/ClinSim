@@ -154,7 +154,9 @@ const bodyGlbs = (page) => {
   await page.waitForTimeout(800);
   check('clicking a result selects it in 3D', (await info(page)).label === 'Femur (left)', (await info(page)).label);
   check('a bone used by no case says so', (await page.textContent('[data-related]')).includes('No case uses this structure yet'));
-  check('a bone without notes says they are not written yet', ((await page.textContent('[data-part-card=body]').catch(() => '')) ?? '').includes('not written yet'));
+  await page.waitForSelector('[data-part-card=structure]', { timeout: 10000 }).catch(() => {});
+  const femur = (await page.textContent('[data-part-card=structure]').catch(() => '')) ?? '';
+  check('a bone opens its own study note', femur.includes('Femur (left)') && /thigh bone/i.test(femur) && femur.includes('buto ng hita'), femur.trim().replace(/\s+/g, ' ').slice(0, 80));
   await shot(page, 'body-search-femur');
   await page.close();
 }

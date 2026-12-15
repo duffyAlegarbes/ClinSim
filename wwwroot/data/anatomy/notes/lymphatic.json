@@ -1,0 +1,8 @@
+{
+  "_comment": "Study notes for the parts of the lymphatic system of the whole-body model (Learn page). Keys: parts = node names without .l/.r; re = pattern for a numbered series ($1 = first group); title = name to show; fil = Filipino name where one is in common use; d = description; f = function; c = nursing relevance. Checked by tools/anatomy-notes.mjs.",
+  "system": "lymphatic",
+  "reviewStatus": "draft",
+  "reviewNotes": "TODO(faculty): written by the ClinSim project from standard anatomy texts; check the descriptions, functions and nursing notes, and the Filipino names, before marking reviewed.",
+  "notes": [],
+  "patterns": []
+}

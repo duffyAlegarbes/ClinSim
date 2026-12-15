@@ -45,6 +45,50 @@ public class AnatomyCatalogService
         return _cachedStructures;
     }
 
+    /// <summary>Study notes for the whole-body model, one file per system (data/anatomy/notes/&lt;system&gt;.json).</summary>
+    public static string PartNotesPath(string system) => $"data/anatomy/notes/{system}.json";
+
+    private readonly Dictionary<string, Task<PartNoteFile?>> _partNotes = new();
+
+    /// <summary>The note for a part of the whole-body model, or null when none is written. Loads that system's file once.</summary>
+    public async Task<AnatomyStructure?> GetPartNoteAsync(BodyStructure part, string systemLabel)
+    {
+        if (!_partNotes.TryGetValue(part.System, out var load)) _partNotes[part.System] = load = LoadPartNotesAsync(part.System);
+        var file = await load;
+        if (file == null) return null;
+        var name = PartNote.BaseName(part.Name);
+        var note = file.Notes.FirstOrDefault(n => n.Parts.Contains(name)) ?? file.Patterns.Select(p => p.Expand(name)).FirstOrDefault(n => n != null);
+        if (note == null) return null;
+        var side = part.Label.EndsWith(" (left)") ? " (left)" : part.Label.EndsWith(" (right)") ? " (right)" : "";
+        return new AnatomyStructure
+        {
+            Id = $"part:{part.System}:{name}",
+            Name = (note.Title ?? BodyLabels.Pretty(name).Trim('(', ')', ' ')) + side,
+            FilipinoName = note.Filipino ?? string.Empty,
+            System = systemLabel,
+            Provenance = "Z-Anatomy mesh",
+            License = "Mesh: CC BY-SA 4.0 (Z-Anatomy); text: ClinSim",
+            Description = note.Description,
+            Function = note.Function,
+            ClinicalNotes = note.Clinical,
+            ReviewStatus = file.ReviewStatus,
+            ReviewNotes = file.ReviewNotes,
+        };
+    }
+
+    private async Task<PartNoteFile?> LoadPartNotesAsync(string system)
+    {
+        try
+        {
+            return await _http.GetFromJsonAsync<PartNoteFile>(PartNotesPath(system));
+        }
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or NotSupportedException)
+        {
+            Console.WriteLine($"Part notes not loaded ({system}): {ex.Message}");
+            return null;
+        }
+    }
+
     public async Task<AnatomyStructure?> GetStructureByIdAsync(string id)
     {
         var all = await GetStructuresAsync();
