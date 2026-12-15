@@ -1,7 +1,8 @@
 // Auscultation sounds (Batch 2, Phase 21).
-// Lung sounds are synthesised here (no openly licensed, redistributable lung recordings were found): a breath cycle
-// is built sample by sample from filtered noise, shaped by the engine's respiratory rate, with wheeze tones in
-// expiration or crackles in late inspiration, then looped. Heart sounds are CirCor DigiScope recordings
+// Lung sounds: vesicular, wheeze, crackles and bronchial are real recordings (audio/lung, Fraiwan et al., CC BY 4.0),
+// played at the recorded breathing rate. Diminished and absent sounds, or any pattern whose recording is not
+// installed, are synthesised: a breath cycle is built sample by sample from filtered noise, shaped by the engine's
+// respiratory rate, with wheeze tones in expiration or crackles in late inspiration, then looped. Heart sounds are CirCor DigiScope recordings
 // (audio/heart, ODC-BY 1.0); the one nearest the patient's heart rate is played, sped up or slowed slightly.
 // Teaching approximations, labelled as such on screen.
 
@@ -9,6 +10,7 @@ const RATE = 22050;
 let ctx = null;
 let current = null; // { source, gain, kind }
 let heartManifest = null;
+let lungManifest; // undefined: not loaded yet; null: not installed
 const heartBuffers = new Map();
 
 function audio() {
@@ -131,14 +133,46 @@ function playLoop(buffer, rate, kind) {
     current = { source, gain, kind };
 }
 
-/** Play a lung pattern looped at the given respiratory rate. */
-export function playLung(pattern, respiratoryRate) {
+/** The installed recording for a lung pattern, or null. */
+async function lungRecording(pattern) {
+    if (lungManifest === undefined) {
+        try {
+            const res = await fetch('audio/lung/lung-sounds.json');
+            lungManifest = res.ok ? await res.json() : null;
+        } catch {
+            lungManifest = null;
+        }
+    }
+    return lungManifest?.sounds.find((s) => s.pattern === pattern) ?? null;
+}
+
+/**
+ * Play a lung pattern, looped: its recording when one is installed, otherwise synthesised at the given
+ * respiratory rate. Returns what was played.
+ */
+export async function playLung(pattern, respiratoryRate) {
     const c = audio();
+    const rec = await lungRecording(pattern);
+    if (rec) {
+        try {
+            let buffer = heartBuffers.get(rec.file);
+            if (!buffer) {
+                const res = await fetch(rec.file);
+                if (!res.ok) throw new Error(rec.file);
+                buffer = await c.decodeAudioData(await res.arrayBuffer());
+                heartBuffers.set(rec.file, buffer);
+            }
+            playLoop(buffer, 1, 'lung');
+            return { kind: 'lung', pattern, source: 'recording', file: rec.file, diagnosis: rec.diagnosis };
+        } catch {
+            // fall through to the synthesised sound
+        }
+    }
     const cycle = breathCycle(pattern, respiratoryRate);
     const buffer = c.createBuffer(1, cycle.length, RATE);
     buffer.copyToChannel(cycle, 0);
     playLoop(buffer, 1, 'lung');
-    return { kind: 'lung', pattern, seconds: cycle.length / RATE };
+    return { kind: 'lung', pattern, source: 'synthesised', seconds: cycle.length / RATE };
 }
 
 /** Play the CirCor recording for an area (base or apex) nearest the heart rate. Returns what was chosen. */

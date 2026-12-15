@@ -25,6 +25,7 @@ const glossary = read(path.join(DATA, 'glossary.json'));
 const anatomy = read(path.join(DATA, 'anatomy', 'manifest.json'));
 const presentation = read(path.join(DATA, 'bedside', 'presentation.json'));
 const pnle = read(path.join(DATA, 'pnle', 'questions.json'));
+const lungSounds = read(path.join(DATA, '..', 'audio', 'lung', 'lung-sounds.json'));
 
 const verified = c => !!(c.reviewedBy && /^\d{4}-\d{2}-\d{2}$/.test(c.reviewedOn ?? '') && (c.sources ?? []).some(s => s?.trim()));
 const status = c => verified(c) ? `Faculty Verified (${c.reviewedBy}, ${c.reviewedOn})` : 'Draft content';
@@ -149,6 +150,7 @@ const flagged = [...scenarios].sort((a, b) => (b.id === 'respiratory-distress') 
 for (const s of flagged) if (s.reviewNotes) L.push(`${++n}. **${s.title}** (\`${s.file}\`): ${s.reviewNotes.replace(/^TODO\(faculty\):\s*/, '')}`);
 for (const s of flagged) { const c = caseFiles[s.id]; if (c?.reviewNotes) L.push(`${++n}. **Case engine, ${s.title}** (\`${c.file}\`): ${c.reviewNotes.replace(/^TODO\(faculty\):\s*/, '')}`); }
 for (const b of Object.values(bedside)) if (b.reviewNotes) L.push(`${++n}. **Bedside responses, ${b.scenarioId}** (\`${b.file}\`): ${b.reviewNotes.replace(/^TODO\(faculty\):\s*/, '')}`);
+if (lungSounds.reviewNotes) L.push(`${++n}. **Lung sound recordings** (\`wwwroot/audio/lung/lung-sounds.json\`: ${lungSounds.sounds.map((s) => s.pattern).join(', ')}): ${lungSounds.reviewNotes.replace(/^TODO\(faculty\):\s*/, '')}`);
 if (presentation.reviewNotes) L.push(`${++n}. **Patient appearance** (\`wwwroot/data/bedside/presentation.json\`): ${presentation.reviewNotes.replace(/^TODO\(faculty\):\s*/, '')}`);
 for (const q of pnle.questions) if (q.reviewNotes) L.push(`${++n}. **PNLE question ${q.id}** (\`wwwroot/data/pnle/questions.json\`): ${q.reviewNotes.replace(/^TODO\(faculty\):\s*/, '')}`);
 for (const g of glossary) if (g.reviewNotes) L.push(`${++n}. **Glossary: ${g.term}** (\`wwwroot/data/glossary.json\`): ${g.reviewNotes.replace(/^TODO\(faculty\):\s*/, '')}`);

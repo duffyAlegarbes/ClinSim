@@ -324,7 +324,7 @@ Every source below needs its licence re-checked at download, and every asset get
 | Body with no NC restriction | `github.com/Z-Anatomy/Models-of-human-anatomy` (`.blend`, about 630 MB) | CC BY-SA 4.0 | Exported by our Blender script without the NC parts. |
 | Extra organs (kidneys, large intestine, eye and others) | NIH 3D / HuBMAP CCF 3D Reference Object Library | CC BY 4.0 | GLB downloads, no account. |
 | Heart sounds (normal, murmurs) | PhysioNet CirCor DigiScope | ODC-BY 1.0 | Pick short, clean clips. Cite the dataset and the paper. |
-| Lung sounds | None suitable found. ICBHI 2017 is "free for research" with no redistribution licence, so it is excluded. | n/a | Synthesise in Web Audio from the engine; faculty check how it sounds. |
+| Lung sounds | None suitable found. ICBHI 2017 is "free for research" with no redistribution licence, so it is excluded. Update 2026-12-16: Fraiwan et al., "A dataset of lung sounds recorded from the chest wall using an electronic stethoscope" (Mendeley Data V3) is CC BY 4.0 and is now used for vesicular, wheeze, crackles and bronchial. | CC BY 4.0 | Synthesise only diminished and absent; faculty check the recordings. |
 | Room HDRIs, wall and floor textures | Poly Haven, ambientCG | CC0 | |
 | More patients | MakeHuman / MPFB assets | CC0 | Same pipeline as `build-patient.py`. |
 | Ward equipment with no free model | Made by us in Blender | Ours (CC BY 4.0) | See below. |

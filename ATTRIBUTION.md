@@ -161,7 +161,7 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
 - License: [Original work of the ClinSim project](https://github.com/duffyAlegarbes/ClinSim)
 - Retrieved: 2026-12-14
 - Changes: Joined by material and compressed by tools/build-equipment.mjs (meshopt).
-- Files: `wwwroot/models/bedside/ward-room.glb`, `wwwroot/models/bedside/ward-bed.glb`, `wwwroot/models/bedside/iv-pole.glb`, `wwwroot/models/bedside/iv-line.glb`, `wwwroot/models/bedside/glucometer.glb`, `wwwroot/models/bedside/venturi-mask.glb`, `wwwroot/images/bedside/venturi-mask.webp`
+- Files: `wwwroot/models/bedside/ward-room.glb`, `wwwroot/models/bedside/ward-bed.glb`, `wwwroot/models/bedside/iv-pole.glb`, `wwwroot/models/bedside/iv-line.glb`, `wwwroot/models/bedside/glucometer.glb`, `wwwroot/images/bedside/glucometer.webp`, `wwwroot/models/bedside/venturi-mask.glb`, `wwwroot/images/bedside/venturi-mask.webp`, `wwwroot/models/bedside/urine-bag.glb`, `wwwroot/images/bedside/urine-bag.webp`, `wwwroot/models/bedside/urine-bag-hung.glb`
 - Notes: Generic equipment without brands or scale numbers. No organs or people.
 - Required attribution:
   - Ward room and bedside equipment by the ClinSim project
@@ -261,6 +261,50 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
 - Notes: Brand check: no logos or brand text (confirm on the model page).
 - Required attribution:
   - "Over Bed-table" by Dwayne.Barnett on Sketchfab - CC BY 4.0
+
+### Bedside patient, man of about 33 (built with MakeHuman / MPFB)
+
+- Author: MakeHuman team (base mesh, rig, middle-aged male skins, short01 hair, eyes, eyebrow001, eyelashes01, teeth, tongue); Elvaerwyn (T-shirt, edited from MakeHuman); Margaret Toigo (wool pants); Mika Suominen (ARKit faceunits)
+- Source: [MakeHuman Community asset packs via MPFB 2 for Blender](https://static.makehumancommunity.org/assets/assetpacks.html)
+- License: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+- Retrieved: 2026-12-15
+- Changes: Character assembled headless by tools/blender/build-patient.py (male, about 33, mostly Asian macro mix), posed in High-Fowler's, body mesh cut away under the clothes, 11 face morph targets, cyanosis mask as a vertex colour. tools/optimize-bedside.mjs: two tones mixed from neighbouring middle-aged male skins, skin texture painted over where the clothes hide it, meshopt and WebP.
+- Files: `wwwroot/models/bedside/man.glb`, `wwwroot/models/bedside/skins/man/light.webp`, `wwwroot/models/bedside/skins/man/light-medium.webp`, `wwwroot/models/bedside/skins/man/medium.webp`, `wwwroot/models/bedside/skins/man/medium-dark.webp`, `wwwroot/models/bedside/skins/man/dark.webp`
+- Notes: CC0: no attribution required; credited anyway. Not a real person.
+- Required attribution:
+  - MakeHuman system assets - CC0
+  - Shirts 01: "Crude T-shirt male" by Elvaerwyn - CC0 (recoloured)
+  - Pants 01: "Wool pants" by Margaret Toigo - CC0 (recoloured)
+  - Faceunits 01 (ARKit-style face targets) by Mika Suominen - CC0
+
+### Bedside patient, older man of about 62 (built with MakeHuman / MPFB)
+
+- Author: MakeHuman team (base mesh, rig, old male skins, short04 hair, eyes, eyebrow001, eyelashes01, teeth, tongue); Elvaerwyn (T-shirt, edited from MakeHuman); Margaret Toigo (wool pants); Mika Suominen (ARKit faceunits)
+- Source: [MakeHuman Community asset packs via MPFB 2 for Blender](https://static.makehumancommunity.org/assets/assetpacks.html)
+- License: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+- Retrieved: 2026-12-15
+- Changes: Character assembled headless by tools/blender/build-patient.py (male, about 62, mostly Asian macro mix), posed in High-Fowler's, body mesh cut away under the clothes, 11 face morph targets, cyanosis mask as a vertex colour. tools/optimize-bedside.mjs: hair made grey, two tones mixed from neighbouring old male skins, skin texture painted over where the clothes hide it, meshopt and WebP.
+- Files: `wwwroot/models/bedside/older-man.glb`, `wwwroot/models/bedside/skins/older-man/light.webp`, `wwwroot/models/bedside/skins/older-man/light-medium.webp`, `wwwroot/models/bedside/skins/older-man/medium.webp`, `wwwroot/models/bedside/skins/older-man/medium-dark.webp`, `wwwroot/models/bedside/skins/older-man/dark.webp`
+- Notes: CC0: no attribution required; credited anyway. Not a real person.
+- Required attribution:
+  - MakeHuman system assets - CC0 (short04 hair recoloured grey)
+  - Shirts 01: "Crude T-shirt male" by Elvaerwyn - CC0 (recoloured)
+  - Pants 01: "Wool pants" by Margaret Toigo - CC0 (recoloured)
+  - Faceunits 01 (ARKit-style face targets) by Mika Suominen - CC0
+
+### Bedside patient, young woman of about 28 (built with MakeHuman / MPFB)
+
+- Author: MakeHuman team (base mesh, rig, young female skins, ponytail01 hair, eyes, eyebrow001, eyelashes01, teeth, tongue); Margaret Toigo (shift dress); Mika Suominen (ARKit faceunits)
+- Source: [MakeHuman Community asset packs via MPFB 2 for Blender](https://static.makehumancommunity.org/assets/assetpacks.html)
+- License: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+- Retrieved: 2026-12-15
+- Changes: Character assembled headless by tools/blender/build-patient.py (female, about 28, mostly Asian macro mix), posed in High-Fowler's, 11 face morph targets, cyanosis mask as a vertex colour. tools/optimize-bedside.mjs: two tones mixed from neighbouring young female skins, skin texture painted over where the gown hides it, meshopt and WebP.
+- Files: `wwwroot/models/bedside/young-woman.glb`, `wwwroot/models/bedside/skins/young-woman/light.webp`, `wwwroot/models/bedside/skins/young-woman/light-medium.webp`, `wwwroot/models/bedside/skins/young-woman/medium.webp`, `wwwroot/models/bedside/skins/young-woman/medium-dark.webp`, `wwwroot/models/bedside/skins/young-woman/dark.webp`
+- Notes: CC0: no attribution required; credited anyway. Not a real person.
+- Required attribution:
+  - MakeHuman system assets - CC0
+  - Dress 01: "Shift dress" by Margaret Toigo - CC0 (recoloured as a hospital gown)
+  - Faceunits 01 (ARKit-style face targets) by Mika Suominen - CC0
 
 ## Lighting (HDRI)
 
@@ -381,3 +425,17 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
   - Oliveira J, et al. The CirCor DigiScope Dataset: From Murmur Detection to Murmur Classification. IEEE Journal of Biomedical and Health Informatics. 2022;26(6):2524-2535.
   - Goldberger A, et al. PhysioBank, PhysioToolkit, and PhysioNet. Circulation. 2000;101(23):e215-e220.
   - Recordings 50017 and 50231 (aortic and mitral areas).
+
+### Lung sounds (vesicular, wheeze, crackles, bronchial)
+
+- Author: Mohammad Fraiwan, Luay Fraiwan, Basheer Khassawneh, Ali Ibnian
+- Source: [A dataset of lung sounds recorded from the chest wall using an electronic stethoscope, version 3 (Mendeley Data), doi:10.17632/jwyy9np4gv.3](https://data.mendeley.com/datasets/jwyy9np4gv/3)
+- License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Retrieved: 2026-12-15
+- Changes: Cut to 12 s loops (end crossfaded into the start), loudness matched; kept as 4 kHz WAV.
+- Files: `wwwroot/audio/lung/lung-vesicular.wav`, `wwwroot/audio/lung/lung-wheeze.wav`, `wwwroot/audio/lung/lung-crackles.wav`, `wwwroot/audio/lung/lung-bronchial.wav`, `wwwroot/audio/lung/lung-sounds.json`
+- Notes: Real recordings from patients, labelled by the dataset authors. Played at the recorded breathing rate, not the patient's.
+- Required attribution:
+  - Fraiwan M, Fraiwan L, Khassawneh B, Ibnian A. A dataset of lung sounds recorded from the chest wall using an electronic stethoscope. Mendeley Data, V3, 2021. doi:10.17632/jwyy9np4gv.3
+  - Fraiwan M, Fraiwan L, Khassawneh B, Ibnian A. A dataset of lung sounds recorded from the chest wall using an electronic stethoscope. Data in Brief. 2021;35:106913.
+  - Recordings P99, P58, P36, P69 (diaphragm mode).

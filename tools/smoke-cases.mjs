@@ -113,6 +113,14 @@ for (const id of ids) {
     await page.click(listen);
     await page.waitForFunction((sel) => document.querySelector(sel)?.textContent.includes('Stop'), listen, { timeout: 10000 }).catch(() => {});
     check(`${id}: ${type} sound plays`, (await page.textContent(listen)).includes('Stop'));
+    if (type === 'lung') {
+      // Vesicular, wheeze, crackles and bronchial play the real recording (audio/lung); the rest are synthesised.
+      const pattern = await page.getAttribute('[data-sound=lung]', 'data-pattern');
+      const source = await page.getAttribute('[data-sound=lung] [data-sound-source]', 'data-sound-source');
+      const caption = (await page.textContent('[data-sound=lung] [data-sound-source]')).trim();
+      const recorded = ['vesicular', 'wheeze', 'crackles', 'bronchial'].includes(pattern);
+      check(`${id}: ${pattern} lung sound is ${recorded ? 'the recording' : 'synthesised'}`, source === (recorded ? 'recording' : 'synthesised') && (!recorded || /;/.test(caption)), caption);
+    }
     await page.click(listen);
   }
   if (id === 'respiratory-distress') await shot('case-respiratory');
