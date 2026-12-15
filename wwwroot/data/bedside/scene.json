@@ -35,6 +35,36 @@
         "pulse-oximeter": { "size": 0.043 },
         "bp-cuff": { "size": 0.09, "stretch": [1, 2, 1.25] }
       }
+    },
+    "man": {
+      "model": "models/bedside/man.glb",
+      "skins": {
+        "light": "models/bedside/skins/man/light.webp",
+        "light-medium": "models/bedside/skins/man/light-medium.webp",
+        "medium": "models/bedside/skins/man/medium.webp",
+        "medium-dark": "models/bedside/skins/man/medium-dark.webp",
+        "dark": "models/bedside/skins/man/dark.webp"
+      }
+    },
+    "older-man": {
+      "model": "models/bedside/older-man.glb",
+      "skins": {
+        "light": "models/bedside/skins/older-man/light.webp",
+        "light-medium": "models/bedside/skins/older-man/light-medium.webp",
+        "medium": "models/bedside/skins/older-man/medium.webp",
+        "medium-dark": "models/bedside/skins/older-man/medium-dark.webp",
+        "dark": "models/bedside/skins/older-man/dark.webp"
+      }
+    },
+    "young-woman": {
+      "model": "models/bedside/young-woman.glb",
+      "skins": {
+        "light": "models/bedside/skins/young-woman/light.webp",
+        "light-medium": "models/bedside/skins/young-woman/light-medium.webp",
+        "medium": "models/bedside/skins/young-woman/medium.webp",
+        "medium-dark": "models/bedside/skins/young-woman/medium-dark.webp",
+        "dark": "models/bedside/skins/young-woman/dark.webp"
+      }
     }
   },
   "bed": { "model": "models/bedside/ward-bed.glb", "placed": true, "mattressTop": 0.65 },
