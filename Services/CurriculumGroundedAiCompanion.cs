@@ -117,10 +117,23 @@ public class CurriculumGroundedAiCompanion : IAiCompanion
             };
         }
 
+        // 6. Any other glossary entry whose term or keywords appear in the question
+        var match = FindGlossaryEntry(glossary, lower);
+        if (match != null)
+        {
+            return new AiResponse
+            {
+                AnswerText = $"{match.Term}: {match.Definition} {match.ClinicalRationale}",
+                Citations = match.Sources.Count > 0 ? match.Sources.ToList() : new List<string> { "ClinSim glossary (not yet reviewed)" },
+                IsDraftContent = !match.IsFacultyVerified(),
+                Glossary = match
+            };
+        }
+
         // Default Grounded Fallback
         return new AiResponse
         {
-            AnswerText = "As your Clinical Preceptor, I can explain clinical guidelines, physiological rationale, and assessment priorities for your active Philippine scenarios. You can ask about oxygen delivery titration, Dengue defervescence monitoring, ABG interpretation, or PPH management.",
+            AnswerText = "As your Clinical Preceptor, I can explain clinical guidelines, physiological rationale, and assessment priorities for your active Philippine scenarios. You can ask about oxygen delivery, dengue, ABG interpretation, PPH, sepsis, shock, stroke, electrolytes, maternal and newborn care, and other glossary topics.",
             Citations = new List<string> { "ClinSim Clinical Nursing Curriculum Repository" }
         };
     }
@@ -139,6 +152,20 @@ public class CurriculumGroundedAiCompanion : IAiCompanion
         {
             return Task.FromResult("Vitals are currently stabilizing. Now consider your diagnostic orders: What laboratory test will confirm whether the patient is retaining CO₂?");
         }
+    }
+
+    /// <summary>The glossary entry whose term or keyword starts a word in the question; the longest (most specific) match wins.</summary>
+    public static AiGlossaryEntry? FindGlossaryEntry(IEnumerable<AiGlossaryEntry> glossary, string question)
+    {
+        var lower = question.ToLowerInvariant();
+        bool Hit(string k) => !string.IsNullOrWhiteSpace(k)
+            && System.Text.RegularExpressions.Regex.IsMatch(lower, @"(^|[^\p{L}\p{N}])" + System.Text.RegularExpressions.Regex.Escape(k.ToLowerInvariant()));
+        return glossary
+            .Select(g => (Entry: g, Length: g.Keywords.Append(g.Term).Where(Hit).Select(k => k.Length).DefaultIfEmpty(0).Max()))
+            .Where(m => m.Length > 0)
+            .OrderByDescending(m => m.Length)
+            .Select(m => m.Entry)
+            .FirstOrDefault();
     }
 
     private bool IsRealPatientQuery(string prompt)

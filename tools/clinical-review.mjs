@@ -271,6 +271,7 @@ L.push('');
 
 L.push('## Other clinical text in the app', '');
 L.push('Not covered by the per-case checklists above; please skim these too:', '');
+L.push(box('Starter flashcard deck: `Services/SpacedRepetitionService.cs` (starter-1 to 4) and `Services/StarterCards.cs` (starter-5 to 40)'));
 L.push(box('Challenges (escape room, branching, triage): `Pages/GamifiedHub.razor`'));
 L.push(box('AI preceptor canned answers: `Services/CurriculumGroundedAiCompanion.cs`'));
 L.push(box('Shared case actions, reading templates and the right-patient check: `wwwroot/data/cases/actions.json`'));

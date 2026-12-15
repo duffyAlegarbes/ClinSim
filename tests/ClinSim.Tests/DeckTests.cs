@@ -21,7 +21,7 @@ public class DeckServiceTests
     {
         var starter = Assert.Single(_decks.Decks);
         Assert.True(starter.ReadOnly);
-        Assert.Equal(4, _decks.CardsIn(starter.Id).Count);
+        Assert.Equal(40, _decks.CardsIn(starter.Id).Count);
         Assert.False(_decks.RenameDeck(starter.Id, "Mine"));
         Assert.False(_decks.DeleteDeck(starter.Id));
         Assert.False(_decks.DeleteCard("starter-1"));
@@ -119,12 +119,12 @@ public class DeckServiceTests
         var b = _decks.CreateDeck("B");
         _decks.SaveCard(Basic(a.Id));
         _decks.SaveCard(Basic(b.Id));
-        Assert.Equal(6, _decks.GetDueCount()); // 4 starter + 2
+        Assert.Equal(42, _decks.GetDueCount()); // 40 starter + 2
         Assert.Equal(1, _decks.GetDueCount(a.Id));
 
         var card = _decks.GetDueCards(b.Id).Single();
         _decks.ReviewCard(card.Id, 3);
-        Assert.Equal(5, _decks.GetDueCount());
+        Assert.Equal(41, _decks.GetDueCount());
         Assert.True(card.DueDate > DateTime.UtcNow.AddHours(23));
     }
 
@@ -337,7 +337,7 @@ public class DeckUiTests : BunitContext
         var cut = Render<ReviewDeck>();
         var starter = cut.Find($"[data-deck={FlashcardDeck.StarterId}]");
         Assert.NotNull(starter.QuerySelector("[data-read-only]"));
-        Assert.Contains("Study all due (4)", cut.Find("[data-study-all]").TextContent);
+        Assert.Contains("Study all due (40)", cut.Find("[data-study-all]").TextContent);
 
         cut.Find("#new-deck").Change("Pharmacology");
         cut.Find("[data-new-deck]").Submit();
@@ -375,7 +375,7 @@ public class DeckUiTests : BunitContext
         Assert.Empty(cut.FindAll("[data-card-editor]"));
         Assert.Empty(cut.FindAll("[data-delete-deck]"));
         Assert.Empty(cut.FindAll("[data-edit-card]"));
-        Assert.Equal(4, cut.FindAll("[data-card-row]").Count);
+        Assert.Equal(40, cut.FindAll("[data-card-row]").Count);
     }
 
     [Fact]

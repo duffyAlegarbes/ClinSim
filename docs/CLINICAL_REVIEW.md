@@ -27,7 +27,7 @@ This checklist is for a clinical instructor (RN or physician) to check every cli
 | Pulmonary Tuberculosis (PTB) with Hemoptysis | `wwwroot/data/scenarios/pulmonary-tuberculosis.json` | Draft content |
 | Acute Respiratory Distress | `wwwroot/data/scenarios/respiratory-distress.json` | Draft content |
 
-Glossary: 0 of 5 entries verified. Anatomy: 0 of 34 entries verified.
+Glossary: 0 of 41 entries verified. Anatomy: 0 of 34 entries verified.
 
 ## Flagged values (check these first)
 
@@ -68,7 +68,8 @@ These values may conflict with common guidance, or are missing details. They hav
 33. `Services/Analytics.cs:14` confirm the cut-offs the school uses.
 34. `Services/CaseScorer.cs:34` the level cut-offs (all met = Exemplary, at least 2/3 = Accomplished, at least 1/3 = Developing) and the pass rule (no critical failure and at least 70% of objectives met) are placeholders for faculty review.
 35. `Services/CurriculumGroundedAiCompanion.cs:54` this answer recommends a non-rebreather for the COPD case; GOLD/BTS target SpO2 88-92% with controlled oxygen when CO2 retention is a risk. Left unchanged pending review (docs/CLINICAL_REVIEW.md).
-36. `Services/VitalStatus.cs:9` confirm these display thresholds (Phase 17 review).
+36. `Services/SpacedRepetitionService.cs:38` starter-1 teaches a non-rebreather for the COPD case; GOLD/BTS give controlled oxygen to SpO2 88-92% when CO2 retention is a risk (see starter-5). Left unchanged pending review (docs/CLINICAL_REVIEW.md).
+37. `Services/VitalStatus.cs:9` confirm these display thresholds (Phase 17 review).
 
 ## Acute Gastroenteritis with Moderate Dehydration
 
@@ -1205,6 +1206,294 @@ Draft content
 - [ ] Definition: Infection control measures for pathogens transmitted via droplet nuclei (< 5 μm), specifically Mycobacterium tuberculosis.
 - [ ] Rationale: Requires negative-pressure isolation room (minimum 12 air changes/hour) and N95 particulate respirator mask with user seal check before room entry. GeneXpert MTB/RIF provides rapid molecular confirmation within 2 hours.
 - [ ] Source: Philippine National Tuberculosis Control Program (NTP) Manual 6th Edition
+
+### Venturi Mask
+
+Draft content
+
+- [ ] Definition: Fixed-performance oxygen mask with a colour-coded jet that mixes oxygen with room air to give a set FiO₂ (24% to 60%).
+- [ ] Rationale: Gives a precise FiO₂ whatever the patient's breathing pattern, so it is used for controlled oxygen when CO₂ retention is a risk (for example COPD with a target SpO₂ of 88-92%). Set the flow rate printed on the jet.
+- [ ] No sources listed: supply at least one
+
+### Nasal Cannula
+
+Draft content
+
+- [ ] Definition: Low-flow oxygen device with two prongs in the nostrils, usually run at 1 to 6 L/min.
+- [ ] Rationale: Roughly 24% to 44% FiO₂, which varies with the patient's breathing. Comfortable for eating and talking; humidify at higher flows and check the ears and nostrils for pressure injury.
+- [ ] No sources listed: supply at least one
+
+### Pulse Oximetry (SpO₂)
+
+Draft content
+
+- [ ] Definition: Non-invasive estimate of the percentage of haemoglobin saturated with oxygen, measured by light through a finger, toe or earlobe.
+- [ ] Rationale: Usual target 94-98% for most adults, 88-92% for those at risk of hypercapnia. Readings are unreliable with poor perfusion, cold fingers, nail polish, movement and carbon monoxide poisoning; it does not show CO₂ levels.
+- [ ] No sources listed: supply at least one
+
+### Glasgow Coma Scale
+
+Draft content
+
+- [ ] Definition: Score of level of consciousness from eye opening (1-4), verbal response (1-5) and motor response (1-6), total 3 to 15.
+- [ ] Rationale: A fall of 2 or more points is significant and must be reported. A score of 8 or less usually means the patient cannot protect the airway.
+- [ ] No sources listed: supply at least one
+
+### AVPU
+
+Draft content
+
+- [ ] Definition: Quick consciousness check: Alert, responds to Voice, responds to Pain, Unresponsive.
+- [ ] Rationale: Used in triage and early warning scores. 'P' or 'U' roughly matches a GCS of 8 or less and needs urgent airway assessment.
+- [ ] No sources listed: supply at least one
+
+### Mean Arterial Pressure (MAP)
+
+Draft content
+
+- [ ] Definition: Average pressure in the arteries during one cardiac cycle, estimated as (systolic + 2 × diastolic) ÷ 3.
+- [ ] Rationale: A MAP of at least 65 mmHg is usually needed to perfuse the brain, heart and kidneys; it is the common target in septic shock.
+- [ ] No sources listed: supply at least one
+
+### Pulse Pressure
+
+Draft content
+
+- [ ] Definition: Systolic minus diastolic blood pressure, normally about 40 mmHg.
+- [ ] Rationale: A narrow pulse pressure (20 mmHg or less) suggests low stroke volume, as in dengue shock or hypovolaemia; a widening pulse pressure with bradycardia suggests raised intracranial pressure.
+- [ ] No sources listed: supply at least one
+
+### Capillary Refill Time
+
+Draft content
+
+- [ ] Definition: Time for colour to return to a nail bed or skin after pressing for 5 seconds.
+- [ ] Rationale: More than 2 seconds suggests poor peripheral perfusion (dehydration, shock), but cold surroundings also slow it. Useful in children.
+- [ ] No sources listed: supply at least one
+
+### Shock
+
+Draft content
+
+- [ ] Definition: Failure of the circulation to deliver enough oxygen to the tissues. Types: hypovolaemic, cardiogenic, distributive (septic, anaphylactic, neurogenic) and obstructive.
+- [ ] Rationale: Early signs are tachycardia, cool clammy skin, anxiety and falling urine output; hypotension is a late sign, especially in children and young adults.
+- [ ] No sources listed: supply at least one
+
+### Sepsis
+
+Draft content
+
+- [ ] Definition: Life-threatening organ dysfunction caused by a dysregulated response to infection.
+- [ ] Rationale: Screen with qSOFA (RR 22 or more, altered mentation, SBP 100 or less). Hour-1 bundle: lactate, blood cultures, broad-spectrum antibiotics, 30 mL/kg crystalloid for hypotension or lactate 4 or more, and vasopressors if hypotension persists.
+- [ ] No sources listed: supply at least one
+
+### Hypovolaemia and Dehydration
+
+Draft content
+
+- [ ] Definition: Loss of body water (dehydration) or of circulating blood volume (hypovolaemia).
+- [ ] Rationale: Assess thirst, mucous membranes, skin turgor, heart rate, BP, capillary refill, urine output and daily weight. Replace with oral rehydration or isotonic IV fluids as ordered and reassess often.
+- [ ] No sources listed: supply at least one
+
+### Oral Rehydration Solution (ORS)
+
+Draft content
+
+- [ ] Definition: Balanced glucose-electrolyte solution that uses sodium-glucose co-transport in the gut to absorb water.
+- [ ] Rationale: First-line for diarrhoea with no or some dehydration. Mix with the exact volume of clean water on the sachet, give in small frequent sips, discard after 24 hours; give zinc to children under 5 as per DOH and WHO.
+- [ ] No sources listed: supply at least one
+
+### Intake and Output Monitoring
+
+Draft content
+
+- [ ] Definition: Recording all fluid taken in (oral, IV, tube) and lost (urine, vomit, drains, stool) over a set period.
+- [ ] Rationale: Adult urine output below 0.5 mL/kg/h (about 30 mL/h) for several hours suggests poor perfusion or acute kidney injury and should be reported.
+- [ ] No sources listed: supply at least one
+
+### Hypokalaemia
+
+Draft content
+
+- [ ] Definition: Serum potassium below 3.5 mEq/L.
+- [ ] Rationale: Causes muscle weakness, cramps, ileus and arrhythmias (flat T waves, U waves). IV potassium is always diluted and given by pump, never IV push; check urine output first.
+- [ ] No sources listed: supply at least one
+
+### Hyperkalaemia
+
+Draft content
+
+- [ ] Definition: Serum potassium above 5.0 mEq/L.
+- [ ] Rationale: Risk of fatal arrhythmia (peaked T waves, wide QRS). IV calcium gluconate protects the heart; insulin with dextrose and salbutamol shift potassium into cells; binders or dialysis remove it.
+- [ ] No sources listed: supply at least one
+
+### Hypoglycaemia
+
+Draft content
+
+- [ ] Definition: Blood glucose below 70 mg/dL (3.9 mmol/L), severe below 54 mg/dL.
+- [ ] Rationale: Signs: sweating, tremor, hunger, confusion, seizures. If able to swallow give 15-20 g fast carbohydrate and recheck in 15 minutes; if not, IV dextrose or IM glucagon.
+- [ ] No sources listed: supply at least one
+
+### Diabetic Ketoacidosis (DKA)
+
+Draft content
+
+- [ ] Definition: Insulin deficiency causing high glucose, ketones and metabolic acidosis.
+- [ ] Rationale: Kussmaul breathing, fruity breath, dehydration and abdominal pain. Treatment: IV fluids first, then insulin infusion, with close potassium monitoring because insulin drives potassium into cells.
+- [ ] No sources listed: supply at least one
+
+### Pre-eclampsia
+
+Draft content
+
+- [ ] Definition: New hypertension (140/90 or higher) after 20 weeks of pregnancy with proteinuria or organ involvement.
+- [ ] Rationale: Severe features: BP 160/110 or higher, headache, visual disturbance, epigastric pain, low platelets. Magnesium sulfate prevents eclamptic seizures; monitor reflexes, respiratory rate and urine output, and keep calcium gluconate ready.
+- [ ] No sources listed: supply at least one
+
+### Magnesium Sulfate
+
+Draft content
+
+- [ ] Definition: Anticonvulsant used to prevent and treat eclamptic seizures.
+- [ ] Rationale: Toxicity signs: loss of patellar reflexes, RR below 12, urine output below 30 mL/h, then cardiac arrest. Antidote: calcium gluconate 10% IV.
+- [ ] No sources listed: supply at least one
+
+### Oxytocin
+
+Draft content
+
+- [ ] Definition: Hormone that makes the uterus contract; given to induce or augment labour and to prevent and treat postpartum haemorrhage.
+- [ ] Rationale: Active management of the third stage: oxytocin 10 IU IM within 1 minute of birth. During infusion watch for hyperstimulation of the uterus, fetal distress and water intoxication.
+- [ ] No sources listed: supply at least one
+
+### Essential Intrapartum and Newborn Care (EINC)
+
+Draft content
+
+- [ ] Definition: DOH protocol ('Unang Yakap') of time-bound steps at birth.
+- [ ] Rationale: Immediate thorough drying, early skin-to-skin contact, cord clamping after pulsations stop (about 1-3 minutes), and non-separation for breastfeeding within the first hour.
+- [ ] No sources listed: supply at least one
+
+### APGAR Score
+
+Draft content
+
+- [ ] Definition: Newborn score at 1 and 5 minutes for appearance, pulse, grimace, activity and respiration, each 0 to 2.
+- [ ] Rationale: 7-10 normal, 4-6 moderately depressed, 0-3 severely depressed. Resuscitation is started on breathing and heart rate, not by waiting for the score.
+- [ ] No sources listed: supply at least one
+
+### IMCI
+
+Draft content
+
+- [ ] Definition: Integrated Management of Childhood Illness: WHO and DOH approach for sick children 2 months to 5 years.
+- [ ] Rationale: Check general danger signs (unable to drink, vomits everything, convulsions, lethargic or unconscious), then assess cough, diarrhoea, fever, ear problems, malnutrition and immunisation, and classify by colour (pink urgent referral, yellow treat, green home care).
+- [ ] No sources listed: supply at least one
+
+### Expanded Program on Immunization
+
+Draft content
+
+- [ ] Definition: Philippine national programme giving free routine childhood vaccines.
+- [ ] Rationale: BCG and hepatitis B at birth; pentavalent, OPV and PCV at 6, 10 and 14 weeks; IPV; MMR at 9 and 12 months. Keep the cold chain at +2 to +8°C.
+- [ ] No sources listed: supply at least one
+
+### Asthma Exacerbation
+
+Draft content
+
+- [ ] Definition: Acute worsening of airway narrowing from bronchospasm, mucosal swelling and mucus.
+- [ ] Rationale: Give inhaled salbutamol, oxygen to keep SpO₂ 94-98%, and systemic steroids as ordered. A silent chest, exhaustion, confusion or rising CO₂ are life-threatening signs.
+- [ ] No sources listed: supply at least one
+
+### Community-Acquired Pneumonia
+
+Draft content
+
+- [ ] Definition: Lung infection acquired outside hospital.
+- [ ] Rationale: CURB-65 (confusion, urea, RR 30 or more, low BP, age 65 or more) guides where to treat. Give antibiotics promptly after cultures, oxygen to target, fluids, and encourage deep breathing and mobilisation.
+- [ ] No sources listed: supply at least one
+
+### Leptospirosis
+
+Draft content
+
+- [ ] Definition: Bacterial infection from water or soil contaminated by animal (rat) urine, common after floods.
+- [ ] Rationale: Fever, calf pain, red eyes; severe disease (Weil's) causes jaundice, kidney failure and lung bleeding. DOH advises doxycycline prophylaxis after high-risk flood exposure; monitor urine output.
+- [ ] No sources listed: supply at least one
+
+### Hypertensive Emergency
+
+Draft content
+
+- [ ] Definition: Severe hypertension (often 180/120 or higher) with acute organ damage (brain, heart, kidney, eye).
+- [ ] Rationale: Lower MAP by no more than 20-25% in the first hour with IV drugs in a monitored setting; lowering too fast can cause stroke. Without organ damage (urgency), oral drugs lower BP gradually over 24-48 hours.
+- [ ] No sources listed: supply at least one
+
+### Acute Coronary Syndrome
+
+Draft content
+
+- [ ] Definition: Sudden reduction of blood flow to the heart: unstable angina, NSTEMI or STEMI.
+- [ ] Rationale: 12-lead ECG within 10 minutes of arrival; aspirin, nitrates and oxygen only if SpO₂ is below 90%, as ordered; STEMI needs urgent reperfusion. Avoid nitrates with low BP or right ventricular infarction.
+- [ ] No sources listed: supply at least one
+
+### Stroke (BE-FAST)
+
+Draft content
+
+- [ ] Definition: Sudden loss of brain function from a blocked (ischaemic) or burst (haemorrhagic) blood vessel.
+- [ ] Rationale: BE-FAST: Balance, Eyes, Face drooping, Arm weakness, Speech difficulty, Time to call. Note the time last known well, check glucose, keep nil by mouth until the swallow is screened, and get an urgent CT.
+- [ ] No sources listed: supply at least one
+
+### Raised Intracranial Pressure
+
+Draft content
+
+- [ ] Definition: Increased pressure inside the skull from swelling, bleeding or blocked CSF.
+- [ ] Rationale: Headache, vomiting, falling GCS, a dilated pupil, and late Cushing's triad (high systolic BP with wide pulse pressure, bradycardia, irregular breathing). Head of bed 30°, neck midline, avoid hypoxia.
+- [ ] No sources listed: supply at least one
+
+### Anaphylaxis
+
+Draft content
+
+- [ ] Definition: Severe, rapid, life-threatening allergic reaction.
+- [ ] Rationale: IM epinephrine 1 mg/mL into the mid anterolateral thigh (0.5 mg adult, 0.01 mg/kg child), repeat after 5 minutes if needed; lie flat with legs raised, oxygen and IV fluids. Antihistamines are only add-ons.
+- [ ] No sources listed: supply at least one
+
+### Blood Transfusion Reaction
+
+Draft content
+
+- [ ] Definition: Adverse reaction to blood products: haemolytic, febrile, allergic, circulatory overload (TACO) or lung injury (TRALI).
+- [ ] Rationale: Check identity at the bedside with two staff, give with normal saline only, stay with the patient for the first 15 minutes. If a reaction occurs, stop the transfusion, keep the line open with saline, and notify the doctor and blood bank.
+- [ ] No sources listed: supply at least one
+
+### Infection Control: Standard Precautions
+
+Draft content
+
+- [ ] Definition: Measures used with every patient: hand hygiene, PPE by risk, safe sharps, respiratory etiquette and cleaning.
+- [ ] Rationale: Hand hygiene at the WHO five moments is the single most effective measure. Contact, droplet and airborne precautions are added for specific infections.
+- [ ] No sources listed: supply at least one
+
+### SBAR Handover
+
+Draft content
+
+- [ ] Definition: Structured communication: Situation, Background, Assessment, Recommendation.
+- [ ] Rationale: Use it when calling a doctor or handing over, so that urgent findings and the action needed are clear. Read back verbal orders.
+- [ ] No sources listed: supply at least one
+
+### Therapeutic Communication
+
+Draft content
+
+- [ ] Definition: Purposeful, patient-centred communication that supports the patient's wellbeing.
+- [ ] Rationale: Use open questions, reflection, silence and clarification; avoid false reassurance, giving advice, 'why' questions and changing the subject. Ask directly about suicide when there are warning signs.
+- [ ] No sources listed: supply at least one
 
 ## Anatomy entries (3D viewer part cards)
 
@@ -2421,6 +2710,7 @@ Draft content
 
 Not covered by the per-case checklists above; please skim these too:
 
+- [ ] Starter flashcard deck: `Services/SpacedRepetitionService.cs` (starter-1 to 4) and `Services/StarterCards.cs` (starter-5 to 40)
 - [ ] Challenges (escape room, branching, triage): `Pages/GamifiedHub.razor`
 - [ ] AI preceptor canned answers: `Services/CurriculumGroundedAiCompanion.cs`
 - [ ] Shared case actions, reading templates and the right-patient check: `wwwroot/data/cases/actions.json`
