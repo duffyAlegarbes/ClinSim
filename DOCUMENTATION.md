@@ -25,6 +25,7 @@ Blazor WebAssembly clinical simulator for Philippine BSN students. Educational u
 | `Services/` | Physiology engine, scenario provider, learner model, spaced repetition, storage, AI companion |
 | `wwwroot/data/scenarios/` | One JSON file per clinical case (listed in `ScenarioProvider` and `service-worker.js`) |
 | `wwwroot/data/anatomy/manifest.json` | Anatomy structure catalogue (`AnatomyCatalogService`) |
+| `wwwroot/data/anatomy/notes/<system>.json` | Study notes for every part of the whole-body model, one file per system (`Models/PartNotes.cs`, `AnatomyCatalogService.GetPartNoteAsync`). A note lists parts by node name without `.l`/`.r`; a pattern covers a numbered series. On the Learn page a part's own note is shown before the organ note it is linked to. Checked by `tools/anatomy-notes.mjs` and `PartNoteTests` (every part must have a note); listed for faculty in `docs/CLINICAL_REVIEW.md` |
 | `wwwroot/data/anatomy/stages.json` | 3D viewer stages: which GLBs to show per organ system, model placement, and structure id to node-name mapping (`AnatomyStageService`) |
 | `wwwroot/data/assets.json` | Registry of every third-party file (source, license, author); rendered on `/credits` and in `ATTRIBUTION.md` |
 | `wwwroot/models/` | GLB models (`zanatomy/`, `nih/`, `sketchfab/`). Never edit by hand; see `tools/` |

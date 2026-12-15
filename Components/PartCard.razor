@@ -30,10 +30,13 @@ else if (Structure != null)
             <p class="text-caption font-mono text-slate-500">Model part: @Selection.Label</p>
         }
 
-        <div class="bg-blue-50/60 p-3 rounded-2xl border border-blue-100/80 text-xs">
-            <span class="text-caption font-bold text-studio-blue uppercase font-mono block">Filipino / Tagalog:</span>
-            <strong class="text-slate-800 text-sm">@Structure.FilipinoName</strong>
-        </div>
+        @if (!string.IsNullOrWhiteSpace(Structure.FilipinoName))
+        {
+            <div class="bg-blue-50/60 p-3 rounded-2xl border border-blue-100/80 text-xs">
+                <span class="text-caption font-bold text-studio-blue uppercase font-mono block">Filipino / Tagalog:</span>
+                <strong class="text-slate-800 text-sm">@Structure.FilipinoName</strong>
+            </div>
+        }
 
         <div class="space-y-3 text-xs leading-relaxed text-slate-600">
             <div>
@@ -66,6 +69,9 @@ else
     /// <summary>Manifest structures (from AnatomyCatalogService) used to look up notes.</summary>
     [Parameter] public IReadOnlyList<AnatomyStructure> Structures { get; set; } = Array.Empty<AnatomyStructure>();
 
+    /// <summary>A note given directly (a whole-body part's own note) instead of looked up by id.</summary>
+    [Parameter] public AnatomyStructure? Note { get; set; }
+
     private AnatomyStructure? Structure =>
-        Selection?.StructureId is { } id ? Structures.FirstOrDefault(s => s.Id == id) : null;
+        Note ?? (Selection?.StructureId is { } id ? Structures.FirstOrDefault(s => s.Id == id) : null);
 }

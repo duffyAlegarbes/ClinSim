@@ -125,7 +125,7 @@
         }
         else if (ManifestStructure != null)
         {
-            <PartCard Selection="@(selection with { StructureId = ManifestStructure.Id })" Structures="manifest" />
+            <PartCard Selection="selection" Note="ManifestStructure" />
         }
         else
         {
@@ -223,10 +223,25 @@
 
     private IReadOnlyList<AuthoredNote> notes = Array.Empty<AuthoredNote>();
 
-    /// <summary>The study note for the selected part: a reviewed instructor's note linked to it, else the built-in mapping.</summary>
+    /// <summary>The selected part's own note from data/anatomy/notes (loaded when the part is selected).</summary>
+    private AnatomyStructure? partNote;
+
+    /// <summary>
+    /// The study note for the selected part: a reviewed instructor's note linked to it, else the part's own note,
+    /// else the organ note it is mapped to (data/anatomy/stages.json).
+    /// </summary>
     private AnatomyStructure? ManifestStructure =>
         (selectedEntry?.Name ?? selection?.PartId) is { } part && notes.FirstOrDefault(n => n.Parts.Contains(part)) is { } note ? note.Structure
-        : selection?.StructureId is { } id ? manifest.FirstOrDefault(s => s.Id == id) : null;
+        : partNote ?? (selection?.StructureId is { } id ? manifest.FirstOrDefault(s => s.Id == id) : null);
+
+    private async Task LoadPartNoteAsync()
+    {
+        partNote = null;
+        var entry = selectedEntry;
+        if (entry == null) return;
+        var found = await Catalog.GetPartNoteAsync(entry, SystemLabel(entry.System));
+        if (selectedEntry == entry) partNote = found;
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -365,6 +380,7 @@
         var catalog = await Body.GetCatalogAsync();
         selectedEntry = catalog.Where(c => c.Label == label).OrderBy(c => State(c.System).On ? 0 : 1).FirstOrDefault();
         related = selectedEntry != null ? await Body.RelatedAsync(selectedEntry) : RelatedContent.Empty;
+        await LoadPartNoteAsync();
         Announce($"Selected {selectedEntry?.Label ?? picked.Label}.");
     }
 
@@ -372,6 +388,7 @@
     {
         selection = null;
         selectedEntry = null;
+        partNote = null;
         related = RelatedContent.Empty;
         return Task.CompletedTask;
     }

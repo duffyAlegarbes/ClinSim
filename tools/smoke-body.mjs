@@ -154,8 +154,19 @@ const bodyGlbs = (page) => {
   await page.waitForTimeout(800);
   check('clicking a result selects it in 3D', (await info(page)).label === 'Femur (left)', (await info(page)).label);
   check('a bone used by no case says so', (await page.textContent('[data-related]')).includes('No case uses this structure yet'));
-  check('a bone without notes says they are not written yet', ((await page.textContent('[data-part-card=body]').catch(() => '')) ?? '').includes('not written yet'));
+  await page.waitForSelector('[data-part-card=structure]', { timeout: 10000 }).catch(() => {});
+  const femur = (await page.textContent('[data-part-card=structure]').catch(() => '')) ?? '';
+  check('a bone opens its own study note', femur.includes('Femur (left)') && /thigh bone/i.test(femur) && femur.includes('buto ng hita'), femur.trim().replace(/\s+/g, ' ').slice(0, 80));
   await shot(page, 'body-search-femur');
+
+  // A nerve in a system that is not loaded yet opens its own note too
+  await page.fill('[data-body-search]', 'sciatic n');
+  await page.waitForSelector('[data-result="Sciatic nerve.r"]', { timeout: 10000 });
+  await page.click('[data-result="Sciatic nerve.r"]');
+  await page.waitForFunction(() => document.querySelector('[data-part-card=structure]')?.textContent.includes('Sciatic nerve (right)'), null, { timeout: 120000 }).catch(() => {});
+  const nerve = (await page.textContent('[data-part-card=structure]').catch(() => '')) ?? '';
+  check('a nerve opens its own study note', nerve.includes('Sciatic nerve (right)') && /dorsogluteal/i.test(nerve), nerve.trim().replace(/\s+/g, ' ').slice(0, 80));
+  await shot(page, 'body-search-sciatic');
   await page.close();
 }
 

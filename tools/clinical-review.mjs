@@ -241,6 +241,23 @@ for (const a of anatomy) {
 }
 L.push('');
 
+// Study notes for every part of the whole-body model (data/anatomy/notes/<system>.json).
+const notesDir = path.join(DATA, 'anatomy', 'notes');
+const partNotes = fs.readdirSync(notesDir).filter((f) => f.endsWith('.json')).sort().map((f) => ({ file: f, ...read(path.join(notesDir, f)) }));
+const noteCount = partNotes.reduce((s, f) => s + (f.notes ?? []).length + (f.patterns ?? []).length, 0);
+L.push('## Body part study notes (Learn page)', '');
+L.push(`Shown when a student picks a part of the whole-body model. ${noteCount} notes in ${partNotes.length} files; each file is reviewed as a whole (its \`reviewStatus\`). A note may cover several parts; a pattern covers a numbered series, with $1, $2 filled in from the part name. Filipino names are given only where one is in common use: please check them too. \`node tools/anatomy-notes.mjs\` checks that every part has a note.`, '');
+for (const f of partNotes) {
+  L.push(`### ${f.system} (\`wwwroot/data/anatomy/notes/${f.file}\`)`, '');
+  L.push(`${f.reviewStatus === 'reviewed' ? 'Reviewed' : 'Draft content'}`, '');
+  for (const n of [...(f.notes ?? []), ...(f.patterns ?? [])]) {
+    const name = n.title ?? n.parts?.[0] ?? n.re;
+    const covers = n.re ? `pattern \`${n.re}\`` : n.parts.length > 1 || n.title ? `covers: ${n.parts.join('; ')}` : '';
+    L.push(box(`**${name}**${n.fil ? ` (Filipino: ${n.fil})` : ''}${covers ? ` (${covers})` : ''}: ${n.d} ${n.f} Nursing: ${n.c}`));
+  }
+  L.push('');
+}
+
 L.push('## Other clinical text in the app', '');
 L.push('Not covered by the per-case checklists above; please skim these too:', '');
 L.push(box('PNLE practice questions and rationales: `Services/PnleService.cs` (original questions, not taken from review books)'));
@@ -255,4 +272,4 @@ L.push('');
 
 const out = path.join(ROOT, 'docs', 'CLINICAL_REVIEW.md');
 fs.writeFileSync(out, L.join('\n'));
-console.log(`Wrote ${rel(out)}: ${scenarios.length} cases, ${n} flagged items, ${glossary.length} glossary and ${anatomy.length} anatomy entries.`);
+console.log(`Wrote ${rel(out)}: ${scenarios.length} cases, ${n} flagged items, ${glossary.length} glossary and ${anatomy.length} anatomy entries, ${noteCount} body part notes.`);
