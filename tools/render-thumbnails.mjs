@@ -98,7 +98,8 @@ for (const [id, model] of jobs) {
   let s = fs.readFileSync(assetsPath, 'utf8');
   const modelLine = `"${model}"`;
   if (!s.includes(`"${rel}"`) && s.includes(modelLine)) {
-    s = s.replace(new RegExp(`("${model.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}")(\\s*\\])`), `$1,\n        "${rel}"$2`);
+    // Right after the model, wherever it is in the list.
+    s = s.replace(modelLine, `${modelLine},\n        "${rel}"`);
     JSON.parse(s);
     fs.writeFileSync(assetsPath, s);
   } else if (!s.includes(modelLine)) {
