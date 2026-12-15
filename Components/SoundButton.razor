@@ -1,5 +1,6 @@
-@* Listen to an auscultation finding (Phase 21). Lung patterns are synthesised at the engine's respiratory rate;
-   heart sounds are CirCor recordings played at about the engine's heart rate. Labelled as teaching approximations. *@
+@* Listen to an auscultation finding (Phase 21). Lung patterns play a real recording (Fraiwan et al.) when one is
+   installed, otherwise they are synthesised at the engine's respiratory rate; heart sounds are CirCor recordings
+   played at about the engine's heart rate. The caption says which. *@
 @using ClinSim.Models
 @inject IJSRuntime JS
 @implements IAsyncDisposable
@@ -20,9 +21,13 @@
         {
             <span>Recording (CirCor DigiScope, ODC-BY)</span>
         }
+        else if (Recorded)
+        {
+            <span data-sound-source="recording">Recorded @PatternLabel sound (@(lungPlayback?.Diagnosis is { } dx ? $"{dx}; " : "")Fraiwan et al., CC BY 4.0), at the recorded breathing rate</span>
+        }
         else
         {
-            <span>Synthesised @PatternLabel sound (teaching approximation)</span>
+            <span data-sound-source="synthesised">Synthesised @PatternLabel sound (teaching approximation)</span>
         }
     </span>
 </div>
@@ -40,6 +45,15 @@
     private bool playing;
     private string? error;
     private string? playedKey;
+    private LungPlayback? lungPlayback;
+
+    private sealed record LungPlayback(string Source, string? Diagnosis);
+
+    /// <summary>Patterns with a recording in audio/lung (tools/fetch-lung-sounds.mjs); the rest are synthesised.</summary>
+    public static readonly IReadOnlySet<string> RecordedPatterns = new HashSet<string> { "vesicular", "wheeze", "crackles", "bronchial" };
+
+    /// <summary>What was played, or before playing, whether this pattern has a recording.</summary>
+    private bool Recorded => lungPlayback?.Source is { } s ? s == "recording" : RecordedPatterns.Contains(Pattern);
 
     private string PatternLabel => Pattern switch
     {
@@ -76,7 +90,7 @@
         {
             module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/auscultation.js");
             if (Type == "heart") await module.InvokeAsync<object>("playHeart", Area ?? "apex", Vitals.HeartRate);
-            else await module.InvokeAsync<object>("playLung", Pattern, Vitals.RespiratoryRate);
+            else lungPlayback = await module.InvokeAsync<LungPlayback>("playLung", Pattern, Vitals.RespiratoryRate);
             playing = true;
             playedKey = Key;
             error = null;
