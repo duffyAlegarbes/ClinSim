@@ -76,7 +76,7 @@
 
     { "id": "fundal-massage", "category": "intervene", "group": "Uterus", "label": "Massage the fundus until it is firm (bimanual compression if needed)", "feedback": "Keep one hand above the symphysis to support the lower uterus while you massage." },
     { "id": "iv-two-lines", "category": "intervene", "group": "Access and fluids", "label": "Insert two large-bore IV cannulas (16G or 18G)", "equipment": "iv-set" },
-    { "id": "foley", "category": "intervene", "group": "Bladder", "label": "Insert an indwelling urinary catheter", "reveals": ["bladder"], "feedback": "An empty bladder lets the uterus contract, and you can now measure urine output." },
+    { "id": "foley", "category": "intervene", "group": "Bladder", "label": "Insert an indwelling urinary catheter", "equipment": "urine-bag", "reveals": ["bladder"], "feedback": "An empty bladder lets the uterus contract, and you can now measure urine output." },
     { "id": "wait-recheck", "category": "intervene", "group": "Uterus", "label": "Wait 15 minutes and recheck the fundus", "distractor": true, "feedback": "Not safe: active bleeding from atony needs massage and a uterotonic now." },
     {
       "id": "oxytocin", "category": "medicate", "group": "Uterotonics", "label": "Start oxytocin infusion", "continuous": true, "requires": ["iv-two-lines"],

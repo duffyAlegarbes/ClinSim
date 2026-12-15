@@ -2,7 +2,7 @@
   "_comment": "Bedside data for the leptospirosis case. It has no clinical numbers of its own: readings come from the engine, and the equipment performs the case's own actions (equipment in data/cases).",
   "scenarioId": "leptospirosis-flood",
   "reviewStatus": "draft",
-  "reviewNotes": "TODO(faculty): confirm whether the patient should look jaundiced or sweaty in any state, whether a urine bag should show the low urine output, and whether oxygen belongs in this case.",
+  "reviewNotes": "TODO(faculty): confirm whether the patient should look jaundiced or sweaty in any state, whether the urinary drainage bag (it performs the case's urine meter action) should show the low urine output in its fill, and whether oxygen belongs in this case.",
   "patient": "man",
   "defaultSkinTone": "medium",
   "unavailable": {

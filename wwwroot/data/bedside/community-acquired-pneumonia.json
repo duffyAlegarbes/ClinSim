@@ -6,6 +6,7 @@
   "patient": "older-woman",
   "defaultSkinTone": "medium",
   "unavailable": {
+    "urine-bag": "No urine output is recorded for this case.",
     "nrb-mask": "No oxygen response by non-rebreather mask is defined for this case.",
     "venturi-mask": "No oxygen response by Venturi mask is defined for this case.",
     "glucometer": "Glucose is reported with the blood tests in this case. No fingertip reading is defined."

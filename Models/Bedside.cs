@@ -8,8 +8,9 @@ public static class BodyRegion
     public const string UpperArm = "upper-arm";
     public const string Finger = "finger";
     public const string Forearm = "forearm";
+    public const string Groin = "groin";
 
-    public static readonly IReadOnlyList<string> All = new[] { Face, Chest, UpperArm, Finger, Forearm };
+    public static readonly IReadOnlyList<string> All = new[] { Face, Chest, UpperArm, Finger, Forearm, Groin };
 
     public static string Label(string region) => region switch
     {
@@ -18,6 +19,7 @@ public static class BodyRegion
         UpperArm => "left upper arm",
         Finger => "right index finger",
         Forearm => "right forearm",
+        Groin => "groin",
         _ => region,
     };
 }
@@ -29,7 +31,7 @@ public class EquipmentItem
     public string Name { get; set; } = string.Empty;
     /// <summary>"left" (diagnostic tool) or "right" (intervention device).</summary>
     public string Hand { get; set; } = "left";
-    /// <summary>auscultate, measure-spo2, measure-bp, measure-temp, oxygen, iv-access.</summary>
+    /// <summary>auscultate, measure-spo2, measure-bp, measure-temp, measure-glucose, oxygen, iv-access, urine-output.</summary>
     public string Action { get; set; } = string.Empty;
     public List<string> Targets { get; set; } = new();
     /// <summary>Stays on the patient after it is applied.</summary>

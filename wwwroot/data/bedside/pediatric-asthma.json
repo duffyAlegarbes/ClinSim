@@ -6,6 +6,7 @@
   "patient": "boy",
   "defaultSkinTone": "medium",
   "unavailable": {
+    "urine-bag": "No urine output is recorded for this case.",
     "nrb-mask": "No oxygen response by non-rebreather mask is defined for this case.",
     "venturi-mask": "No oxygen response by Venturi mask is defined for this case.",
     "glucometer": "No blood glucose is recorded for this case.",

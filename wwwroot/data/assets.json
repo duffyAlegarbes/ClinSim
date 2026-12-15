@@ -279,7 +279,9 @@
         "models/bedside/iv-line.glb",
         "models/bedside/glucometer.glb",
         "models/bedside/venturi-mask.glb",
-        "images/bedside/venturi-mask.webp"
+        "images/bedside/venturi-mask.webp",
+        "models/bedside/urine-bag.glb",
+        "models/bedside/urine-bag-hung.glb"
       ],
       "source": "Original work, built by tools/blender/build-equipment.py in Blender",
       "url": "https://github.com/duffyAlegarbes/ClinSim",

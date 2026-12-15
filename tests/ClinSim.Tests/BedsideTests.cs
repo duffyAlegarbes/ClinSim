@@ -171,7 +171,7 @@ public class BedsideDataTests
     public void Every_tray_item_has_art_valid_targets_and_a_hand()
     {
         var catalog = BedsideData.Catalog();
-        Assert.Equal(9, catalog.Items.Count);
+        Assert.Equal(10, catalog.Items.Count);
         Assert.Equal(catalog.Items.Count, catalog.Items.Select(i => i.Id).Distinct().Count());
         foreach (var item in catalog.Items)
         {
@@ -400,17 +400,56 @@ public class PatientPerCaseTests : IDisposable
         Assert.True(_engine.IsActive("o2-cannula"));
     }
 
+    public static IEnumerable<object[]> AllCases() => BedsideDataService.CaseIds.Select(id => new object[] { id });
+
     [Theory]
-    [InlineData("pediatric-asthma")]
-    [InlineData("community-acquired-pneumonia")]
+    [MemberData(nameof(AllCases))]
     public void Every_tray_item_works_or_says_why_not(string id)
     {
         var bedside = Start(id);
-        foreach (var item in bedside.Items.Where(i => bedside.UnavailableReason(i.Id) == null))
+        foreach (var item in bedside.Items)
         {
             bedside.ApplyTo(item.Targets[0], item.Id);
-            Assert.True(bedside.Feedback!.Kind == BedsideFeedback.Success, $"{item.Id}: {bedside.Feedback.Text}");
+            // A case with an auscultation map asks for a point on it instead.
+            var mapPrompt = item.Action == "auscultate" && bedside.Feedback!.Kind == BedsideFeedback.Info;
+            if (bedside.UnavailableReason(item.Id) == null)
+                Assert.True(bedside.Feedback!.Kind == BedsideFeedback.Success || mapPrompt, $"{id}, {item.Id}: {bedside.Feedback.Text}");
+            else
+                Assert.False(item.Attaches && bedside.IsAttached(item.Id), $"{id}, {item.Id} is unavailable but attached");
         }
+    }
+
+    [Theory]
+    [InlineData("acute-gastroenteritis")]
+    [InlineData("dengue-warning-signs")]
+    [InlineData("leptospirosis-flood")]
+    [InlineData("postpartum-hemorrhage")]
+    public void The_urine_bag_measures_the_engines_urine_output(string id)
+    {
+        var bedside = Start(id);
+        bedside.ApplyTo(BodyRegion.Groin, "urine-bag");
+        Assert.True(bedside.IsAttached("urine-bag"));
+        Assert.Contains($"{_engine.CurrentVitals.UrineOutput} mL/hour", bedside.Feedback!.Text);
+        var reading = _engine.Case!.Actions.Single(a => a.Equipment == "urine-bag" && a.Category == "assess").Id;
+        Assert.NotNull(_engine.LastPerformed(reading));
+    }
+
+    [Fact]
+    public void In_postpartum_hemorrhage_the_bag_comes_with_the_catheter()
+    {
+        var bedside = Start("postpartum-hemorrhage");
+        bedside.ApplyTo(BodyRegion.Groin, "urine-bag");
+        Assert.True(_engine.Done("foley"));
+    }
+
+    [Fact]
+    public void A_case_without_urine_output_says_so()
+    {
+        var bedside = Start("community-acquired-pneumonia");
+        bedside.ApplyTo(BodyRegion.Groin, "urine-bag");
+        Assert.False(bedside.IsAttached("urine-bag"));
+        Assert.Equal(BedsideFeedback.Warning, bedside.Feedback!.Kind);
+        Assert.Contains("urine output", bedside.Feedback.Text);
     }
 }
 

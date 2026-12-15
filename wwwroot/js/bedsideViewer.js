@@ -34,7 +34,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { getLoader, fetchGlb, ModelMissingError, disposeObject } from './viewer/loading.js';
 import { createEnvironment, createLights, createStage } from './viewer/look.js';
 
-const REGIONS = ['face', 'chest', 'upper-arm', 'finger', 'forearm']; // shader index = position + 1
+const REGIONS = ['face', 'chest', 'upper-arm', 'finger', 'forearm', 'groin']; // shader index = position + 1
 const GLOW = new THREE.Color(0x38bdf8);
 const CLICK_SLOP_PX = 4;
 const BREATH_DEPTH_M = 0.007; // chest wall travel at peak inspiration (display only)
@@ -568,6 +568,19 @@ export class BedsideViewer {
     }
 
     /** Models from tools/build-equipment.mjs are made in metres at their place in the scene. */
+    /** A device built in the scene's own coordinates, such as the urine bag on the bed frame: no body anchor. */
+    async placeDevice(id, cfg) {
+        const object = await this.loadOptional(cfg.model);
+        if (!object) {
+            this.reportMissing();
+            return this.rememberDevice(id, { status: 'missing', path: cfg.model, pivot: null });
+        }
+        const pivot = this.placeAsBuilt(object);
+        pivot.name = `device:${id}`;
+        pivot.visible = this.shownDevices.has(id);
+        return this.rememberDevice(id, { status: 'ready', path: cfg.model, pivot });
+    }
+
     placeAsBuilt(object) {
         this.world.add(object);
         return object;
@@ -616,6 +629,7 @@ export class BedsideViewer {
             const base = this.config?.devices?.[id];
             const cfg = base && { ...base, ...this.patientConfig?.devices?.[id] };
             if (!cfg) return this.rememberDevice(id, { status: 'none', path: '', pivot: null });
+            if (cfg.placed) return this.placeDevice(id, cfg);
             const anchor = this.anchors[cfg.anchor];
             const bone = this.bones.get(ANCHOR_BONES[cfg.anchor]);
             let gltf;
@@ -945,6 +959,10 @@ export class BedsideViewer {
         let p = null; // world space
         if (anchor?.boneLocal && bone) p = bone.localToWorld(anchor.boneLocal.clone());
         else if (anchor) p = this.patientRoot.localToWorld(anchor.position.clone());
+        if (region === 'groin' && this.bones.get('pelvisL') && this.bones.get('pelvisR')) {
+            const mid = this.bones.get('pelvisL').getWorldPosition(new THREE.Vector3()).add(this.bones.get('pelvisR').getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5);
+            p = this.patientRoot.localToWorld(this.patientRoot.worldToLocal(mid).add(new THREE.Vector3(0, 0.05, 0.12)));
+        }
         if (region === 'chest' && this.bones.get('spine02')) p = this.patientRoot.localToWorld(this.patientRoot.worldToLocal(this.bones.get('spine02').getWorldPosition(new THREE.Vector3())).add(new THREE.Vector3(0, 0, 0.12)));
         if (!p) return null;
         p.project(this.camera);

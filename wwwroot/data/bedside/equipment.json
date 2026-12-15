@@ -1,5 +1,5 @@
 {
-  "_comment": "Bedside equipment tray. hand: left = diagnostic tool, right = intervention device. targets are patient regions (face, chest, upper-arm, finger, forearm). action decides what applying it does (see Services/BedsideController.cs). Art is original SVG in Components/EquipmentArt.razor; no brands.",
+  "_comment": "Bedside equipment tray. hand: left = diagnostic tool, right = intervention device. targets are patient regions (face, chest, upper-arm, finger, forearm, groin). action decides what applying it does (see Services/BedsideController.cs). Art is original SVG in Components/EquipmentArt.razor; no brands.",
   "items": [
     {
       "id": "stethoscope",
@@ -81,6 +81,15 @@
       "targets": ["forearm"],
       "attaches": true,
       "description": "Peripheral IV access with an administration set."
+    },
+    {
+      "id": "urine-bag",
+      "name": "Urinary drainage bag",
+      "hand": "right",
+      "action": "urine-output",
+      "targets": ["groin"],
+      "attaches": true,
+      "description": "Indwelling catheter with a closed drainage bag and hourly meter, hung below the bladder on the bed frame."
     }
   ]
 }
