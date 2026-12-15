@@ -17,7 +17,10 @@
                 <span class="px-2 py-0.5 rounded-full bg-blue-50 text-studio-blue text-caption font-mono font-bold">5-Option Situational Set</span>
             </div>
             <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">PNLE Board Practice Simulator</h1>
-            <p class="text-xs text-slate-500 font-mono">Timed practice set</p>
+            <p class="text-xs text-slate-500 font-mono flex items-center gap-2 flex-wrap">
+                <span>Timed practice set of up to @PnleService.SetSize questions, drawn from @poolCount in the bank</span>
+                @if (bank != null) { <ReviewBadge Content="bank" /> }
+            </p>
         </div>
 
         <div class="flex items-center gap-3">
@@ -31,19 +34,35 @@
         </div>
     </div>
 
-    @if (!testSubmitted)
+    <!-- Area filter -->
+    <div class="flex flex-wrap gap-2" role="group" aria-label="PNLE area">
+        <button @onclick='() => ChooseArea(null)' data-pnle-area="all" aria-pressed="@(area == null ? "true" : "false")"
+                class="px-3 py-1.5 rounded-full border text-xs font-bold transition @(area == null ? "bg-studio-blue text-white border-studio-blue" : "border-studio-border text-slate-600 hover:bg-slate-50")">All areas</button>
+        @foreach (var a in PnleArea.All)
+        {
+            var id = a.Id;
+            <button @onclick="() => ChooseArea(id)" data-pnle-area="@id" aria-pressed="@(area == id ? "true" : "false")" title="@a.Title"
+                    class="px-3 py-1.5 rounded-full border text-xs font-bold transition @(area == id ? "bg-studio-blue text-white border-studio-blue" : "border-studio-border text-slate-600 hover:bg-slate-50")">@a.Short</button>
+        }
+    </div>
+
+    @if (questions.Count == 0)
+    {
+        <p class="text-sm text-slate-500" data-pnle-empty>@(loading ? "Loading questions..." : "No questions are available.")</p>
+    }
+    else if (!testSubmitted)
     {
         <!-- Question Progress -->
         <div class="flex justify-between items-center text-xs font-mono text-slate-500 px-1">
             <span>Question @(currentQuestionIndex + 1) of @questions.Count</span>
-            <span>Domain: <strong class="text-studio-blue">@CurrentQ.TopicCategory</strong></span>
+            <span>Area: <strong class="text-studio-blue">@CurrentQ.AreaLabel</strong></span>
         </div>
 
         <!-- Situational Card -->
         <div class="bg-white border border-studio-border rounded-panel p-8 shadow-soft space-y-6">
             <div class="space-y-3">
                 <span class="text-caption font-mono uppercase font-bold text-slate-500 block tracking-wider">
-                    Competency: @CurrentQ.CompetencyStandard
+                    Competency: @CurrentQ.Competency
                 </span>
                 <p class="text-base sm:text-lg font-bold text-slate-900 leading-relaxed font-sans">
                     @CurrentQ.ScenarioText
@@ -57,13 +76,13 @@
                     int optIdx = i;
                     bool isSelected = userAnswers.ContainsKey(CurrentQ.Id) && userAnswers[CurrentQ.Id] == optIdx;
 
-                    <div @onclick="() => SelectOption(CurrentQ.Id, optIdx)" 
-                         class="p-4 rounded-2xl border transition cursor-pointer flex items-center justify-between @(isSelected ? "bg-blue-50 border-studio-blue ring-2 ring-blue-200 text-studio-blue font-bold shadow-sm" : "bg-slate-50/70 border-slate-200/80 hover:bg-slate-100/70 text-slate-800")">
-                        <span class="text-xs sm:text-sm font-sans">@CurrentQ.Options[optIdx]</span>
+                    <button type="button" @onclick="() => SelectOption(CurrentQ.Id, optIdx)" aria-pressed="@(isSelected ? "true" : "false")" data-pnle-option="@optIdx"
+                         class="w-full text-left p-4 rounded-2xl border transition cursor-pointer flex items-center justify-between @(isSelected ? "bg-blue-50 border-studio-blue ring-2 ring-blue-200 text-studio-blue font-bold shadow-sm" : "bg-slate-50/70 border-slate-200/80 hover:bg-slate-100/70 text-slate-800")">
+                        <span class="text-xs sm:text-sm font-sans">@PnleQuestion.Letter(optIdx). @CurrentQ.Options[optIdx]</span>
                         <span class="w-5 h-5 rounded-full border flex items-center justify-center text-caption font-mono @(isSelected ? "bg-studio-blue text-white border-studio-blue" : "border-slate-300 text-transparent")">
                             <LucideIcon Name="check" Size="12" StrokeWidth="3" />
                         </span>
-                    </div>
+                    </button>
                 }
             </div>
 
@@ -127,7 +146,7 @@
 
                         <div class="p-5 rounded-2xl border @(isCorrect ? "bg-emerald-50/40 border-emerald-200" : "bg-rose-50/40 border-rose-200") space-y-2.5">
                             <div class="flex justify-between items-center text-xs font-mono font-bold">
-                                <span>Question @(i + 1): @q.TopicCategory</span>
+                                <span>Question @(i + 1): @q.AreaLabel</span>
                                 <span class="inline-flex items-center gap-1 @(isCorrect ? "text-emerald-700" : "text-rose-700")">
                                     <LucideIcon Name="@(isCorrect ? "circle-check" : "circle-x")" Size="14" />
                                     @(isCorrect ? "Correct (+1.0)" : "Incorrect (0.0)")
@@ -137,10 +156,10 @@
                             <p class="text-xs font-bold text-slate-900">@q.ScenarioText</p>
 
                             <div class="text-xs font-mono space-y-1">
-                                <span class="text-slate-500 block">Your Answer: <strong class="@(isCorrect ? "text-emerald-800" : "text-rose-700")">@(userAnswers.ContainsKey(q.Id) ? q.Options[userAnswers[q.Id]] : "Unanswered")</strong></span>
+                                <span class="text-slate-500 block">Your Answer: <strong class="@(isCorrect ? "text-emerald-800" : "text-rose-700")">@(userAnswers.ContainsKey(q.Id) ? $"{PnleQuestion.Letter(userAnswers[q.Id])}. {q.Options[userAnswers[q.Id]]}" : "Unanswered")</strong></span>
                                 @if (!isCorrect)
                                 {
-                                    <span class="text-emerald-800 block">Correct Key: <strong>@q.Options[q.CorrectOptionIndex]</strong></span>
+                                    <span class="text-emerald-800 block">Correct Key: <strong>@PnleQuestion.Letter(q.CorrectOptionIndex). @q.Options[q.CorrectOptionIndex]</strong></span>
                                 }
                             </div>
 
@@ -168,9 +187,16 @@
 
     private PnleQuestion CurrentQ => questions[currentQuestionIndex];
 
-    protected override void OnInitialized()
+    private PnleBank? bank;
+    private string? area;
+    private bool loading = true;
+    private int poolCount => bank?.Questions.Count(q => area == null || q.Area == area) ?? 0;
+
+    protected override async Task OnInitializedAsync()
     {
-        questions = Pnle.GetQuestions();
+        bank = await Pnle.GetBankAsync();
+        questions = await Pnle.GetSetAsync(area);
+        loading = false;
 
         timer = new System.Timers.Timer(1000);
         timer.Elapsed += (s, e) =>
@@ -205,8 +231,17 @@
         timer?.Stop();
     }
 
-    private void ResetTest()
+    private async Task ChooseArea(string? id)
     {
+        area = id;
+        await NewSet();
+    }
+
+    private async Task ResetTest() => await NewSet();
+
+    private async Task NewSet()
+    {
+        questions = await Pnle.GetSetAsync(area);
         userAnswers.Clear();
         currentQuestionIndex = 0;
         testSubmitted = false;
@@ -215,7 +250,7 @@
     }
 
     private int correctCount => questions.Count(q => userAnswers.ContainsKey(q.Id) && userAnswers[q.Id] == q.CorrectOptionIndex);
-    private int GetScorePercentage() => (int)Math.Round(((double)correctCount / questions.Count) * 100);
+    private int GetScorePercentage() => questions.Count == 0 ? 0 : (int)Math.Round(((double)correctCount / questions.Count) * 100);
 
     private string FormatTimer(int sec) => $"{sec / 60:D2}:{sec % 60:D2}";
 

@@ -1,0 +1,436 @@
+{
+  "_comment": "PNLE practice questions (Review > PNLE). Original questions written for ClinSim, not taken from review books. area = NP1..NP5 (Models/Flashcard.cs PnleArea); answer = index of the correct option (0-based); options are shown with letters A-E. Every question is draft until a faculty member checks it (docs/CLINICAL_REVIEW.md).",
+  "reviewStatus": "draft",
+  "reviewedBy": null,
+  "reviewedOn": null,
+  "sources": [],
+  "reviewNotes": "TODO(faculty): check every stem, key and rationale against current DOH, WHO and textbook guidance before marking reviewed.",
+  "questions": [
+    {
+      "id": "pnle-01", "area": "NP3", "competency": "Care of Clients with Oxygenation Problems",
+      "stem": "Nurse Maria is assessing a 58-year-old male with chronic COPD presenting with severe tachypnea (RR 30/min), pursed-lip breathing, and SpO₂ 88% on room air. The physician writes an order for oxygen therapy. Which of the following delivery methods should the nurse prepare first?",
+      "options": ["Nasal cannula delivering oxygen at 6 L/min", "Venturi mask set precisely at 28% FiO₂", "Non-rebreather mask at 15 L/min with fully inflated reservoir bag", "Simple face mask at 4 L/min", "Mechanical ventilator with 100% FiO₂ endotracheal intubation"],
+      "answer": 2,
+      "rationale": "In acute severe hypoxemia (SpO₂ < 90%) with respiratory exhaustion, the immediate priority is reversing tissue hypoxia via high-flow oxygen (Non-rebreather mask at 10–15 L/min). Although CO₂ retention is a concern in COPD, oxygenation takes absolute precedence over hypoventilation fears during acute emergencies.",
+      "reviewNotes": "TODO(faculty): the key is the non-rebreather mask. For COPD with risk of CO2 retention, GOLD and BTS guidance give controlled oxygen (Venturi 24-28% or low-flow nasal cannula) to a target SpO2 of 88-92%, and an SpO2 of 88% is already at that target; option B may be the expected answer. Same concern as the flagged Acute Respiratory Distress case. Confirm the key and rationale."
+    },
+    {
+      "id": "pnle-02", "area": "NP1", "competency": "Infectious & Communicable Disease Nursing",
+      "stem": "During a dengue outbreak in a rural barangay, a 9-year-old child presents on the 4th day of illness with temperature dropping from 39.5°C to 37.1°C. The mother is relieved that the fever has subsided. How should the community health nurse accurately respond?",
+      "options": ["Discharge the patient with advice to increase oral fluids and return if fever recurs", "Reassure the mother that defervescence marks the beginning of the recovery phase", "Advise immediate admission because the critical phase of plasma leakage begins upon defervescence", "Administer oral aspirin 300 mg to prevent platelet aggregation", "Prescribe broad-spectrum oral amoxicillin to treat secondary bacterial infections"],
+      "answer": 2,
+      "rationale": "Per DOH Dengue Guidelines, the Critical Phase begins at the time of defervescence (Day 3–7 of illness). This is the window where vascular permeability and plasma leakage peak, precipitating dengue shock and severe hemorrhage. Discharging or reassuring the mother at this stage is a catastrophic clinical omission."
+    },
+    {
+      "id": "pnle-03", "area": "NP2", "competency": "Maternal & Child Nursing (NCM 107)",
+      "stem": "A primiparous client delivers a 3.8 kg infant 20 minutes ago. While assessing the perineum, the nurse notes continuous bright red trickle of vaginal bleeding. Fundal palpation reveals a firm, contracted uterus located at the level of the umbilicus. What is the nurse's priority action?",
+      "options": ["Perform vigorous bimanual fundal massage", "Notify the physician and prepare for inspection of cervical and vaginal lacerations", "Increase the rate of the Oxytocin IV infusion", "Apply warm compress to the suprapubic area", "Administer Methylergonovine 0.2 mg IM immediately"],
+      "answer": 1,
+      "rationale": "When continuous vaginal bleeding occurs in the presence of a firm, contracted uterus, the source is NOT uterine atony. It is almost certainly a cervical, vaginal, or perineal laceration requiring direct visual speculum inspection and surgical repair."
+    },
+    {
+      "id": "pnle-04", "area": "NP3", "competency": "Pharmacological & Parenteral Therapy",
+      "stem": "Nurse Carlo is administering intravenous potassium chloride (KCl) 20 mEq in 500 mL D5W to a patient with severe hypokalemia (serum K⁺ 2.8 mEq/L). Which nursing intervention is mandatory to ensure patient safety?",
+      "options": ["Administer the solution via rapid IV push over 3 to 5 minutes", "Verify urine output is at least 30 mL/hr before and during infusion", "Restrict cardiac monitoring because hypokalemia causes no dysrhythmias", "Administer the IV infusion concurrently with oral spironolactone", "Use a gravity IV line without an infusion pump"],
+      "answer": 1,
+      "rationale": "Potassium is primarily excreted by the kidneys. If oliguria (< 30 mL/hr) or renal impairment exists, potassium will rapidly accumulate, inducing lethal hyperkalemic cardiac arrest. Furthermore, IV KCl must NEVER be given IV push or bolus."
+    },
+    {
+      "id": "pnle-05", "area": "NP3", "competency": "Infection Prevention & Control",
+      "stem": "A 45-year-old male with active pulmonary tuberculosis is admitted to the hospital. Which personal protective equipment (PPE) must the nurse don prior to entering the client's negative-pressure isolation room?",
+      "options": ["Standard three-ply surgical mask and clean non-sterile gloves", "N95 particulate respirator mask fitted with a seal check", "Full sterile gown, face shield, and sterile surgical gloves", "Powered air-purifying respirator (PAPR) with chemical suit", "Double pair of surgical masks and shoe covers"],
+      "answer": 1,
+      "rationale": "Mycobacterium tuberculosis is transmitted via droplet nuclei (< 5 microns) that remain suspended in the air. Standard surgical masks do NOT filter airborne particles. An N95 particulate respirator with a verified seal check is required under Airborne Precautions."
+    },
+
+    {
+      "id": "pnle-06", "area": "NP1", "competency": "Community Health Nursing: Expanded Program on Immunization",
+      "stem": "A mother brings her 6-week-old infant to the barangay health station for the first scheduled immunization. The baby received BCG and hepatitis B at birth. Which vaccines should the nurse give today?",
+      "options": ["Measles, mumps and rubella only", "Pentavalent vaccine, oral polio vaccine and pneumococcal conjugate vaccine", "BCG booster and hepatitis B second dose", "Inactivated polio vaccine alone", "No vaccine until the infant is 3 months old"],
+      "answer": 1,
+      "rationale": "Under the national immunization schedule the first doses of pentavalent (DPT-HepB-Hib), OPV and PCV are given at 6 weeks, then repeated at 10 and 14 weeks. MMR is given later, and BCG has no booster."
+    },
+    {
+      "id": "pnle-07", "area": "NP1", "competency": "Community Health Nursing: Cold chain",
+      "stem": "While checking the health centre refrigerator, the nurse finds the thermometer reading 12°C. Which action is most appropriate?",
+      "options": ["Continue using the vaccines because they are stable up to 15°C", "Discard all vaccines immediately without recording", "Move the vaccines to a working cold box at +2 to +8°C, record the temperature and report it before using them", "Freeze all vaccines to restore their potency", "Give the vaccines quickly before the end of the day"],
+      "answer": 2,
+      "rationale": "Most vaccines must be kept at +2 to +8°C. When the cold chain breaks, protect the vaccines in a proper cold box, document the exposure and report it so the supervisor can decide which vaccines are still usable (for example by the vaccine vial monitor and shake test). Freezing damages vaccines such as pentavalent and hepatitis B."
+    },
+    {
+      "id": "pnle-08", "area": "NP1", "competency": "Community Health Nursing: Family nursing",
+      "stem": "During a home visit the public health nurse notes that the family stores drinking water in an uncovered drum next to the toilet. In the typology of nursing problems in family nursing practice, this finding is classified as:",
+      "options": ["A health deficit", "A health threat", "A foreseeable crisis", "A stress point", "A wellness state"],
+      "answer": 1,
+      "rationale": "A health threat is a condition that favours disease or injury, such as unsafe water storage. A health deficit is an existing illness or failure in health, and a foreseeable crisis or stress point is an anticipated period of unusual demand on the family, such as a new baby or a death."
+    },
+    {
+      "id": "pnle-09", "area": "NP1", "competency": "Community Health Nursing: Bag technique",
+      "stem": "During a home visit, where should the nurse place the public health bag?",
+      "options": ["On the floor beside the patient's bed", "On a clean, flat surface lined with the paper lining from the bag, away from children", "On the patient's bed so supplies are within reach", "Inside the kitchen sink", "On any chair the family offers"],
+      "answer": 1,
+      "rationale": "Bag technique keeps the bag clean and prevents spreading infection between homes: it is placed on a clean, flat surface, protected by its paper lining, out of reach of children and pets, and never on the floor or the patient's bed."
+    },
+    {
+      "id": "pnle-10", "area": "NP1", "competency": "Community Health Nursing: Epidemiology",
+      "stem": "In a barangay of 5,000 people, 50 new cases of leptospirosis were reported in the month after a typhoon. This figure is best described as:",
+      "options": ["Prevalence rate", "Incidence rate", "Case fatality rate", "Crude death rate", "Attack rate among the dead"],
+      "answer": 1,
+      "rationale": "Incidence counts new cases in a population at risk over a period (here 50 per 5,000, or 10 per 1,000, in a month). Prevalence counts all existing cases, old and new, at a point in time."
+    },
+    {
+      "id": "pnle-11", "area": "NP1", "competency": "Community Health Nursing: Environmental sanitation",
+      "stem": "After a flood, a farmer asks how to avoid leptospirosis while clearing his rice field. Which advice is most important?",
+      "options": ["Drink boiled water only", "Wear boots and gloves and avoid wading with open wounds; see a health worker about prophylaxis after exposure", "Sleep under an insecticide-treated net", "Wash vegetables before eating", "Avoid eating pork during the rainy season"],
+      "answer": 1,
+      "rationale": "Leptospira enter through broken skin and mucous membranes in contact with water or soil contaminated with animal (rat) urine. Protective footwear and gloves, covering wounds and doxycycline prophylaxis after high-risk exposure as advised by DOH reduce infection."
+    },
+    {
+      "id": "pnle-12", "area": "NP1", "competency": "Community Health Nursing: Communicable disease",
+      "stem": "A 3-year-old has had watery diarrhoea for two days. He is restless and irritable, has sunken eyes, drinks eagerly, and a skin pinch goes back slowly. Using IMCI, the nurse classifies the dehydration as:",
+      "options": ["No dehydration", "Some dehydration", "Severe dehydration", "Persistent diarrhoea", "Dysentery"],
+      "answer": 1,
+      "rationale": "Two or more of restless or irritable, sunken eyes, drinks eagerly or thirsty, and slow skin pinch classify as some dehydration, managed with ORS in the clinic (Plan B) and zinc. Severe dehydration needs lethargy or unconsciousness, not able to drink, or a very slow skin pinch."
+    },
+    {
+      "id": "pnle-13", "area": "NP1", "competency": "Community Health Nursing: Health education",
+      "stem": "A mother asks how to prepare oral rehydration solution from a standard ORS sachet. The correct instruction is:",
+      "options": ["Mix the sachet in one glass of water", "Mix the whole sachet in the amount of clean water stated on the packet (usually 1 litre), and make a fresh batch every 24 hours", "Add sugar and salt to taste", "Dissolve the sachet in fruit juice for better taste", "Boil the solution after mixing"],
+      "answer": 1,
+      "rationale": "Too little water makes the solution hypertonic and can worsen diarrhoea. Use the full volume of clean water stated on the sachet and discard unused solution after 24 hours."
+    },
+    {
+      "id": "pnle-14", "area": "NP1", "competency": "Community Health Nursing: Tuberculosis programme",
+      "stem": "A patient on treatment for drug-susceptible pulmonary TB tells the barangay health worker that his urine is orange-red. The nurse should explain that:",
+      "options": ["He must stop rifampicin immediately", "This is an expected, harmless effect of rifampicin", "He has developed kidney failure", "The tablets are expired", "He needs a higher dose of isoniazid"],
+      "answer": 1,
+      "rationale": "Rifampicin colours urine, sweat and tears orange-red. It is harmless but can stain soft contact lenses. Stopping treatment risks relapse and drug resistance; report jaundice, vomiting or vision changes instead."
+    },
+    {
+      "id": "pnle-15", "area": "NP1", "competency": "Community Health Nursing: Levels of prevention",
+      "stem": "Which activity of the rural health unit is an example of primary prevention?",
+      "options": ["Sputum microscopy for people with a two-week cough", "Rehabilitation exercises after a stroke", "Tetanus-diphtheria immunization of pregnant women", "Blood sugar screening at a barangay fair", "Treatment of hypertension with amlodipine"],
+      "answer": 2,
+      "rationale": "Primary prevention stops disease before it starts (immunization, health education). Screening and early treatment are secondary prevention, and rehabilitation is tertiary prevention."
+    },
+
+    {
+      "id": "pnle-16", "area": "NP2", "competency": "Maternal Nursing: Antenatal care",
+      "stem": "A woman at 32 weeks of gestation has a BP of 150/100 mmHg on two readings, a headache and 2+ proteinuria. Which finding should the nurse report immediately as a sign of worsening pre-eclampsia?",
+      "options": ["Mild ankle oedema at the end of the day", "Epigastric pain and blurred vision", "Fetal heart rate of 140 beats per minute", "Increased urinary frequency", "Linea nigra"],
+      "answer": 1,
+      "rationale": "Epigastric or right upper quadrant pain (liver swelling) and visual disturbances signal severe pre-eclampsia and impending eclampsia or HELLP syndrome. Mild ankle oedema is common in pregnancy, and an FHR of 110-160 is normal."
+    },
+    {
+      "id": "pnle-17", "area": "NP2", "competency": "Maternal Nursing: Medication safety",
+      "stem": "A client with severe pre-eclampsia is receiving magnesium sulfate. Which finding requires the nurse to stop the infusion and notify the physician?",
+      "options": ["Respiratory rate 18 per minute", "Urine output 40 mL per hour", "Absent patellar reflexes and respiratory rate 10 per minute", "Feeling of warmth and flushing", "BP 140/90 mmHg"],
+      "answer": 2,
+      "rationale": "Loss of deep tendon reflexes, respiratory depression (RR below 12) and low urine output (below 30 mL/h) are signs of magnesium toxicity. Stop the infusion and prepare calcium gluconate, the antidote. Warmth and flushing are expected side effects."
+    },
+    {
+      "id": "pnle-18", "area": "NP2", "competency": "Maternal Nursing: Labour",
+      "stem": "During the first stage of labour, the fetal monitor shows a gradual slowing of the fetal heart rate that begins after the peak of each contraction and returns to baseline after the contraction ends. The nurse's first action is to:",
+      "options": ["Document it as a normal finding", "Turn the woman to her left side, stop oxytocin if running, give oxygen as per protocol and notify the physician", "Encourage pushing to speed up delivery", "Increase the oxytocin infusion", "Perform vaginal examination to rupture the membranes"],
+      "answer": 1,
+      "rationale": "Late decelerations suggest uteroplacental insufficiency. Improve placental blood flow (left lateral position, stop oxytocin, IV fluids, oxygen per local protocol) and report at once. Early decelerations, which mirror the contraction, are from head compression and are benign."
+    },
+    {
+      "id": "pnle-19", "area": "NP2", "competency": "Maternal Nursing: Essential Intrapartum and Newborn Care",
+      "stem": "Under the Essential Intrapartum and Newborn Care (EINC) protocol, which is the correct sequence immediately after a term baby is born crying?",
+      "options": ["Suction the mouth and nose, then clamp the cord immediately", "Thoroughly dry the baby, place skin-to-skin on the mother, then clamp the cord after pulsations stop (about 1 to 3 minutes)", "Bathe the baby, weigh, then give to the mother", "Clamp the cord at once and give the baby to the paediatrician", "Hold the baby upside down and slap the soles"],
+      "answer": 1,
+      "rationale": "EINC time-bound steps: immediate thorough drying, early skin-to-skin contact, properly timed cord clamping after pulsations stop, and non-separation for early breastfeeding. Routine suctioning and early bathing are not recommended."
+    },
+    {
+      "id": "pnle-20", "area": "NP2", "competency": "Maternal Nursing: Postpartum care",
+      "stem": "Two hours after delivery, the nurse finds the fundus boggy, 2 cm above the umbilicus and deviated to the right. The first action is to:",
+      "options": ["Massage the fundus and help the mother empty her bladder", "Give methylergonovine IV push", "Prepare for hysterectomy", "Apply an ice pack to the perineum", "Document it as a normal finding"],
+      "answer": 0,
+      "rationale": "A high fundus deviated to one side usually means a full bladder, which stops the uterus contracting and leads to atony and bleeding. Massage the fundus until firm and empty the bladder (void or catheterise), then reassess."
+    },
+    {
+      "id": "pnle-21", "area": "NP2", "competency": "Maternal Nursing: Breastfeeding",
+      "stem": "A first-time mother on day 3 says her nipples are sore and cracked. The most helpful nursing action is to:",
+      "options": ["Advise her to stop breastfeeding until the nipples heal", "Observe a feed and correct the baby's latch and positioning", "Recommend formula feeding at night", "Tell her to wash the nipples with soap before every feed", "Limit each feed to 5 minutes"],
+      "answer": 1,
+      "rationale": "Poor latch is the most common cause of sore nipples. Observe a feed and teach correct attachment (mouth wide open, more areola below the lip, chin touching the breast). Soap dries the skin and limiting feeds reduces milk supply."
+    },
+    {
+      "id": "pnle-22", "area": "NP2", "competency": "Child Nursing: Growth and development",
+      "stem": "At which age would the nurse expect a healthy infant to sit without support?",
+      "options": ["2 months", "4 months", "6 to 8 months", "12 months", "15 months"],
+      "answer": 2,
+      "rationale": "Most infants sit without support at about 6 to 8 months. Head control comes at about 3 to 4 months, and walking alone at about 12 to 15 months."
+    },
+    {
+      "id": "pnle-23", "area": "NP2", "competency": "Child Nursing: Respiratory problems",
+      "stem": "A 3-year-old with a barking cough, hoarse voice and inspiratory stridor at rest is brought to the emergency room at night. Which action should the nurse avoid?",
+      "options": ["Keeping the child calm on the parent's lap", "Giving humidified oxygen if saturation is low", "Examining the throat with a tongue depressor", "Monitoring respiratory rate and oxygen saturation", "Preparing nebulised epinephrine as ordered"],
+      "answer": 2,
+      "rationale": "Stridor at rest means significant airway narrowing. Agitating the child or examining the throat can worsen the obstruction (and if the cause is epiglottitis, can trigger complete obstruction). Keep the child calm and upright and prepare the ordered treatment."
+    },
+    {
+      "id": "pnle-24", "area": "NP2", "competency": "Child Nursing: Fluid and electrolytes",
+      "stem": "A 10 kg child needs maintenance IV fluid. Using the Holliday-Segar method, the daily maintenance volume is:",
+      "options": ["500 mL", "1,000 mL", "1,500 mL", "2,000 mL", "100 mL"],
+      "answer": 1,
+      "rationale": "Holliday-Segar: 100 mL/kg/day for the first 10 kg, 50 mL/kg/day for the next 10 kg, and 20 mL/kg/day for each kg above 20. A 10 kg child needs 10 × 100 = 1,000 mL a day."
+    },
+    {
+      "id": "pnle-25", "area": "NP2", "competency": "Child Nursing: Newborn care",
+      "stem": "A term newborn becomes jaundiced on the first day of life. The nurse knows that this is:",
+      "options": ["Normal physiological jaundice that needs no action", "Pathological until proven otherwise and must be reported at once", "Caused by breast milk and needs formula", "Expected in all babies of Filipino mothers", "Treated by placing the baby in direct midday sunlight"],
+      "answer": 1,
+      "rationale": "Physiological jaundice appears after 24 hours. Jaundice in the first 24 hours suggests haemolysis (for example ABO or Rh incompatibility, or G6PD deficiency, which is common in the Philippines) and needs bilirubin measurement and medical review."
+    },
+    {
+      "id": "pnle-26", "area": "NP2", "competency": "Child Nursing: Newborn screening",
+      "stem": "A mother asks why her baby's heel was pricked before discharge. The nurse explains that expanded newborn screening:",
+      "options": ["Diagnoses dengue in newborns", "Detects congenital disorders such as congenital hypothyroidism, G6PD deficiency and phenylketonuria early, before signs appear, so treatment can prevent disability", "Measures the baby's blood type for future transfusions", "Is only needed for premature babies", "Replaces the need for immunization"],
+      "answer": 1,
+      "rationale": "Newborn screening (RA 9288) is ideally done 24 to 72 hours after birth. Early treatment of conditions such as congenital hypothyroidism prevents intellectual disability, and G6PD-deficient babies avoid triggers such as certain drugs and mothballs."
+    },
+
+    {
+      "id": "pnle-27", "area": "NP3", "competency": "Perioperative Nursing",
+      "stem": "Before a patient signs the consent for surgery, the nurse's role is to:",
+      "options": ["Explain the risks and benefits of the operation", "Witness the signature and confirm the patient understood the surgeon's explanation and is not sedated", "Sign the consent for the patient if the family agrees", "Tell the patient the surgery has no risks", "Give the preoperative sedative first so the patient is calm"],
+      "answer": 1,
+      "rationale": "The surgeon explains the procedure, risks and alternatives. The nurse witnesses the signature and checks that the patient is competent, informed and not under the influence of sedatives; if the patient does not understand, the nurse informs the surgeon."
+    },
+    {
+      "id": "pnle-28", "area": "NP3", "competency": "Perioperative Nursing: Postoperative care",
+      "stem": "On the second day after abdominal surgery, the patient says 'something gave way' after coughing, and the nurse sees loops of bowel through the incision. The immediate action is to:",
+      "options": ["Push the bowel back into the abdomen", "Cover the wound with sterile gauze soaked in warm sterile saline, place the patient in low Fowler's with knees bent, and call the surgeon", "Apply a dry dressing and tape tightly", "Ask the patient to walk to reduce pressure", "Give oral fluids to keep the patient hydrated"],
+      "answer": 1,
+      "rationale": "Wound evisceration is a surgical emergency. Keep the organs moist with sterile saline-soaked dressings, reduce abdominal tension (low Fowler's, knees flexed), keep the patient NPO, monitor for shock and notify the surgeon. Never try to replace the organs."
+    },
+    {
+      "id": "pnle-29", "area": "NP3", "competency": "Care of Clients with Oxygenation Problems",
+      "stem": "A patient has a chest drain connected to a water-seal system. The nurse notes continuous bubbling in the water-seal chamber. This suggests:",
+      "options": ["The system is working normally", "An air leak in the system or from the patient", "The lung has fully re-expanded", "The suction is turned off", "The tube is blocked"],
+      "answer": 1,
+      "rationale": "Intermittent bubbling with breathing can be expected while a pneumothorax is draining, but continuous bubbling in the water-seal chamber means an air leak. Check the tubing and connections from the patient toward the drain and report. Tidalling stops when the lung re-expands or the tube is blocked."
+    },
+    {
+      "id": "pnle-30", "area": "NP3", "competency": "Fluid and Electrolyte Balance",
+      "stem": "A patient with chronic kidney disease has a serum potassium of 6.8 mEq/L and peaked T waves on the ECG. Which medication will the nurse prepare first to protect the heart?",
+      "options": ["Potassium chloride IV", "Calcium gluconate IV", "Furosemide oral", "Sodium polystyrene sulfonate enema", "Spironolactone oral"],
+      "answer": 1,
+      "rationale": "IV calcium gluconate stabilises the heart membrane within minutes but does not lower potassium. Insulin with dextrose and salbutamol shift potassium into cells, and binders, diuretics or dialysis remove it."
+    },
+    {
+      "id": "pnle-31", "area": "NP3", "competency": "Fluid and Electrolyte Balance",
+      "stem": "Which assessment best indicates that a patient receiving IV fluids for dehydration is improving?",
+      "options": ["Urine output of 0.5 mL/kg/hour or more and a falling heart rate", "Increased thirst", "Dark concentrated urine", "Rising haematocrit", "Weight loss of 1 kg overnight"],
+      "answer": 0,
+      "rationale": "Adequate urine output (at least 0.5 mL/kg/h in adults) and normalising heart rate and BP show improved perfusion. Daily weight is the most accurate measure of fluid balance; overnight weight loss would suggest ongoing fluid loss."
+    },
+    {
+      "id": "pnle-32", "area": "NP3", "competency": "Infection Prevention & Control",
+      "stem": "Which is the most effective single measure to prevent healthcare-associated infections?",
+      "options": ["Routine antibiotics for all admitted patients", "Hand hygiene at the WHO five moments", "Wearing gloves for all patient contact instead of washing hands", "Daily room fumigation", "Wearing an N95 mask at all times"],
+      "answer": 1,
+      "rationale": "Hand hygiene before touching a patient, before a clean or aseptic procedure, after body fluid exposure, after touching a patient and after touching patient surroundings is the most effective way to prevent cross-infection. Gloves do not replace hand hygiene."
+    },
+    {
+      "id": "pnle-33", "area": "NP3", "competency": "Immunologic Response",
+      "stem": "Ten minutes after the start of IV ceftriaxone, the patient develops wheezing, hives, and a BP of 80/50 mmHg. After stopping the infusion, the nurse should prepare to give:",
+      "options": ["Diphenhydramine orally", "Epinephrine 1 mg/mL (1:1000) intramuscularly into the anterolateral thigh", "Hydrocortisone cream", "Paracetamol IV", "Furosemide IV"],
+      "answer": 1,
+      "rationale": "Anaphylaxis is treated first with IM epinephrine (0.5 mg in adults, 0.01 mg/kg in children) into the mid anterolateral thigh, repeated after 5 minutes if needed, with oxygen, IV fluids and lying flat with legs raised. Antihistamines and steroids are only add-ons."
+    },
+    {
+      "id": "pnle-34", "area": "NP3", "competency": "Cellular Aberrations",
+      "stem": "A patient receiving chemotherapy has an absolute neutrophil count of 400 cells/mm³. Which nursing action is most appropriate?",
+      "options": ["Encourage visits from family members with colds to lift mood", "Place fresh flowers in the room", "Teach strict hand hygiene, avoid people with infections and report a temperature of 38°C or higher at once", "Take rectal temperatures every 4 hours", "Give live vaccines to boost immunity"],
+      "answer": 2,
+      "rationale": "An ANC below 500 is severe neutropenia with a high infection risk. Use protective measures, avoid rectal procedures and live vaccines, and treat fever as an emergency (neutropenic sepsis) needing cultures and antibiotics quickly."
+    },
+    {
+      "id": "pnle-35", "area": "NP3", "competency": "Care of Clients with Oxygenation Problems",
+      "stem": "A patient with pneumonia has thick secretions. Which nursing measure best helps clear them?",
+      "options": ["Restricting fluids to 500 mL a day", "Keeping the patient flat in bed", "Encouraging adequate fluid intake, deep breathing and coughing, and frequent position changes", "Giving cough suppressants every 4 hours", "Avoiding ambulation"],
+      "answer": 2,
+      "rationale": "Hydration thins secretions, and deep breathing, effective coughing, repositioning and early mobilisation move them. Cough suppressants keep secretions in the lungs."
+    },
+    {
+      "id": "pnle-36", "area": "NP3", "competency": "Perioperative Nursing: Blood transfusion",
+      "stem": "Fifteen minutes into a blood transfusion, the patient complains of back pain and chills, and has a temperature of 38.6°C. The nurse's first action is to:",
+      "options": ["Slow the transfusion and give paracetamol", "Stop the transfusion, keep the IV line open with normal saline using new tubing, and notify the physician and blood bank", "Continue the transfusion and recheck in 30 minutes", "Flush the blood through quickly to finish it", "Add dextrose to the blood bag"],
+      "answer": 1,
+      "rationale": "Back pain, fever and chills early in a transfusion suggest an acute haemolytic reaction. Stop the blood, keep the vein open with saline through new tubing, monitor vital signs and urine, and send the bag and samples to the blood bank. Only normal saline is used with blood."
+    },
+
+    {
+      "id": "pnle-37", "area": "NP4", "competency": "Metabolism and Endocrine: Diabetes",
+      "stem": "A patient with type 2 diabetes is sweating, shaky and confused. A capillary blood glucose is 50 mg/dL and she can still swallow. The nurse should first give:",
+      "options": ["Her usual dose of insulin", "15 to 20 g of fast-acting carbohydrate, such as 150 mL of regular soft drink or juice, and recheck after 15 minutes", "A large meal of rice and meat", "Glucagon IV push", "Nothing until the doctor arrives"],
+      "answer": 1,
+      "rationale": "The rule of 15: give 15 to 20 g of fast-acting carbohydrate, recheck in 15 minutes and repeat if still low, then give a snack with complex carbohydrate. If she cannot swallow, give IV dextrose or IM glucagon."
+    },
+    {
+      "id": "pnle-38", "area": "NP4", "competency": "Metabolism and Endocrine: Insulin",
+      "stem": "A patient is due for regular insulin and NPH insulin at the same time. When mixing them in one syringe, the nurse should:",
+      "options": ["Draw up NPH first, then regular", "Inject air into the NPH vial, then into the regular vial, draw up the regular (clear) insulin first, then the NPH (cloudy)", "Shake the NPH vial vigorously", "Mix them in a medicine cup", "Give them in two separate syringes into the same site without checking doses"],
+      "answer": 1,
+      "rationale": "'Clear before cloudy' keeps the intermediate-acting NPH from contaminating the regular insulin vial. Roll, do not shake, the NPH vial to mix it."
+    },
+    {
+      "id": "pnle-39", "area": "NP4", "competency": "Metabolism and Endocrine: Thyroid",
+      "stem": "After a total thyroidectomy, the patient reports tingling around the mouth and in the fingers. The nurse should check for:",
+      "options": ["Hypokalaemia", "Hypocalcaemia, by checking Chvostek's and Trousseau's signs, and have calcium gluconate available", "Hyperglycaemia", "Thyroid storm only", "Hypernatraemia"],
+      "answer": 1,
+      "rationale": "The parathyroid glands may be injured or removed in thyroid surgery, causing low calcium: perioral tingling, muscle cramps, positive Chvostek's and Trousseau's signs, and possibly laryngospasm. IV calcium gluconate is the treatment."
+    },
+    {
+      "id": "pnle-40", "area": "NP4", "competency": "Gastro-Intestinal: Liver",
+      "stem": "A patient with liver cirrhosis becomes confused and has a flapping tremor of the hands. Which medication does the nurse expect to give?",
+      "options": ["Lactulose", "Paracetamol", "Diazepam", "Iron sulfate", "A high-protein supplement"],
+      "answer": 0,
+      "rationale": "Confusion with asterixis suggests hepatic encephalopathy from ammonia build-up. Lactulose traps ammonia in the bowel and causes soft stools (aim for 2 to 3 a day). Sedatives can worsen encephalopathy."
+    },
+    {
+      "id": "pnle-41", "area": "NP4", "competency": "Gastro-Intestinal: Tube feeding",
+      "stem": "Before giving a feed through a newly inserted nasogastric tube, the best way to confirm its position is:",
+      "options": ["Placing the end of the tube in water to look for bubbles", "Listening over the stomach while injecting air", "A chest X-ray, or aspirate with a pH of 5.5 or less, according to hospital policy", "Asking the patient to hum", "Checking that the patient is not coughing"],
+      "answer": 2,
+      "rationale": "X-ray confirmation is the most reliable method, and testing aspirate pH is the accepted bedside check. The air 'whoosh' test is unreliable and no longer recommended. Recheck the position before every feed and medication."
+    },
+    {
+      "id": "pnle-42", "area": "NP4", "competency": "Gastro-Intestinal: Stoma care",
+      "stem": "A patient with a new colostomy asks about the stoma. Which finding should the nurse report?",
+      "options": ["A moist, beefy-red stoma", "A stoma that is dark purple or black", "Mild swelling in the first weeks", "A small amount of bleeding when cleaning", "Stool that is semi-formed from a descending colostomy"],
+      "answer": 1,
+      "rationale": "A healthy stoma is moist and red to pink. A dusky, purple or black stoma means poor blood supply (necrosis) and must be reported at once. Mild swelling and slight bleeding when cleaned are expected."
+    },
+    {
+      "id": "pnle-43", "area": "NP4", "competency": "Perception and Coordination: Stroke",
+      "stem": "A patient arrives with right-sided weakness and slurred speech that began 90 minutes ago. Which is the nurse's priority?",
+      "options": ["Give aspirin by mouth immediately", "Note the exact time last known well and send the patient for an urgent brain CT", "Feed the patient to prevent hypoglycaemia", "Lower the blood pressure quickly to normal", "Wait 24 hours to see whether symptoms resolve"],
+      "answer": 1,
+      "rationale": "Thrombolysis is time-dependent (generally within 4.5 hours of onset) and needs a CT first to exclude bleeding. Keep the patient nil by mouth until the swallow is screened, check blood glucose, and avoid lowering BP sharply before treatment decisions."
+    },
+    {
+      "id": "pnle-44", "area": "NP4", "competency": "Perception and Coordination: Head injury",
+      "stem": "A patient with a head injury has a GCS that falls from 14 to 9, a slowing pulse, a widening pulse pressure and irregular breathing. These signs suggest:",
+      "options": ["Hypovolaemic shock", "Rising intracranial pressure (Cushing's triad)", "Normal recovery", "Hypoglycaemia", "Spinal shock"],
+      "answer": 1,
+      "rationale": "A falling GCS with bradycardia, rising systolic pressure with a widening pulse pressure and irregular respirations is a late sign of raised ICP and brain herniation. Notify immediately; keep the head of the bed at 30 degrees with the neck in line."
+    },
+    {
+      "id": "pnle-45", "area": "NP4", "competency": "Perception and Coordination: Eye care",
+      "stem": "After cataract surgery, which instruction should the nurse give?",
+      "options": ["Bend down to tie shoes as usual", "Avoid bending, lifting heavy objects and rubbing the eye, and wear the eye shield at night", "Sleep on the operated side", "Remove the eye shield to rub away itching", "Strain at stool to avoid constipation"],
+      "answer": 1,
+      "rationale": "Activities that raise intraocular pressure (bending, lifting, straining, coughing) and rubbing the eye risk damaging the wound. Report sudden pain or loss of vision."
+    },
+    {
+      "id": "pnle-46", "area": "NP4", "competency": "Nutrition",
+      "stem": "A patient with chronic kidney disease not yet on dialysis asks what foods to limit. The nurse advises limiting foods high in:",
+      "options": ["Potassium, phosphorus and sodium, such as bananas, processed meats and instant noodles", "Vitamin C", "Fibre", "Carbohydrates from rice", "Water-soluble vitamins"],
+      "answer": 0,
+      "rationale": "Failing kidneys cannot excrete potassium, phosphorus, sodium and fluid well. Common Filipino high-potassium foods include bananas, and processed foods and instant noodles are high in sodium and phosphate. Protein is usually moderated, not stopped."
+    },
+
+    {
+      "id": "pnle-47", "area": "NP5", "competency": "Psychiatric Nursing: Therapeutic communication",
+      "stem": "A patient says, 'Nobody cares whether I live or die.' Which response by the nurse is most therapeutic?",
+      "options": ["'Of course your family cares about you.'", "'You feel that nobody cares. Are you thinking of hurting yourself?'", "'Let's talk about something more cheerful.'", "'Why would you say something like that?'", "'Everyone feels that way sometimes.'"],
+      "answer": 1,
+      "rationale": "Reflecting the feeling shows understanding, and asking directly about suicide does not plant the idea; it opens the way to assess risk. Reassurance, changing the subject and 'why' questions block communication."
+    },
+    {
+      "id": "pnle-48", "area": "NP5", "competency": "Psychiatric Nursing: Suicide risk",
+      "stem": "A depressed patient who has been withdrawn suddenly appears calm and gives away her belongings. The nurse should:",
+      "options": ["Document improvement and reduce observation", "Recognise a possible sign of a suicide plan, assess suicide risk directly and increase observation", "Praise her generosity", "Arrange discharge since her mood has improved", "Ignore it as a normal finding"],
+      "answer": 1,
+      "rationale": "A sudden lift in mood and giving away possessions may mean the person has decided on a suicide plan. Suicide risk is also higher as energy returns early in antidepressant treatment."
+    },
+    {
+      "id": "pnle-49", "area": "NP5", "competency": "Psychiatric Nursing: Psychopharmacology",
+      "stem": "A patient taking lithium has diarrhoea, vomiting, coarse hand tremor and unsteady gait. The nurse should first:",
+      "options": ["Give the next dose with food", "Withhold lithium and report for a serum lithium level", "Encourage a low-salt diet", "Increase the dose to control mood", "Give an antidiarrhoeal and continue"],
+      "answer": 1,
+      "rationale": "These are signs of lithium toxicity. The therapeutic range is narrow (about 0.6 to 1.2 mEq/L). Dehydration and low sodium raise lithium levels, so steady fluid and salt intake are taught."
+    },
+    {
+      "id": "pnle-50", "area": "NP5", "competency": "Psychiatric Nursing: Schizophrenia",
+      "stem": "A patient with schizophrenia says the voices are telling him the nurse is poisoning his food. The best response is:",
+      "options": ["'There are no voices. You're imagining it.'", "'I don't hear the voices, but I can see you are frightened. The food is from the hospital kitchen; you can watch me open it.'", "'What else are the voices saying about me?' (to explore the delusion in detail)", "'If you don't eat, I'll have to give you an injection.'", "'Why do you think I would poison you?'"],
+      "answer": 1,
+      "rationale": "Acknowledge the feeling, present reality without arguing about the hallucination, and build trust (sealed food, letting him watch). Do not reinforce the delusion by exploring its content or argue with it."
+    },
+    {
+      "id": "pnle-51", "area": "NP5", "competency": "Psychiatric Nursing: Substance use",
+      "stem": "A patient admitted after a road accident drank heavily every day for years. On the second hospital day he is tremulous, sweating, agitated and sees insects on the wall. The nurse expects:",
+      "options": ["Alcohol withdrawal (possible delirium tremens), managed with a benzodiazepine as ordered, thiamine, and a quiet, well-lit room", "Normal post-operative confusion needing no treatment", "Opioid overdose needing naloxone", "Hypoglycaemia only", "Schizophrenia needing an antipsychotic"],
+      "answer": 0,
+      "rationale": "Alcohol withdrawal starts 6 to 24 hours after the last drink and delirium tremens at about 48 to 72 hours. Treatment includes benzodiazepines, thiamine before glucose, fluids, seizure precautions and a calm, well-lit environment to reduce misperceptions."
+    },
+    {
+      "id": "pnle-52", "area": "NP5", "competency": "Psychiatric Nursing: Anxiety",
+      "stem": "A patient is having a panic attack: breathing rapidly, saying she is dying. The nurse's first action is to:",
+      "options": ["Leave her alone to calm down", "Stay with her, speak in short calm sentences and guide slow breathing", "Teach her the theory of anxiety", "Ask her to explain what caused the attack", "Restrain her to prevent injury"],
+      "answer": 1,
+      "rationale": "During severe anxiety the person cannot learn or reason. Stay, reduce stimuli, use simple instructions and help slow the breathing. Explore causes and teach coping once anxiety is lower."
+    },
+    {
+      "id": "pnle-53", "area": "NP5", "competency": "Critical Care: Shock",
+      "stem": "A patient with a post-operative bleed has BP 82/50 mmHg, HR 128, cool clammy skin and urine output 10 mL in the last hour. After calling for help, the nurse should:",
+      "options": ["Place the patient in high Fowler's position", "Give oxygen, start large-bore IV access and give the ordered fluids rapidly, and lie the patient flat", "Give a sedative to reduce anxiety", "Encourage oral fluids", "Wait for the next scheduled vital signs"],
+      "answer": 1,
+      "rationale": "These are signs of hypovolaemic shock. Restore circulating volume (large-bore IV, fluids and blood as ordered), give oxygen, lie the patient flat, and monitor vital signs and urine output closely while the bleeding is controlled."
+    },
+    {
+      "id": "pnle-54", "area": "NP5", "competency": "Emergency Care: Basic life support",
+      "stem": "An adult collapses in the hospital corridor, is unresponsive and not breathing normally. After calling for help and an AED, the nurse should:",
+      "options": ["Give 2 rescue breaths, then check the pulse for 1 minute", "Start chest compressions at 100 to 120 per minute, at least 5 cm deep, with full recoil", "Wait for the doctor before starting", "Give 5 back blows", "Raise the legs and wait"],
+      "answer": 1,
+      "rationale": "In adult cardiac arrest start high-quality compressions immediately (CAB): 100 to 120 per minute, 5 to 6 cm deep, full recoil, minimal pauses, 30:2 with breaths if trained, and use the AED as soon as it arrives."
+    },
+    {
+      "id": "pnle-55", "area": "NP5", "competency": "Emergency Care: Triage",
+      "stem": "In a mass casualty incident using START triage, a patient is breathing at 36 breaths per minute after repositioning the airway. This patient is tagged:",
+      "options": ["Green (minor)", "Yellow (delayed)", "Red (immediate)", "Black (expectant or dead)", "No tag needed"],
+      "answer": 2,
+      "rationale": "In START, a respiratory rate above 30, capillary refill over 2 seconds (or no radial pulse), or inability to follow commands puts an adult in the red, immediate category."
+    },
+    {
+      "id": "pnle-56", "area": "NP5", "competency": "Emergency Care: Burns",
+      "stem": "An adult has partial and full-thickness burns covering the front of both legs and the front of the trunk. Using the rule of nines, the burned area is about:",
+      "options": ["18%", "27%", "36%", "45%", "54%"],
+      "answer": 2,
+      "rationale": "Rule of nines for adults: each leg is 18% (front 9%, back 9%) and the trunk is 36% (front 18%, back 18%). Front of both legs 9 + 9 = 18% plus front of trunk 18% = 36%."
+    },
+    {
+      "id": "pnle-57", "area": "NP5", "competency": "Emergency Care: Poisoning",
+      "stem": "A farmer is brought in after spraying an organophosphate pesticide. He has pinpoint pupils, heavy sweating, drooling and wheezing. The nurse prepares:",
+      "options": ["Naloxone", "Atropine, after removing contaminated clothes and washing the skin while wearing protective equipment", "Flumazenil", "Activated charcoal only", "Vitamin K"],
+      "answer": 1,
+      "rationale": "Organophosphates cause a cholinergic crisis (salivation, lacrimation, urination, diarrhoea, bronchorrhoea, bradycardia, miosis). Decontaminate while protecting staff and give atropine, titrated until secretions dry; pralidoxime may also be ordered."
+    },
+    {
+      "id": "pnle-58", "area": "NP5", "competency": "Critical Care: Sepsis",
+      "stem": "A patient with pneumonia has a temperature of 39°C, HR 118, RR 26, BP 88/54 mmHg and new confusion. Within the first hour, the nurse anticipates:",
+      "options": ["Antibiotics only after the culture results return", "Blood cultures, lactate, IV broad-spectrum antibiotics and IV fluid as ordered, without delaying antibiotics", "Oral paracetamol and observation", "Restricting IV fluids", "Waiting for the morning rounds"],
+      "answer": 1,
+      "rationale": "These findings suggest sepsis with hypotension. The hour-1 bundle includes lactate, blood cultures before antibiotics (if this causes no delay), broad-spectrum antibiotics, fluid for hypotension or high lactate, and vasopressors if hypotension persists."
+    },
+    {
+      "id": "pnle-59", "area": "NP5", "competency": "Psychiatric Nursing: Eating disorders",
+      "stem": "A severely underweight adolescent with anorexia nervosa begins nutritional rehabilitation. The nurse monitors closely for refeeding syndrome by checking:",
+      "options": ["Serum phosphate, potassium and magnesium", "Hair growth", "Blood type", "Visual acuity", "Bone age"],
+      "answer": 0,
+      "rationale": "When feeding restarts after starvation, insulin drives phosphate, potassium and magnesium into cells; very low phosphate can cause heart failure, arrhythmia and death. Start feeds slowly and check electrolytes daily."
+    },
+    {
+      "id": "pnle-60", "area": "NP5", "competency": "Psychiatric Nursing: Ethics and legal",
+      "stem": "A voluntarily admitted adult patient in a psychiatric unit asks to be discharged. The nurse knows that the patient:",
+      "options": ["Can never leave without the family's consent", "Has the right to request discharge; the team must follow the hospital procedure, and can only keep the patient if criteria for involuntary admission under the law are met", "Must be restrained until the doctor arrives", "Loses all rights after admission", "Can be discharged only after one year"],
+      "answer": 1,
+      "rationale": "Under the Philippine Mental Health Act (RA 11036) patients have the right to informed consent and to liberty. A voluntary patient may ask to leave; holding them requires the legal criteria and process for involuntary admission."
+    }
+  ]
+}
