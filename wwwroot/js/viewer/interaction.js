@@ -9,13 +9,30 @@ const OUTLINE_COLOR = 0x38bdf8;
 // ---------- names and parts ----------
 
 /** Readable label from an original glTF node name ("Ureter.l" -> "Ureter (left)"). */
+// Display names for node names that are abbreviated or broken in the source model.
+// Keep in step with BodyLabels.DisplayNames in Models/Body.cs (checked by BodyTests).
+export const DISPLAY_NAMES = {
+    '????????': 'Unlabelled blood vessel',
+    '?x': 'Unlabelled blood vessel',
+    'Lat_Fis-ant-Horizont': 'Lateral sulcus, anterior horizontal ramus',
+    'Lat_Fis-ant-Vertical': 'Lateral sulcus, anterior ascending ramus',
+    'Lat_Fis-post': 'Lateral sulcus, posterior ramus',
+    'Sulcus interm_prim-Jensen': 'Intermediate sulcus of Jensen',
+    'Tendon sheath - abd. pollicis longus - ext. pollicis brevis': 'Tendon sheath of abductor pollicis longus and extensor pollicis brevis',
+};
+
+/** Name to show for a node; same rule as BodyLabels.Pretty in Models/Body.cs. */
 export function prettyName(name) {
-    return String(name ?? '')
-        .replace(/\.l$/i, ' (left)')
-        .replace(/\.r$/i, ' (right)')
-        .replace(/_/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
+    let s = String(name ?? '').trim();
+    let side = '';
+    if (/\.l$/i.test(s)) { side = ' (left)'; s = s.slice(0, -2); }
+    else if (/\.r$/i.test(s)) { side = ' (right)'; s = s.slice(0, -2); }
+    const known = DISPLAY_NAMES[s.trim()];
+    if (known) return known + side;
+    s = s.replace(/\s*\(\/\/[^)]*\)/g, '').replace(/[*']/g, '').replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+    if (s.length > 2 && s[0] === '(' && s.endsWith(')') && s.indexOf(')') === s.length - 1) s = s.slice(1, -1).trim();
+    s = s.replace(/\.+$/, '').trim();
+    return s + side;
 }
 
 /**

@@ -70,15 +70,38 @@ public class BodyCatalog
 
 public static class BodyLabels
 {
-    /// <summary>Same rule as prettyName() in wwwroot/js/viewer/interaction.js, plus cleanup of Z-Anatomy markers (*, ').</summary>
+    /// <summary>
+    /// Display names for Z-Anatomy node names that are abbreviated or broken in the source model.
+    /// Keep in step with DISPLAY_NAMES in wwwroot/js/viewer/interaction.js (checked by BodyTests).
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string> DisplayNames = new Dictionary<string, string>
+    {
+        ["????????"] = "Unlabelled blood vessel",
+        ["?x"] = "Unlabelled blood vessel",
+        ["Lat_Fis-ant-Horizont"] = "Lateral sulcus, anterior horizontal ramus",
+        ["Lat_Fis-ant-Vertical"] = "Lateral sulcus, anterior ascending ramus",
+        ["Lat_Fis-post"] = "Lateral sulcus, posterior ramus",
+        ["Sulcus interm_prim-Jensen"] = "Intermediate sulcus of Jensen",
+        ["Tendon sheath - abd. pollicis longus - ext. pollicis brevis"] = "Tendon sheath of abductor pollicis longus and extensor pollicis brevis",
+    };
+
+    /// <summary>
+    /// Name to show for a model node: same rule as prettyName() in wwwroot/js/viewer/interaction.js.
+    /// Side marker (.l/.r) becomes "(left)"/"(right)"; known broken names are replaced; Z-Anatomy markers
+    /// (*, ', "(//...)"), brackets around the whole name, underscores and a trailing full stop are removed.
+    /// </summary>
     public static string Pretty(string name)
     {
         var s = (name ?? string.Empty).Trim();
         var side = "";
         if (s.EndsWith(".l", StringComparison.OrdinalIgnoreCase)) { side = " (left)"; s = s[..^2]; }
         else if (s.EndsWith(".r", StringComparison.OrdinalIgnoreCase)) { side = " (right)"; s = s[..^2]; }
+        if (DisplayNames.TryGetValue(s.Trim(), out var known)) return known + side;
+        s = System.Text.RegularExpressions.Regex.Replace(s, @"\s*\(//[^)]*\)", "");
         s = s.Replace("*", "").Replace("'", "").Replace('_', ' ');
         s = System.Text.RegularExpressions.Regex.Replace(s, @"\s+", " ").Trim();
+        if (s.Length > 2 && s[0] == '(' && s[^1] == ')' && s.IndexOf(')') == s.Length - 1) s = s[1..^1].Trim();
+        s = s.TrimEnd('.').Trim();
         return s + side;
     }
 }
