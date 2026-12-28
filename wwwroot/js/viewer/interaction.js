@@ -18,17 +18,31 @@ export const DISPLAY_NAMES = {
     'Lat_Fis-ant-Vertical': 'Lateral sulcus, anterior ascending ramus',
     'Lat_Fis-post': 'Lateral sulcus, posterior ramus',
     'Sulcus interm_prim-Jensen': 'Intermediate sulcus of Jensen',
+    'Allen_brain_Hemisphere': 'Half of the brain',
+    'VH_M_optic_chiasm': 'Optic chiasm',
+    'thairoid01:low_part01_Group6344:Group18522': 'Larynx, trachea, bronchi and thyroid',
+    'thairoid01:low_part02_Group6344:Group24638': 'Lungs',
     'Tendon sheath - abd. pollicis longus - ext. pollicis brevis': 'Tendon sheath of abductor pollicis longus and extensor pollicis brevis',
 };
+
+// Wrapper nodes added by the export of the Sketchfab models: not parts, so they get no name.
+const EXPORT_NODE = /^(Sketchfab_model|RootNode)$|\.fbx$|_(Material[.\d]*|thairoid01:lungh_part\d+)_\d+$/;
+const ALLEN = /^Allen_/;
 
 /** Name to show for a node; same rule as BodyLabels.Pretty in Models/Body.cs. */
 export function prettyName(name) {
     let s = String(name ?? '').trim();
+    if (EXPORT_NODE.test(s)) return '';
     let side = '';
     if (/\.l$/i.test(s)) { side = ' (left)'; s = s.slice(0, -2); }
     else if (/\.r$/i.test(s)) { side = ' (right)'; s = s.slice(0, -2); }
+    else if (ALLEN.test(s) && /_[LR]$/.test(s)) { side = s.endsWith('L') ? ' (left)' : ' (right)'; s = s.slice(0, -2); }
     const known = DISPLAY_NAMES[s.trim()];
     if (known) return known + side;
+    if (ALLEN.test(s)) {
+        s = s.slice(6).replace(/_/g, ' ').replace('HTH', 'hypothalamus').replace('FuGt', 'fusiform gyrus').replace(/^ingulo/, 'cingulo');
+        s = s[0].toUpperCase() + s.slice(1);
+    }
     s = s.replace(/\s*\(\/\/[^)]*\)/g, '').replace(/[*']/g, '').replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
     if (s.length > 2 && s[0] === '(' && s.endsWith(')') && s.indexOf(')') === s.length - 1) s = s.slice(1, -1).trim();
     s = s.replace(/\.+$/, '').trim();
@@ -57,7 +71,9 @@ const hasMesh = (node) => {
     return found;
 };
 
-const partLabel = (o) => (o.userData.gltfName ? prettyName(o.userData.gltfName) : o.name ? prettyName(o.name) : '');
+// GLTFLoader splits a part with several materials (muscle and tendon) into child meshes named "<part>_1". Those have no
+// glTF node of their own: they are pieces of the part, not parts.
+const partLabel = (o) => prettyName(o.userData.gltfName ?? (o.isMesh ? '' : o.name));
 
 /**
  * Index every named node that contains geometry as a selectable part.

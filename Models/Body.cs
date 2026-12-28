@@ -82,21 +82,39 @@ public static class BodyLabels
         ["Lat_Fis-ant-Vertical"] = "Lateral sulcus, anterior ascending ramus",
         ["Lat_Fis-post"] = "Lateral sulcus, posterior ramus",
         ["Sulcus interm_prim-Jensen"] = "Intermediate sulcus of Jensen",
+        ["Allen_brain_Hemisphere"] = "Half of the brain",
+        ["VH_M_optic_chiasm"] = "Optic chiasm",
+        ["thairoid01:low_part01_Group6344:Group18522"] = "Larynx, trachea, bronchi and thyroid",
+        ["thairoid01:low_part02_Group6344:Group24638"] = "Lungs",
         ["Tendon sheath - abd. pollicis longus - ext. pollicis brevis"] = "Tendon sheath of abductor pollicis longus and extensor pollicis brevis",
     };
+
+    private static readonly System.Text.RegularExpressions.Regex ExportNode =
+        new(@"^(Sketchfab_model|RootNode)$|\.fbx$|_(Material[.\d]*|thairoid01:lungh_part\d+)_\d+$");
 
     /// <summary>
     /// Name to show for a model node: same rule as prettyName() in wwwroot/js/viewer/interaction.js.
     /// Side marker (.l/.r) becomes "(left)"/"(right)"; known broken names are replaced; Z-Anatomy markers
     /// (*, ', "(//...)"), brackets around the whole name, underscores and a trailing full stop are removed.
+    /// The Allen brain (NIH) marks sides as _L/_R and starts every name with Allen_. Wrapper nodes of the
+    /// Sketchfab exports are not parts and give an empty name.
     /// </summary>
     public static string Pretty(string name)
     {
         var s = (name ?? string.Empty).Trim();
+        if (ExportNode.IsMatch(s)) return "";
+        var allen = s.StartsWith("Allen_", StringComparison.Ordinal);
         var side = "";
         if (s.EndsWith(".l", StringComparison.OrdinalIgnoreCase)) { side = " (left)"; s = s[..^2]; }
         else if (s.EndsWith(".r", StringComparison.OrdinalIgnoreCase)) { side = " (right)"; s = s[..^2]; }
+        else if (allen && (s.EndsWith("_L", StringComparison.Ordinal) || s.EndsWith("_R", StringComparison.Ordinal))) { side = s[^1] == 'L' ? " (left)" : " (right)"; s = s[..^2]; }
         if (DisplayNames.TryGetValue(s.Trim(), out var known)) return known + side;
+        if (allen)
+        {
+            s = s[6..].Replace('_', ' ').Replace("HTH", "hypothalamus").Replace("FuGt", "fusiform gyrus");
+            if (s.StartsWith("ingulo", StringComparison.Ordinal)) s = "c" + s;
+            s = char.ToUpperInvariant(s[0]) + s[1..];
+        }
         s = System.Text.RegularExpressions.Regex.Replace(s, @"\s*\(//[^)]*\)", "");
         s = s.Replace("*", "").Replace("'", "").Replace('_', ' ');
         s = System.Text.RegularExpressions.Regex.Replace(s, @"\s+", " ").Trim();

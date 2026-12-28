@@ -1,6 +1,7 @@
 // GLB loading shared by the anatomy and bedside viewers: one loader with Draco and meshopt
 // decoders, a fetch that reports missing files as "Model not installed: <path>", and disposal.
 
+import { BufferAttribute } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -56,6 +57,27 @@ export function prefetchGlbs(urls) {
             } catch { /* offline or missing: the real load reports it */ }
         }
     })();
+}
+
+/**
+ * Shrink decoded geometry in place. Draco unpacks to 32-bit indices and normals; 16 bits hold the same
+ * values, and three.js keeps one copy in memory and one on the GPU, so every byte saved counts twice.
+ */
+export function compactGeometry(object) {
+    const done = new Set();
+    object.traverse((o) => {
+        const g = o.geometry;
+        if (!o.isMesh || !g || done.has(g)) return;
+        done.add(g);
+        const { index, attributes: { position, normal } } = g;
+        if (index?.array instanceof Uint32Array && position.count <= 65535) g.setIndex(new BufferAttribute(new Uint16Array(index.array), 1));
+        if (normal?.array instanceof Float32Array && !normal.isInterleavedBufferAttribute) {
+            const packed = new Int16Array(normal.count * 4); // 4 per vertex: GPUs want 4-byte alignment
+            for (let i = 0; i < normal.count; i++)
+                for (let a = 0; a < 3; a++) packed[i * 4 + a] = Math.round(Math.max(-1, Math.min(1, normal.array[i * 3 + a])) * 32767);
+            g.setAttribute('normal', new BufferAttribute(packed, 4, true));
+        }
+    });
 }
 
 /** Dispose geometries, materials and textures under an object (skips shared outline materials). */

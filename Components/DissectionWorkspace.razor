@@ -17,7 +17,7 @@
     </div>
 
     <div class="@(Layout == "side" ? "lg:col-span-4 space-y-4" : "grid grid-cols-1 md:grid-cols-2 gap-4 items-start")">
-        <PartCard Selection="selection" Structures="structures" />
+        <PartCard Selection="selection" Structures="structures" Note="note" Loading="noteLoading" />
 
         <div class="bg-white border border-studio-border rounded-card p-5 shadow-soft space-y-3">
             <div class="flex items-center gap-2">
@@ -51,6 +51,9 @@
     private IReadOnlyList<PartNode> tree = Array.Empty<PartNode>();
     private HashSet<string> hidden = new();
     private PartSelection? selection;
+    /// <summary>Note for a selected part that no organ note in stages.json covers.</summary>
+    private AnatomyStructure? note;
+    private bool noteLoading;
     private bool showHotspots = true;
     private bool hasHotspots;
     private string? lastStage;
@@ -68,6 +71,7 @@
             tree = Array.Empty<PartNode>();
             hidden = new HashSet<string>();
             selection = null;
+            note = null;
             hasHotspots = false;
         }
     }
@@ -83,16 +87,32 @@
     private static bool HasStructures(IEnumerable<PartNode> nodes) =>
         nodes.Any(n => n.Structure != null || HasStructures(n.Children));
 
+    private async Task LoadNoteAsync(PartSelection picked)
+    {
+        note = null;
+        noteLoading = false;
+        if (picked.StructureId is { } id && structures.Any(s => s.Id == id)) return;
+        noteLoading = true;
+        var found = await Catalog.GetCloseUpNoteAsync(StageId, picked.Label);
+        if (selection != picked) return;
+        note = found;
+        noteLoading = false;
+    }
+
     private async Task OnPartPicked(PartSelection picked)
     {
         selection = picked;
+        await LoadNoteAsync(picked);
         await OnSelectionChanged.InvokeAsync(selection);
     }
 
     private async Task SelectFromTreeAsync(PartNode node)
     {
         selection = new PartSelection(node.Id, node.Label, node.Structure);
+        note = null; // never show the last part's note under this name
+        noteLoading = true;
         if (viewport != null) await viewport.SelectPart(node.Id);
+        await LoadNoteAsync(selection);
         await OnSelectionChanged.InvokeAsync(selection);
     }
 

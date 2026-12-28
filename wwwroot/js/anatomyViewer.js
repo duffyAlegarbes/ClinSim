@@ -20,18 +20,24 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { getLoader, fetchGlb, ModelMissingError, disposeObject, prefetchGlbs } from './viewer/loading.js';
+import { getLoader, fetchGlb, ModelMissingError, disposeObject, prefetchGlbs, compactGeometry } from './viewer/loading.js';
 import { createEnvironment, createLights, createStage, loadMaterialConfig, applyTissueMaterials } from './viewer/look.js';
 import { PhysiologyAnimator } from './viewer/physiology.js';
 import { annotateOriginalNames, buildPartIndex, partOf, explodeTargets, HoverOutline, HotspotLayer, clipPlane, CameraTween } from './viewer/interaction.js';
 
 const HIGHLIGHT = new THREE.Color(0x38bdf8);
 const CLICK_SLOP_PX = 4;
+const COVERING = 'fascia'; // tissue preset of the sheets that wrap other parts
+const AO_FULL = 1;
+const AO_PARTS_REMOVED = 0.35; // the shading was baked with every neighbour in place
+const SLOW_FRAME = 1 / 24; // seconds; slower than this for a while lowers the resolution
+const MIN_PIXEL_RATIO = 0.75;
 
+// low draws at 2x on phones instead of smoothing edges (cheaper than multisampling); adaptResolution() lowers it if it lags.
 const QUALITY = {
-    low: { pixelRatio: 1, antialias: false },
-    medium: { pixelRatio: 1.5, antialias: true },
-    high: { pixelRatio: 2, antialias: true },
+    low: { pixelRatio: 2, antialias: false, hdri: false },
+    medium: { pixelRatio: 1.5, antialias: true, hdri: false },
+    high: { pixelRatio: 2, antialias: true, hdri: true },
 };
 
 /** Pick a quality tier from device hints. */
@@ -65,6 +71,9 @@ export class ViewerInstance {
         this.selectedPart = null;
         this.contentBox = new THREE.Box3();
         this.clip = { enabled: false, axis: 'sagittal', position: 0 };
+        this.coveringsShown = false;
+        this.aoStrength = { value: AO_FULL }; // shared by every tissue material
+        this.slowTime = 0;
         this.loadToken = 0;
         this.abort = null;
 
@@ -111,8 +120,8 @@ export class ViewerInstance {
 
         this.renderer = new THREE.WebGLRenderer({ antialias: tier.antialias, alpha: true, powerPreference: 'high-performance' });
         this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        this.renderer.toneMappingExposure = 1.1;
+        this.renderer.toneMapping = THREE.NeutralToneMapping; // keeps tissue hues; ACES washed reds out to orange
+        this.renderer.toneMappingExposure = 1;
         this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, tier.pixelRatio));
         this.renderer.setSize(width, height, false);
         this.renderer.localClippingEnabled = true;
@@ -124,7 +133,7 @@ export class ViewerInstance {
         container.replaceChildren(canvas);
 
         // Image-based lighting (HDRI, RoomEnvironment until it loads) plus key and cyan rim lights.
-        this.environment = createEnvironment(this.renderer, this.scene, options.hdri);
+        this.environment = createEnvironment(this.renderer, this.scene, tier.hdri ? options.hdri : null);
         this.scene.environmentIntensity = 0.9;
         createLights(this.scene);
 
@@ -237,7 +246,13 @@ export class ViewerInstance {
 
     attachModels(loaded, config) {
         for (const m of loaded) {
-            applyTissueMaterials(m.object, config, { bump: this.quality !== 'low' });
+            const low = this.quality === 'low';
+            applyTissueMaterials(m.object, config, { bump: !low, simple: low, role: m.role, aoStrength: this.aoStrength });
+            m.object.traverse((o) => {
+                if (!o.isMesh || o.userData.tissue !== COVERING) return;
+                o.userData.isCovering = true;
+                o.visible = this.coveringsShown;
+            });
             applyPlacement(m.object, m.placement);
             m.object.userData.role = m.role;
             m.object.userData.opacity = 1;
@@ -292,6 +307,16 @@ export class ViewerInstance {
         return { status: 'ready', missing: [] };
     }
 
+    /** Show or hide fascia and membranes: sheets that wrap, and would otherwise hide, the parts beneath. */
+    setCoverings(shown) {
+        this.coveringsShown = !!shown;
+        this.root.traverse((o) => {
+            if (o.userData.isCovering) o.visible = this.coveringsShown;
+        });
+        this.hover.clear();
+        return this.coveringsShown;
+    }
+
     modelByRole(role) {
         return this.models.find((m) => m.role === role) ?? null;
     }
@@ -338,9 +363,10 @@ export class ViewerInstance {
             for (const mat of mats) {
                 if (!mat || seen.has(mat)) continue;
                 seen.add(mat);
-                mat.transparent = o < 1;
-                mat.opacity = o;
-                mat.depthWrite = o >= 1;
+                const shown = o * (mat.userData.baseOpacity ?? 1);
+                mat.transparent = shown < 1;
+                mat.opacity = shown;
+                mat.depthWrite = shown >= 1;
                 mat.needsUpdate = true;
             }
         });
@@ -368,7 +394,7 @@ export class ViewerInstance {
         let hidden = false;
         node.traverseAncestors((a) => (hidden ||= a.visible === false));
         if (hidden) return null;
-        this.setMeshesVisible(node, true);
+        this.revealMeshes(node);
         this.selectPart(id);
         this.focusPart(id);
         this.notifySelection(node, structureOf(node, this.nodeToStructure));
@@ -418,6 +444,7 @@ export class ViewerInstance {
         this.highlighted.clear();
         this.selectedPart = null;
         this.clip = { enabled: false, axis: 'sagittal', position: 0 };
+        this.aoStrength.value = AO_FULL;
         this.renderer.clippingPlanes = [];
     }
 
@@ -583,7 +610,16 @@ export class ViewerInstance {
         });
     }
 
+    /** Show a part without bringing up fascia that belongs to it, unless the part is itself a covering. */
+    revealMeshes(node) {
+        const meshes = [];
+        node.traverse((o) => o.isMesh && !o.userData.isOutline && meshes.push(o));
+        const all = this.coveringsShown || meshes.every((o) => o.userData.isCovering);
+        for (const o of meshes) if (all || !o.userData.isCovering) o.visible = true;
+    }
+
     isolateNodes(nodes) {
+        this.aoStrength.value = AO_PARTS_REMOVED;
         const keep = new Set();
         for (const n of nodes) n.traverse((o) => keep.add(o));
         this.root.traverse((o) => {
@@ -613,6 +649,7 @@ export class ViewerInstance {
         const node = this.parts.get(partId);
         if (!node) return false;
         this.setMeshesVisible(node, false);
+        this.aoStrength.value = AO_PARTS_REMOVED;
         if (this.selectedPart === partId) this.clearSelection();
         this.hover.clear();
         return true;
@@ -621,14 +658,15 @@ export class ViewerInstance {
     showPart(partId) {
         const node = this.parts.get(partId);
         if (!node) return false;
-        this.setMeshesVisible(node, true);
+        this.revealMeshes(node);
         return true;
     }
 
     showAll() {
         this.root.traverse((o) => {
-            if (o.isMesh && !o.userData.isOutline) o.visible = true;
+            if (o.isMesh && !o.userData.isOutline) o.visible = this.coveringsShown || !o.userData.isCovering;
         });
+        this.aoStrength.value = this.explodeFactor ? AO_PARTS_REMOVED : AO_FULL;
     }
 
     /** Show or hide a set of structures (e.g. one anatomical layer). */
@@ -641,10 +679,13 @@ export class ViewerInstance {
         const hidden = [];
         for (const [id, node] of this.parts) {
             let anyVisible = false;
+            let onlyCoverings = true;
             node.traverse((o) => {
-                if (o.isMesh && !o.userData.isOutline && o.visible) anyVisible = true;
+                if (!o.isMesh || o.userData.isOutline) return;
+                if (o.visible) anyVisible = true;
+                if (!o.userData.isCovering) onlyCoverings = false;
             });
-            if (!anyVisible) hidden.push(id);
+            if (!anyVisible && !onlyCoverings) hidden.push(id);
         }
         return hidden;
     }
@@ -677,6 +718,8 @@ export class ViewerInstance {
     setExplode(factor) {
         const f = Math.max(0, Math.min(1, Number(factor) || 0));
         this.explodeFactor = f;
+        if (f > 0) this.aoStrength.value = AO_PARTS_REMOVED;
+        else if (this.getHiddenParts().length === 0) this.aoStrength.value = AO_FULL;
         for (const [part, base] of this.basePositions) part.position.copy(base);
         this.root.updateMatrixWorld(true);
         if (f === 0) return;
@@ -814,6 +857,7 @@ export class ViewerInstance {
     onFrame() {
         this.timer.update();
         const dt = Math.min(this.timer.getDelta(), 0.1); // clamp after pauses
+        this.adaptResolution(dt);
         if (this.pointerMove && this.parts.size) {
             const node = this.pick(this.pointerMove.x, this.pointerMove.y);
             this.hover.set(node);
@@ -827,6 +871,17 @@ export class ViewerInstance {
         this.hotspots.update(this.renderer.clippingPlanes, this.camera, this.root);
         this.renderer.render(this.scene, this.camera);
         this.hotspots.render(this.scene, this.camera);
+    }
+
+    /** Two seconds of slow frames in a row: draw fewer pixels. Keeps weak phones smooth; never goes back up by itself. */
+    adaptResolution(dt) {
+        this.slowTime = dt > SLOW_FRAME ? this.slowTime + dt : 0;
+        if (this.slowTime < 2) return;
+        this.slowTime = 0;
+        const ratio = this.renderer.getPixelRatio();
+        if (ratio <= MIN_PIXEL_RATIO) return;
+        this.renderer.setPixelRatio(Math.max(MIN_PIXEL_RATIO, ratio * 0.8));
+        this.resize();
     }
 
     resize() {
@@ -904,6 +959,7 @@ async function fetchModels(models, signal) {
                 const base = new URL(m.url, document.baseURI).href;
                 const gltf = await loader.parseAsync(buffer, base.substring(0, base.lastIndexOf('/') + 1));
                 annotateOriginalNames(gltf);
+                compactGeometry(gltf.scene);
                 return { ...m, object: gltf.scene };
             } catch (err) {
                 if (err.name === 'AbortError') return null;
@@ -932,6 +988,8 @@ function structureOf(node, nodeToStructure) {
 
 function tint(material) {
     const m = material.clone();
+    m.onBeforeCompile = material.onBeforeCompile; // clone() leaves out the tissue shading
+    m.customProgramCacheKey = material.customProgramCacheKey;
     if (m.emissive) {
         m.emissive = HIGHLIGHT.clone();
         m.emissiveIntensity = 0.45;

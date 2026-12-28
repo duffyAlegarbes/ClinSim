@@ -8,6 +8,8 @@
 //
 // A note lists parts by node name without the side (".l"/".r"). A pattern ("re") covers a numbered series and
 // may use $1, $2 from its expression in title and text. Notes come before patterns; a part may match one note only.
+// The organ close-ups (every other stage in stages.json) are checked too: Z-Anatomy parts use the body notes,
+// the Allen brain and the lungs and heart overview use notes/closeups.json.
 // Parts linked to an organ note in manifest.json (data/anatomy/stages.json, body stage) also count as covered.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -74,6 +76,41 @@ for (const system of systems) {
   covered += parts.length - lacking.length;
   console.log(`${system.padEnd(15)} ${String(parts.length - lacking.length).padStart(4)} / ${String(parts.length).padStart(4)} parts with a note`);
 }
+
+// Organ close-ups: read the part names from the models themselves.
+const WWW = path.join(ROOT, 'wwwroot');
+const EXPORT_NODE = /^(Sketchfab_model|RootNode)$|\.fbx$|_(Material[.\d]*|thairoid01:lungh_part\d+)_\d+$/; // as in viewer/interaction.js
+const partNames = (url) => {
+  const b = fs.readFileSync(path.join(WWW, url));
+  const { nodes } = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)));
+  const hasMesh = (i) => nodes[i].mesh !== undefined || (nodes[i].children ?? []).some(hasMesh);
+  return nodes.filter((n, i) => n.name && hasMesh(i) && !EXPORT_NODE.test(n.name)).map((n) => n.name);
+};
+const closeUpFile = JSON.parse(fs.readFileSync(path.join(DATA, 'notes', 'closeups.json'), 'utf8'));
+const closeUpNotes = new Map();
+for (const n of closeUpFile.notes) {
+  for (const k of ['d', 'f', 'c']) if (!n[k] || n[k].trim().length < 12) problems.push(`closeups.json (${n.parts?.[0]}): "${k}" is missing or too short`);
+  for (const p of n.parts) {
+    if (closeUpNotes.has(p)) problems.push(`closeups.json: "${p}" has two notes`);
+    closeUpNotes.set(p, n);
+  }
+}
+const bodyNames = new Set(catalog.filter((c) => !(missing[c.s] ?? []).includes(base(c.n))).map((c) => c.n));
+const closeBase = (n) => (n.startsWith('Allen_') ? n.replace(/_[LR]$/, '') : base(n));
+const used = new Set();
+for (const stage of (Array.isArray(stages) ? stages : stages.stages).filter((s) => s.id !== 'body')) {
+  const parts = [...new Set(stage.models.flatMap((m) => partNames(m.url)))];
+  const lacking = parts.filter((p) => {
+    if (closeUpNotes.has(closeBase(p))) { used.add(closeBase(p)); return false; }
+    return !bodyNames.has(p);
+  });
+  missing[`close-up: ${stage.id}`] = lacking;
+  total += parts.length;
+  covered += parts.length - lacking.length;
+  console.log(`${stage.id.padEnd(16)}${String(parts.length - lacking.length).padStart(4)} / ${String(parts.length).padStart(4)} parts with a note (close-up)`);
+}
+for (const p of closeUpNotes.keys()) if (!used.has(p)) problems.push(`closeups.json: no part named "${p}" in the close-up models`);
+
 console.log(`${'all'.padEnd(15)} ${String(covered).padStart(4)} / ${String(total).padStart(4)}`);
 if (process.argv.includes('--missing')) for (const [s, list] of Object.entries(missing)) if (list.length) console.log(`\n## ${s} (${list.length})\n${list.join('\n')}`);
 if (problems.length) console.error(`\n${problems.length} problem(s):\n${problems.join('\n')}`);

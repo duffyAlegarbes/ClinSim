@@ -29,7 +29,7 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
 - Source: [Derived from nqwrc/3d-anatomy cardiovascular.glb and visceral.glb (commit 8ca3b74)](https://github.com/nqwrc/3d-anatomy)
 - License: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 - Retrieved: 2026-12-08
-- Changes: Selected named structures extracted with tools/extract-zanatomy.mjs (node names kept), simplified to about 35-50% of triangles, re-compressed with meshopt instead of Draco.
+- Changes: Selected named structures extracted with tools/extract-zanatomy.mjs (node names kept), simplified to about 35-50% of triangles, ambient occlusion baked per vertex, re-compressed with meshopt instead of Draco.
 - Files: `wwwroot/models/zanatomy/heart.glb`, `wwwroot/models/zanatomy/lungs.glb`, `wwwroot/models/zanatomy/kidneys.glb`, `wwwroot/models/zanatomy/digestive.glb`, `wwwroot/images/organs/cardiovascular.webp`, `wwwroot/images/organs/thorax.webp`, `wwwroot/images/organs/renal.webp`, `wwwroot/images/organs/gastrointestinal.webp`
 - Notes: Shared alike under the same license as the source. kidneys.glb contains the CC BY-NC kidney mesh.
 - Required attribution:
@@ -43,7 +43,7 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
 - Source: [Derived from nqwrc/3d-anatomy body system files (commit 8ca3b74)](https://github.com/nqwrc/3d-anatomy)
 - License: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 - Retrieved: 2026-12-08
-- Changes: Simplified for whole-body viewing with tools/build-body.mjs (meshoptimizer, 10-70% of triangles per system, node names kept) and re-compressed with Draco.
+- Changes: Simplified for whole-body viewing with tools/build-body.mjs (meshoptimizer, 10-70% of triangles per system, node names kept), ambient occlusion baked per vertex and re-compressed with Draco.
 - Files: `wwwroot/models/zanatomy/body/skeletal.glb`, `wwwroot/models/zanatomy/body/muscular.glb`, `wwwroot/models/zanatomy/body/nervous.glb`, `wwwroot/models/zanatomy/body/cardiovascular.glb`, `wwwroot/models/zanatomy/body/visceral.glb`, `wwwroot/models/zanatomy/body/lymphatic.glb`, `wwwroot/models/zanatomy/body/joints.glb`, `wwwroot/images/organs/body.webp`
 - Notes: Shared alike under the same license as the source. Non-commercial because the inner ear (nervous) and kidney (visceral) meshes are NC-licensed.
 - Required attribution:
@@ -80,7 +80,7 @@ ClinSim is an educational, non-commercial project. Some bundled models are licen
 - Source: [NIH 3D, Human Reference Atlas collection (file 3d-vh-m-allen-brain-nih3d.glb)](https://3d.nih.gov/entries/3DPX-020960)
 - License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Retrieved: 2026-12-08
-- Changes: Optimized with gltf-transform: dedupe, prune, weld, simplify to about 25-30% of triangles (error 0.01), meshopt compression.
+- Changes: Optimized with gltf-transform: dedupe, prune, weld, simplify to about 25-30% of triangles (error 0.01), ambient occlusion baked per vertex, meshopt compression.
 - Files: `wwwroot/models/nih/brain-male.glb`, `wwwroot/images/organs/neurological.webp`
 - Notes: verify: entry ID and author string were taken from the asset plan, not read from the download page. Confirm on the NIH 3D entry page.
 

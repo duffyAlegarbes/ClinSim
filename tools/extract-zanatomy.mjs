@@ -3,7 +3,7 @@
 // Output files are derivatives under the same license (CC BY-NC-SA 4.0) and must be
 // listed in wwwroot/data/assets.json.
 //
-// Usage: node tools/extract-zanatomy.mjs
+// Usage: node tools/extract-zanatomy.mjs [heart|lungs|kidneys|digestive ...]
 //
 // Each job keeps named nodes from one source file. `subtree: false` keeps the node
 // but drops its children (e.g. keep the superior vena cava, drop the azygos system).
@@ -17,6 +17,7 @@ import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { bakeOcclusion } from './lib/occlusion.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DIR = path.resolve(here, '../wwwroot/models/zanatomy');
@@ -121,7 +122,8 @@ const io = new NodeIO()
 
 const mb = (b) => (b / 1024 / 1024).toFixed(2) + ' MB';
 
-for (const job of JOBS) {
+const only = process.argv.slice(2);
+for (const job of JOBS.filter((j) => !only.length || only.includes(path.basename(j.out, '.glb')))) {
   const srcPath = path.join(DIR, job.src);
   const doc = await io.read(srcPath);
   const root = doc.getRoot();
@@ -175,8 +177,9 @@ for (const job of JOBS) {
     dedup(),
     weld(),
     simplify({ simplifier: MeshoptSimplifier, ratio: job.ratio, error: 0.002 }),
-    meshopt({ encoder: MeshoptEncoder, level: 'medium' })
   );
+  bakeOcclusion(doc, { radius: 0.1 });
+  await doc.transform(meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
 
   const outPath = path.join(DIR, job.out);
   await io.write(outPath, doc);
