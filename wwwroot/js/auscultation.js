@@ -9,6 +9,7 @@
 const RATE = 22050;
 let ctx = null;
 let current = null; // { source, gain, kind }
+let request = 0; // counts plays and stops: a sound that finishes loading after a newer one, or after stop, stays silent
 let heartManifest = null;
 let lungManifest; // undefined: not loaded yet; null: not installed
 const heartBuffers = new Map();
@@ -148,11 +149,13 @@ async function lungRecording(pattern) {
 
 /**
  * Play a lung pattern, looped: its recording when one is installed, otherwise synthesised at the given
- * respiratory rate. Returns what was played.
+ * respiratory rate. Returns what was played, or null when a newer sound or stop() came first.
  */
 export async function playLung(pattern, respiratoryRate) {
+    const mine = ++request;
     const c = audio();
     const rec = await lungRecording(pattern);
+    if (mine !== request) return null;
     if (rec) {
         try {
             let buffer = heartBuffers.get(rec.file);
@@ -162,10 +165,12 @@ export async function playLung(pattern, respiratoryRate) {
                 buffer = await c.decodeAudioData(await res.arrayBuffer());
                 heartBuffers.set(rec.file, buffer);
             }
+            if (mine !== request) return null;
             playLoop(buffer, 1, 'lung');
             return { kind: 'lung', pattern, source: 'recording', file: rec.file, diagnosis: rec.diagnosis };
         } catch {
             // fall through to the synthesised sound
+            if (mine !== request) return null;
         }
     }
     const cycle = breathCycle(pattern, respiratoryRate);
@@ -177,6 +182,7 @@ export async function playLung(pattern, respiratoryRate) {
 
 /** Play the CirCor recording for an area (base or apex) nearest the heart rate. Returns what was chosen. */
 export async function playHeart(area, heartRate) {
+    const mine = ++request;
     const c = audio();
     if (!heartManifest) {
         const res = await fetch('audio/heart/heart-sounds.json');
@@ -193,12 +199,14 @@ export async function playHeart(area, heartRate) {
         buffer = await c.decodeAudioData(await res.arrayBuffer());
         heartBuffers.set(pick.file, buffer);
     }
+    if (mine !== request) return null;
     const rate = Math.min(Math.max(heartRate / pick.bpm, 0.75), 1.35);
     playLoop(buffer, rate, 'heart');
     return { kind: 'heart', file: pick.file, recordingBpm: pick.bpm, playbackRate: rate };
 }
 
 export function stop() {
+    request++;
     stopCurrent();
 }
 

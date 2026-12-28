@@ -66,7 +66,21 @@
         _ => Pattern,
     };
 
-    private string Key => $"{Type}:{Pattern}:{Area}:{(Type == "heart" ? Vitals.HeartRate / 5 : Vitals.RespiratoryRate)}";
+    // A recording keeps its own breathing rate, so a new respiratory rate must not start it over.
+    private string Key => $"{Type}:{Pattern}:{Area}:{(Type == "heart" ? Vitals.HeartRate / 5 : Recorded ? 0 : Vitals.RespiratoryRate)}";
+
+    private bool disposed;
+    // js/auscultation.js plays one sound at a time: starting one turns every other button off.
+    private static event Action<SoundButton>? Started;
+
+    protected override void OnInitialized() => Started += OnOtherStarted;
+
+    private void OnOtherStarted(SoundButton other)
+    {
+        if (other == this || !playing) return;
+        playing = false;
+        _ = InvokeAsync(StateHasChanged);
+    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -86,14 +100,17 @@
 
     private async Task StartAsync()
     {
+        playing = true; // from the first click, so a second click or leaving the page stops a sound that is still loading
+        playedKey = Key;
+        error = null;
+        Started?.Invoke(this);
         try
         {
             module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/auscultation.js");
+            if (disposed || !playing) return;
             if (Type == "heart") await module.InvokeAsync<object>("playHeart", Area ?? "apex", Vitals.HeartRate);
-            else lungPlayback = await module.InvokeAsync<LungPlayback>("playLung", Pattern, Vitals.RespiratoryRate);
-            playing = true;
+            else if (await module.InvokeAsync<LungPlayback?>("playLung", Pattern, Vitals.RespiratoryRate) is { } started) lungPlayback = started;
             playedKey = Key;
-            error = null;
         }
         catch (JSException ex)
         {
@@ -113,6 +130,8 @@
 
     public async ValueTask DisposeAsync()
     {
+        disposed = true;
+        Started -= OnOtherStarted;
         if (module == null) return;
         try
         {

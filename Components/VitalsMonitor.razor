@@ -70,9 +70,13 @@
             try
             {
                 module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/waveforms.js");
-                monitor = await module.InvokeAsync<IJSObjectReference>("createMonitor");
+                if (disposed) { await module.DisposeAsync(); return; } // the student left while it was loading
+                var created = await module.InvokeAsync<IJSObjectReference>("createMonitor");
+                if (disposed) { await created.InvokeVoidAsync("dispose"); await created.DisposeAsync(); return; }
+                monitor = created;
                 foreach (var ch in Channels)
                 {
+                    if (disposed) return;
                     await monitor.InvokeVoidAsync("addTrace", canvases[ch.Type], ch.Type, ch.Color);
                 }
             }
@@ -88,7 +92,7 @@
         }
 
         var now = Current;
-        if (monitor != null && now != sent)
+        if (!disposed && monitor != null && now != sent)
         {
             sent = now;
             try
