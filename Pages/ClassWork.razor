@@ -279,7 +279,22 @@
     }
 
     private async Task LoadAssignments() => assignments = await Backend.RpcAsync<List<ClassAssignment>>("class_assignments", new { p_class = ClassId }) ?? new();
-    private async Task LoadQueue() => queue = await Backend.RpcAsync<List<GradingRow>>("grading_queue", new { p_class = ClassId, p_graded = showGraded }) ?? new();
+    private async Task LoadQueue() => queue = (await Backend.RpcAsync<List<JsonElement>>("grading_queue", new { p_class = ClassId, p_graded = showGraded }) ?? new()).Select(ReadRow).ToList();
+
+    private static readonly JsonSerializerOptions Strict = new(BackendClient.Json) { RespectNullableAnnotations = true };
+
+    /// <summary>One student's work. Written text or a log in a wrong form (a changed request) is left out, so it cannot block grading the class.</summary>
+    internal static GradingRow ReadRow(JsonElement row)
+    {
+        try { return row.Deserialize<GradingRow>(Strict)!; }
+        catch (JsonException)
+        {
+            var rest = row.EnumerateObject().Where(p => p.Name is not ("written" or "log")).ToDictionary(p => p.Name, p => p.Value);
+            var read = JsonSerializer.SerializeToElement(rest).Deserialize<GradingRow>(BackendClient.Json)!;
+            read.Written.Reflection = "(This student's work was sent in a form ClinSim cannot read.)";
+            return read;
+        }
+    }
 
     private Task OpenAsync(string t) => Run(async () =>
     {
@@ -313,6 +328,9 @@
 
     private Task Assign() => Run(async () =>
     {
+        if (DateProblem(form!.OpensAt, form.ClosesAt, form.MaxAttempts, form.Kind == ContentKind.Quiz && form.Rationales == "after_close") is { } wrong) { error = wrong; return; }
+        if (form.TimeLimitMinutes > 600) { error = "The time limit can be at most 600 minutes."; return; }
+        if (form.Points is < 0 or > 1000) { error = "Points must be 0 to 1000."; return; }
         var c = choices.First(x => x.Key == chosen);
         if (c.Mine)
         {
@@ -346,10 +364,18 @@
         return new() { CaseId = caseId, Body = body, Key = CaseKey.From(def) };
     }
 
+    /// <summary>What the database would refuse, in plain words.</summary>
+    internal static string? DateProblem(DateTime? opens, DateTime? closes, int attempts, bool answersAfterClosing) =>
+        closes <= (opens ?? DateTime.UtcNow) ? "The closing date must be after the opening date."
+        : closes == null && answersAfterClosing ? "Set a closing date: the answers are shown after it."
+        : attempts is < 1 or > 20 ? "Attempts must be 1 to 20."
+        : null;
+
     private void StartChange(ClassAssignment a) => (changing, newOpens, newCloses, newAttempts) = (a.Id, a.OpensAt, a.ClosesAt, a.MaxAttempts);
 
     private Task Change(ClassAssignment a) => Run(async () =>
     {
+        if (DateProblem(newOpens ?? a.OpensAt, newCloses, newAttempts, false) is { } wrong) { error = wrong; return; }
         await Backend.RpcAsync("change_assignment", new { p_id = a.Id, p_opens = newOpens ?? a.OpensAt, p_closes = newCloses, p_attempts = newAttempts });
         changing = null;
         await LoadAssignments();

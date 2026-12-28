@@ -10,7 +10,7 @@ ClinSim runs without accounts. This one-time setup, about 15 minutes, adds sign-
 
 ## 2. Create the database
 
-In the dashboard open **SQL Editor**. For each file in [supabase/migrations/](../supabase/migrations/), in number order, paste the whole file and press **Run**. Each must finish without an error. Run each file once.
+In the dashboard open **SQL Editor**. For each file in [supabase/migrations/](../supabase/migrations/), in number order, paste the whole file and press **Run**. Each must finish without an error. Run each file once. Is the project already running with 0001 to 0004? Then run only [0005_hardening.sql](../supabase/migrations/0005_hardening.sql); it is safe to run again.
 
 ## 3. Sign-in settings
 

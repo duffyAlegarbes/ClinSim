@@ -140,6 +140,7 @@ public class BackendClient(HttpClient http, OfflineStorageService storage)
         {
             if (Session == null) throw SignedOut();
             if (Session.AccessToken != staleToken) return; // another call already refreshed it
+            if (await AdoptOtherTabAsync()) return;
             try
             {
                 await SetSessionAsync(await AuthAsync<AuthResponse>(HttpMethod.Post, "token?grant_type=refresh_token", new { refresh_token = Session.RefreshToken }));
@@ -151,6 +152,28 @@ public class BackendClient(HttpClient http, OfflineStorageService storage)
             }
         }
         finally { _refreshing.Release(); }
+    }
+
+    /// <summary>
+    /// Another tab may have refreshed, signed out or signed in as someone else since this one read the session.
+    /// Using this tab's old refresh token then would end the session everywhere. True when a fresh token was taken over.
+    /// </summary>
+    private async Task<bool> AdoptOtherTabAsync()
+    {
+        const string unknown = "?"; // nothing saved: storage is off (private browsing)
+        var json = await storage.GetSettingAsync(SessionKey, unknown);
+        if (json == unknown) return false;
+        BackendSession? saved = null;
+        try { if (json.Length > 0) saved = JsonSerializer.Deserialize<BackendSession>(json, Json); }
+        catch (JsonException) { return false; }
+        if (saved == null || saved.UserId != Session!.UserId)
+        {
+            Session = null; // only here: what the other tab saved stays
+            throw SignedOut();
+        }
+        if (saved.AccessToken == Session.AccessToken) return false;
+        Session = saved;
+        return saved.ExpiresAt > DateTime.UtcNow.AddSeconds(30);
     }
 
     private static BackendException SignedOut() => new("Your session has ended. Please sign in again.", BackendErrorKind.SignedOut);
@@ -188,8 +211,10 @@ public class BackendClient(HttpClient http, OfflineStorageService storage)
         {
             throw new BackendException("Could not reach the server. Check your connection and try again.", BackendErrorKind.Offline);
         }
-        if ((int)res.StatusCode < 500) return res;
+        if ((int)res.StatusCode < 500 && res.StatusCode != HttpStatusCode.TooManyRequests) return res;
         res.Dispose();
+        // Temporary, like a lost connection: it must not end the session or mark work as refused.
+        if (res.StatusCode == HttpStatusCode.TooManyRequests) throw new BackendException("Too many tries. Wait a few minutes and try again.", BackendErrorKind.Offline);
         throw new BackendException("The server is not answering right now. Try again later.", BackendErrorKind.Offline);
     }
 
@@ -197,7 +222,10 @@ public class BackendClient(HttpClient http, OfflineStorageService storage)
     {
         var text = await res.Content.ReadAsStringAsync();
         if (res.IsSuccessStatusCode)
-            return string.IsNullOrWhiteSpace(text) || text == "null" ? default : JsonSerializer.Deserialize<T>(text, Json);
+        {
+            try { return string.IsNullOrWhiteSpace(text) || text == "null" ? default : JsonSerializer.Deserialize<T>(text, Json); }
+            catch (JsonException) { throw new BackendException("The server sent something ClinSim could not read. Reload the page and try again.", BackendErrorKind.Offline); }
+        }
         ErrorResponse? e = null;
         try { e = JsonSerializer.Deserialize<ErrorResponse>(text, Json); }
         catch (JsonException) { }
@@ -212,6 +240,9 @@ public class BackendClient(HttpClient http, OfflineStorageService storage)
         "user_already_exists" or "email_exists" => "An account already uses this email. Sign in instead.",
         "weak_password" => "Choose a longer password (at least 8 characters).",
         "over_email_send_rate_limit" or "over_request_rate_limit" => "Too many tries. Wait a few minutes and try again.",
+        // Postgres error classes 22 and 23 (a malformed id, a broken constraint): the text is for programmers.
+        _ when e?.Code is "22P02" => "This was not found. Check the link.",
+        _ when e?.Code is { Length: 5 } c && (c.StartsWith("22") || c.StartsWith("23")) => "The server could not accept these details. Check them and try again.",
         _ => e?.Message ?? e?.Msg ?? $"The server refused the request ({(int)code}).",
     };
 
@@ -231,6 +262,9 @@ public class BackendClient(HttpClient http, OfflineStorageService storage)
     private sealed class ErrorResponse
     {
         [JsonPropertyName("error_code")] public string? ErrorCode { get; set; }
+        /// <summary>From the database a text such as "P0001"; from sign-in a number.</summary>
+        [JsonPropertyName("code")] public JsonElement RawCode { get; set; }
+        [JsonIgnore] public string? Code => RawCode.ValueKind == JsonValueKind.String ? RawCode.GetString() : null;
         public string? Message { get; set; }
         public string? Msg { get; set; }
     }

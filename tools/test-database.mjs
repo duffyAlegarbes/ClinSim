@@ -244,6 +244,48 @@ await rpc(ana, 'submit_case', { p_id: run1.id, p_log: '[]', p_elapsed: 0, p_writ
 ok('graded work cannot be changed', (await rpc(ana, 'my_submission', { p_id: run1.id })).written.reflection === 'better');
 ok('the data export has assigned work', (await rpc(ana, 'export_my_data')).assignedWork.length === 3);
 
+// ---------- 0005: fixes from the security review ----------
+await rpc(prof, 'unpublish_content', { p_id: quizId });
+await rpc(prof, 'submit_for_review', { p_id: quizId, p_version: 1 });
+await rpc(rival, 'review_content', { p_id: quizId, p_version: 1, p_approve: true, p_comment: '' });
+ok('unpublished content can be approved again unchanged', (await rpc(prof, 'get_content', { p_id: quizId })).status === 'published');
+const ago = (ms) => new Date(Date.now() - ms).toISOString();
+const early = await assign(prof, { maxAttempts: 2, opensAt: ago(7200e3), closesAt: inAnHour, rationales: 'after_close' });
+const open1 = await rpc(ben, 'start_assignment', { p_id: early });
+const change = (o) => rpc(prof, 'change_assignment', { p_id: early, p_opens: ago(7200e3), p_closes: inAnHour, p_attempts: 2, ...o });
+await rejects('the closing date must be after the opening date', change({ p_closes: ago(9000e3) }), /after the opening/);
+await rejects('answers after closing need a closing date', change({ p_closes: null }), /needs a closing date/);
+await rejects('attempts have a range', change({ p_attempts: 0 }), /1 to 20/);
+await change({ p_closes: ago(300e3) });
+await rejects('closing early also ends the attempts in progress', rpc(ben, 'save_answers', { p_id: open1.id, p_answers: {} }), /time is over/);
+await rpc(prof, 'gradebook', { p_class: cls }); // closes what ran out
+await change({});
+await rpc(prof, 'archive_class', { p_class: cls, p_archived: true });
+await rejects('no new attempt in an archived class', rpc(ben, 'start_assignment', { p_id: early }), /archived/);
+await rpc(prof, 'archive_class', { p_class: cls, p_archived: false });
+const lateCase = await rpc(prof, 'assign_content', { p: { classId: cls, kind: 'case', title: 'Late', points: 50, rubric, closesAt: inAnHour, snapshot: { caseId: 'x', key: runs[0].key } } });
+const lateRun = await rpc(ben, 'start_assignment', { p_id: lateCase });
+const write = (reflection) => rpc(ben, 'submit_case', { p_id: lateRun.id, p_log: '[]', p_elapsed: 1, p_written: { reflection } });
+const isLate = async () => (await rpc(ben, 'my_submission', { p_id: lateRun.id })).late;
+await write('on time');
+await db.query(`update public.assignments set opens_at = now() - interval '2 hours', closes_at = now() - interval '1 hour' where id = $1`, [lateCase]);
+await write('on time');
+ok('the same text sent again is not late', (await isLate()) === false);
+await write('rewritten');
+ok('written work changed after closing is late', (await isLate()) === true);
+for (const [log, written] of [['[{"id":null}]', {}], ['[5]', {}], ['[]', { charts: null }], ['[]', { plans: [null] }]]) {
+  const p = await db.query(`insert into public.submissions (assignment_id, student_id, attempt_no) values ($1, $2, 9) returning id`, [lateCase, ben]);
+  await rejects(`malformed work is refused: ${log} ${JSON.stringify(written)}`, rpc(ben, 'submit_case', { p_id: p.rows[0].id, p_log: log, p_elapsed: 1, p_written: written }), /could not be read/);
+  await db.query('delete from public.submissions where id = $1', [p.rows[0].id]);
+}
+const handedIn = async () => (await rpc(prof, 'class_assignments', { p_class: cls })).find((a) => a.id === lateCase).submitted;
+const before = await handedIn();
+await rpc(ben, 'leave_class', { p_class: cls });
+ok('a student who left is not counted as handed in', before === 1 && (await handedIn()) === 0);
+await rpc(dean, 'set_user_role', { p_user: prof, p_role: 'student' });
+ok('an instructor whose role was taken away no longer sees students', (await visible(prof)) === 'Prof Reyes', await visible(prof));
+await rpc(dean, 'set_user_role', { p_user: prof, p_role: 'instructor' });
+
 // ---------- Privacy rights ----------
 const exported = await rpc(ana, 'export_my_data');
 ok('export has the profile, class, attempt and decks', exported.profile.full_name === 'Ana Cruz' && exported.classesJoined.length === 1 && exported.attempts.length === 2 && exported.savedData.length === 1);

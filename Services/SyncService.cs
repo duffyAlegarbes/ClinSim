@@ -54,10 +54,15 @@ public class SyncService(BackendClient backend, AccountService account, OfflineS
             }
             Set(SyncState.Syncing, null);
             await account.ClaimDeviceAsync();
-            await PushAttemptsAsync();
+            var refused = await PushAttemptsAsync();
             await PullAttemptsAsync();
             await SyncDecksAsync();
             LastSync = DateTime.UtcNow;
+            if (refused != null)
+            {
+                Set(SyncState.Failed, $"One or more attempts could not be uploaded: {refused} Everything else is up to date.");
+                return false;
+            }
             Set(SyncState.Synced, null);
             return true;
         }
@@ -79,18 +84,24 @@ public class SyncService(BackendClient backend, AccountService account, OfflineS
     /// <summary>Attempts on this device that the server does not have yet.</summary>
     public async Task<int> WaitingAsync() => (await storage.GetSessionsAsync()).Count(s => !s.Synced);
 
-    private async Task PushAttemptsAsync()
+    /// <summary>Returns why the server refused an attempt, or null. A refused one does not hold up the others.</summary>
+    private async Task<string?> PushAttemptsAsync()
     {
+        string? refused = null;
         foreach (var s in (await storage.GetSessionsAsync()).Where(s => !s.Synced))
         {
-            await backend.RpcAsync("submit_attempt", new { p_attempt = Upload(s) });
+            var uploaded = true;
+            try { await backend.RpcAsync("submit_attempt", new { p_attempt = Upload(s) }); }
+            catch (BackendException ex) when (ex.Kind == BackendErrorKind.Rejected) { (refused, uploaded) = (ex.Message, false); }
+            if (s.SubmissionId != null) await HandInAsync(s);
             // Notes typed during the upload stay unsynced, so they go up next time.
             var now = (await storage.GetSessionsAsync()).FirstOrDefault(x => x.Id == s.Id);
-            if (now != null && s.SubmissionId != null) await HandInAsync(now);
-            if (now == null || Text(now) != Text(s)) continue;
-            now.Synced = true;
+            if (now == null) continue;
+            (now.HandedIn, now.HandInError) = (s.HandedIn, s.HandInError);
+            now.Synced = uploaded && Text(now) == Text(s);
             await storage.SaveSessionAsync(now);
         }
+        return refused;
     }
 
     /// <summary>Hands an assigned case in. The server grades it; sent again, only the written part changes.</summary>
@@ -102,7 +113,6 @@ public class SyncService(BackendClient backend, AccountService account, OfflineS
             (s.HandedIn, s.HandInError) = (true, null);
         }
         catch (BackendException ex) when (ex.Kind == BackendErrorKind.Rejected) { s.HandInError = ex.Message; } // do not block the other work
-        await storage.SaveSessionAsync(s);
     }
 
     private static string Text(SimulationResult s) => JsonSerializer.Serialize(s.Written());

@@ -141,6 +141,8 @@
         if (ready && shown == Id) return;
         shown = Id;
         paper = null;
+        clock?.Cancel(); // the time of one quiz must not run on, or hand in, the next
+        (ends, left, asking, saveFailed) = (null, null, false, false);
         error = null;
         await Account.LoadAsync();
         if (Account.IsSignedIn) await Run(LoadAsync);
