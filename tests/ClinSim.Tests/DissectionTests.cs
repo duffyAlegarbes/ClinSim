@@ -173,6 +173,63 @@ public class DissectionWorkspaceTests : BunitContext
     }
 
     [Fact]
+    public async Task The_tree_still_fills_when_the_context_was_lost_while_loading()
+    {
+        SetUp();
+        var cut = Render<DissectionWorkspace>(p => p.Add(c => c.StageId, "thorax"));
+        var vp = cut.FindComponent<AnatomyViewport>();
+        await cut.InvokeAsync(() => vp.Instance.OnViewerStatus("contextlost", ""));
+        await cut.InvokeAsync(() => vp.Instance.OnViewerStatus("ready", ""));
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[role=treeitem]").Count));
+    }
+
+    [Fact]
+    public async Task A_failed_model_can_be_tried_again()
+    {
+        var viewer = SetUp();
+        var cut = Render<DissectionWorkspace>(p => p.Add(c => c.StageId, "thorax"));
+        var vp = cut.FindComponent<AnatomyViewport>();
+        await cut.InvokeAsync(() => vp.Instance.OnViewerStatus("missing", "Model not installed: m.glb"));
+        Assert.DoesNotContain("Loading structures", cut.Markup);
+
+        cut.Find("[data-retry-3d]").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(2, viewer.Invocations["loadStage"].Count));
+        Assert.Empty(cut.FindAll("[data-retry-3d]"));
+    }
+
+    [Fact]
+    public async Task Reset_camera_leaves_the_dissection_alone()
+    {
+        var viewer = SetUp();
+        var cut = Render<DissectionWorkspace>(p => p.Add(c => c.StageId, "thorax"));
+        await MakeReady(cut);
+
+        cut.FindAll("button").First(b => b.TextContent.Contains("Reset camera")).Click();
+
+        Assert.Single(viewer.Invocations["resetCamera"]);
+        Assert.Empty(viewer.Invocations["resetView"]);
+    }
+
+    [Fact]
+    public async Task A_failed_download_is_tried_again_next_time()
+    {
+        var routes = new Dictionary<string, string>();
+        var http = new HttpClient(new RouteHandler(routes)) { BaseAddress = new Uri("http://localhost/") };
+        var stages = new AnatomyStageService(http);
+        var catalog = new AnatomyCatalogService(http);
+        Assert.Null(await stages.GetStageAsync("thorax"));
+        Assert.Empty(await catalog.GetBuiltInAsync());
+
+        routes[AnatomyStageService.StagesPath] = Stages;
+        routes["data/anatomy/manifest.json"] = Manifest;
+
+        Assert.NotNull(await stages.GetStageAsync("thorax"));
+        Assert.Single(await catalog.GetBuiltInAsync());
+    }
+
+    [Fact]
     public async Task Tree_selection_drives_the_viewer_and_shows_the_study_card()
     {
         var viewer = SetUp();

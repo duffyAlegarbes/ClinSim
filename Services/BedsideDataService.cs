@@ -28,10 +28,10 @@ public class BedsideDataService
     public BedsideDataService(HttpClient http) => _http = http;
 
     public async Task<EquipmentCatalog> GetEquipmentAsync() =>
-        _equipment ??= await LoadAsync<EquipmentCatalog>(EquipmentPath) ?? new EquipmentCatalog();
+        (_equipment ??= await LoadAsync<EquipmentCatalog>(EquipmentPath)) ?? new EquipmentCatalog();
 
     public async Task<PresentationRules> GetPresentationRulesAsync() =>
-        _rules ??= await LoadAsync<PresentationRules>(PresentationPath) ?? new PresentationRules();
+        (_rules ??= await LoadAsync<PresentationRules>(PresentationPath)) ?? new PresentationRules();
 
     /// <summary>Paths (relative to wwwroot) of installed bedside models and images.</summary>
     public Task<IReadOnlySet<string>> GetInstalledAsync() => _installed ??= LoadInstalledAsync();
@@ -54,7 +54,7 @@ public class BedsideDataService
         if (!_cases.TryGetValue(scenarioId, out var c))
         {
             c = await LoadAsync<BedsideCase>(CasePath(scenarioId));
-            _cases[scenarioId] = c;
+            if (c != null) _cases[scenarioId] = c; // a failed download is not kept: the next call tries again
         }
         return c;
     }

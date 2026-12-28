@@ -22,14 +22,13 @@ public class AnatomyStageService
         try
         {
             var file = await _http.GetFromJsonAsync<AnatomyStageFile>(StagesPath);
-            _cache = file?.Stages ?? new List<AnatomyStage>();
+            return _cache = file?.Stages ?? new List<AnatomyStage>();
         }
         catch (Exception ex)
         {
             Console.WriteLine($"Error loading anatomy stages: {ex.Message}");
-            _cache = new List<AnatomyStage>();
+            return new List<AnatomyStage>(); // not kept: the next call tries again
         }
-        return _cache;
     }
 
     /// <summary>Returns the stage with this id, or null if none is configured.</summary>
