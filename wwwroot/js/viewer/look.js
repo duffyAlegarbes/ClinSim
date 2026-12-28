@@ -15,7 +15,7 @@ const ORBIT_COLOR = 0x38bdf8;
 
 /**
  * PMREM environment from an HDRI, with RoomEnvironment shown first and kept as the
- * fallback when the HDRI is missing. regenerate() rebuilds it after WebGL context loss.
+ * fallback when the HDRI is missing. hdriUrl null: RoomEnvironment only (phones; saves the 1.6 MB HDRI). regenerate() rebuilds it after WebGL context loss.
  */
 export function createEnvironment(renderer, scene, hdriUrl = DEFAULT_HDRI) {
     const pmrem = new THREE.PMREMGenerator(renderer);
@@ -36,7 +36,7 @@ export function createEnvironment(renderer, scene, hdriUrl = DEFAULT_HDRI) {
     const useHdr = () => swap(pmrem.fromEquirectangular(hdr));
 
     useRoom();
-    const ready = new HDRLoader()
+    const ready = !hdriUrl ? Promise.resolve('room') : new HDRLoader()
         .loadAsync(hdriUrl)
         .then((tex) => {
             if (disposed) {
@@ -165,6 +165,7 @@ export function loadMaterialConfig() {
             return {
                 presets: cfg.presets ?? {},
                 rules: (cfg.rules ?? []).map((r) => ({
+                    role: r.role ? new RegExp(r.role, 'i') : null,
                     node: r.node ? new RegExp(r.node, 'i') : null,
                     material: r.material ? new RegExp(r.material, 'i') : null,
                     preset: r.preset,
@@ -190,6 +191,31 @@ float tsNoise(vec3 x) {
 float tsHeight(vec3 p) { return tsNoise(p) * 0.65 + tsNoise(p * 2.7) * 0.35; }
 `;
 
+// Baked crease shading (attribute _AO, tools/lib/occlusion.mjs). uAoStrength is shared by the viewer's
+// materials: it drops when parts are taken away, because the baked neighbours are then gone.
+const AO_GLSL = /* glsl */ `
+{
+    float ao = mix(1.0, vTissueAo, uAoStrength);
+    // Light bounces between surfaces of the same colour, so creases go deeper in hue, not grey (Jimenez et al. 2016).
+    vec3 a = 2.0404 * diffuseColor.rgb - 0.3324;
+    vec3 b = -4.7951 * diffuseColor.rgb + 0.6417;
+    vec3 c = 2.7552 * diffuseColor.rgb + 0.6903;
+    vec3 bounce = max(vec3(ao), ((ao * a + b) * ao + c) * ao);
+    reflectedLight.indirectDiffuse *= bounce;
+    reflectedLight.directDiffuse *= mix(vec3(1.0), bounce, 0.7);
+    reflectedLight.indirectSpecular *= ao * ao;
+    reflectedLight.directSpecular *= ao;
+    #ifdef USE_CLEARCOAT
+        clearcoatSpecularIndirect *= ao * ao;
+        clearcoatSpecularDirect *= ao;
+    #endif
+    #ifdef USE_SHEEN
+        sheenSpecularIndirect *= ao;
+        sheenSpecularDirect *= ao;
+    #endif
+}
+`;
+
 const BUMP_GLSL = /* glsl */ `
 {
     // Bump from a procedural height field (same maths as three's perturbNormalArb).
@@ -206,34 +232,60 @@ const BUMP_GLSL = /* glsl */ `
 }
 `;
 
-function addProceduralBump(material, strength, frequency) {
-    material.userData.tissueBump = { strength, frequency };
+/** Add procedural bump ({ strength, frequency } or null) and baked crease shading (shared uniform or null). */
+function addTissueShading(material, bump, aoStrength) {
+    if (!bump && !aoStrength) return;
     material.onBeforeCompile = (shader) => {
-        shader.uniforms.uTissueBump = { value: strength };
-        shader.uniforms.uTissueFreq = { value: frequency };
-        shader.vertexShader = shader.vertexShader
-            .replace('#include <common>', '#include <common>\nvarying vec3 vTissuePos;')
-            .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTissuePos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-        shader.fragmentShader = shader.fragmentShader
-            .replace('#include <common>', `#include <common>\n${NOISE_GLSL}`)
-            .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${BUMP_GLSL}`);
+        let { vertexShader: vs, fragmentShader: fs } = shader;
+        if (bump) {
+            shader.uniforms.uTissueBump = { value: bump.strength };
+            shader.uniforms.uTissueFreq = { value: bump.frequency };
+            vs = vs
+                .replace('#include <common>', '#include <common>\nvarying vec3 vTissuePos;')
+                .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTissuePos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+            fs = fs
+                .replace('#include <common>', `#include <common>\n${NOISE_GLSL}`)
+                .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${BUMP_GLSL}`);
+        }
+        if (aoStrength) {
+            shader.uniforms.uAoStrength = aoStrength;
+            vs = vs
+                .replace('#include <common>', '#include <common>\nattribute float _ao;\nvarying float vTissueAo;')
+                .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTissueAo = _ao;');
+            fs = fs
+                .replace('#include <common>', '#include <common>\nvarying float vTissueAo;\nuniform float uAoStrength;')
+                .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${AO_GLSL}`);
+        }
+        shader.vertexShader = vs;
+        shader.fragmentShader = fs;
     };
-    material.customProgramCacheKey = () => 'clinsim-tissue-bump';
+    const key = `clinsim-tissue${bump ? '-bump' : ''}${aoStrength ? '-ao' : ''}`;
+    material.customProgramCacheKey = () => key;
 }
 
-function makePresetMaterial(name, p, bump) {
-    const m = new THREE.MeshPhysicalMaterial({
+function makePresetMaterial(name, p, { bump, simple, aoStrength }) {
+    const base = {
         name: `tissue:${name}`,
         color: new THREE.Color(p.color ?? '#cccccc'),
         roughness: p.roughness ?? 0.5,
         metalness: 0,
+    };
+    // Weak devices: one highlight layer instead of up to three.
+    const m = simple ? new THREE.MeshStandardMaterial(base) : new THREE.MeshPhysicalMaterial({
+        ...base,
         clearcoat: p.clearcoat ?? 0,
         clearcoatRoughness: p.clearcoatRoughness ?? 0.3,
         sheen: p.sheen ?? 0,
         sheenColor: new THREE.Color(p.sheenColor ?? '#ffffff'),
         sheenRoughness: p.sheenRoughness ?? 0.5,
     });
-    if (bump && (p.bump ?? 0) > 0) addProceduralBump(m, p.bump, p.bumpScale ?? 150);
+    if (p.opacity < 1) {
+        m.userData.baseOpacity = p.opacity; // setModelOpacity scales this
+        m.opacity = p.opacity;
+        m.transparent = true;
+        m.depthWrite = false;
+    }
+    addTissueShading(m, bump && (p.bump ?? 0) > 0 ? { strength: p.bump, frequency: p.bumpScale ?? 150 } : null, aoStrength);
     return m;
 }
 
@@ -244,8 +296,10 @@ function hasTexture(material) {
 /**
  * Replace materials on untextured meshes with tissue presets chosen by rule.
  * Textured meshes keep their own materials. Returns the number of meshes changed.
+ * role: the model's role, for rules that apply to one body system. simple: cheaper material for weak devices.
+ * aoStrength: shared { value } uniform for the baked crease shading.
  */
-export function applyTissueMaterials(object, config, { bump = true } = {}) {
+export function applyTissueMaterials(object, config, { bump = true, simple = false, role = '', aoStrength = null } = {}) {
     if (!config) return 0;
     const cache = new Map();
     const replaced = new Set();
@@ -261,12 +315,14 @@ export function applyTissueMaterials(object, config, { bump = true } = {}) {
         }
         const nodeText = names.join(' | ');
         const matName = o.material.name ?? '';
-        const rule = config.rules.find((r) => (!r.node || r.node.test(nodeText)) && (!r.material || r.material.test(matName)));
+        const rule = config.rules.find((r) => (!r.role || r.role.test(role)) && (!r.node || r.node.test(nodeText)) && (!r.material || r.material.test(matName)));
         const preset = rule && config.presets[rule.preset];
         if (!preset) return;
-        if (!cache.has(rule.preset)) cache.set(rule.preset, makePresetMaterial(rule.preset, preset, bump));
+        const ao = o.geometry.attributes._ao ? aoStrength : null;
+        const key = `${rule.preset}${ao ? '+ao' : ''}`;
+        if (!cache.has(key)) cache.set(key, makePresetMaterial(rule.preset, preset, { bump, simple, aoStrength: ao }));
         replaced.add(o.material);
-        o.material = cache.get(rule.preset);
+        o.material = cache.get(key);
         o.userData.tissue = rule.preset;
         changed++;
     });

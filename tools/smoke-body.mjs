@@ -111,6 +111,25 @@ const bodyGlbs = (page) => {
   profile.push({ system: 'all on: frames per second (software WebGL)', seconds: null, triangles: Math.round(fps) });
   await shot(page, 'body-all-systems');
 
+  // Fascia wraps the muscles: hidden until asked for, and "show all" keeps it that way.
+  const fascia = () => viewer(page, () => {
+    const v = document.querySelector('[data-anatomy-viewer]').anatomyViewer;
+    const sheets = [];
+    v.root.traverse((o) => o.userData.isCovering && sheets.push(o.visible));
+    return { total: sheets.length, shown: sheets.filter(Boolean).length, shading: v.aoStrength.value };
+  });
+  let sheets = await fascia();
+  check('fascia is hidden at first', sheets.total > 0 && sheets.shown === 0, `${sheets.shown} of ${sheets.total} shown`);
+  await page.click('[data-coverings]');
+  sheets = await fascia();
+  check('"Fascia and membranes" shows it', sheets.shown === sheets.total, `${sheets.shown} of ${sheets.total} shown`);
+  await page.click('[data-coverings]');
+  await viewer(page, () => { const v = document.querySelector('[data-anatomy-viewer]').anatomyViewer; v.isolatePart(v.findPart('Sartorius muscle.l', 'muscular')); });
+  const isolated = await fascia();
+  await viewer(page, () => document.querySelector('[data-anatomy-viewer]').anatomyViewer.resetView());
+  sheets = await fascia();
+  check('crease shading softens while a part is isolated, then returns', isolated.shading < 1 && sheets.shading === 1 && sheets.shown === 0);
+
   // Hide one: it leaves the scene drawing but stays loaded.
   await page.click('[data-system=muscular] button');
   const hidden = await viewer(page, () => document.querySelector('[data-anatomy-viewer]').anatomyViewer.modelByRole('muscular').object.visible);

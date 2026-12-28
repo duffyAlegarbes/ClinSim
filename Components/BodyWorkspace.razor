@@ -83,6 +83,12 @@
                     </li>
                 }
             </ul>
+            <button type="button" @onclick="ToggleCoveringsAsync" aria-pressed="@(coverings ? "true" : "false")" disabled="@(!ready)" data-coverings
+                    class="w-full inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-sm font-semibold transition disabled:opacity-60 @(coverings ? "bg-blue-50 text-studio-blue border-blue-200" : "bg-white text-slate-700 border-studio-border hover:bg-slate-50")">
+                <LucideIcon Name="layers" Size="14" />
+                Fascia and membranes
+            </button>
+            <p class="text-caption text-slate-500">Thin sheets that wrap muscles and organs. Off by default so you can see what is underneath.</p>
             <p class="text-caption text-slate-500">Systems below 50% opacity let clicks pass through to what is underneath.</p>
         </section>
 
@@ -132,7 +138,7 @@
             <div class="bg-white border border-studio-border rounded-card p-5 shadow-soft space-y-2" data-part-card="body">
                 <span class="text-caption font-mono text-studio-blue font-bold uppercase block">@(selectedEntry != null ? SystemLabel(selectedEntry.System) : "Model part")</span>
                 <h2 class="text-lg font-extrabold text-slate-900 break-words">@(selectedEntry?.Label ?? selection.Label)</h2>
-                <p class="text-xs text-slate-500">Study notes for this structure are not written yet.</p>
+                <p class="text-xs text-slate-500" role="status">@(noteLoading ? "Loading study notes…" : "Study notes for this structure are not written yet.")</p>
             </div>
         }
 
@@ -190,6 +196,7 @@
     private readonly Dictionary<string, SystemState> systems = new();
     private IReadOnlyList<AnatomyStructure> manifest = Array.Empty<AnatomyStructure>();
     private bool ready;
+    private bool coverings;
     private string query = "";
     private SearchResult results = new(Array.Empty<BodyStructure>(), 0);
     private PartSelection? selection;
@@ -225,6 +232,8 @@
 
     /// <summary>The selected part's own note from data/anatomy/notes (loaded when the part is selected).</summary>
     private AnatomyStructure? partNote;
+    /// <summary>True until the note of the picked part has been looked up (its file may still be downloading).</summary>
+    private bool noteLoading;
 
     /// <summary>
     /// The study note for the selected part: a reviewed instructor's note linked to it, else the part's own note,
@@ -336,6 +345,14 @@
         return st.Loaded;
     }
 
+    private async Task ToggleCoveringsAsync()
+    {
+        if (viewport == null) return;
+        coverings = !coverings;
+        await viewport.SetCoverings(coverings);
+        Announce(coverings ? "Fascia and membranes shown." : "Fascia and membranes hidden.");
+    }
+
     private async Task SetOpacityAsync(string id, ChangeEventArgs e)
     {
         if (!int.TryParse(e.Value?.ToString(), out var value)) return;
@@ -376,11 +393,14 @@
     private async Task OnPartPickedAsync(PartSelection picked)
     {
         selection = picked;
+        partNote = null;
+        noteLoading = true;
         var label = BodyLabels.Pretty(picked.Label);
         var catalog = await Body.GetCatalogAsync();
         selectedEntry = catalog.Where(c => c.Label == label).OrderBy(c => State(c.System).On ? 0 : 1).FirstOrDefault();
         related = selectedEntry != null ? await Body.RelatedAsync(selectedEntry) : RelatedContent.Empty;
         await LoadPartNoteAsync();
+        if (selection == picked) noteLoading = false;
         Announce($"Selected {selectedEntry?.Label ?? picked.Label}.");
     }
 

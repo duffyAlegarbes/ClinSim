@@ -320,6 +320,8 @@
     /// <summary>0.1 to 1; below 0.5 clicks pass through the model.</summary>
     public Task SetModelOpacity(string role, double opacity) => CallAsync("setModelOpacity", role, opacity);
     public Task HighlightNames(IEnumerable<string> names, string? role = null) => CallAsync("highlightNames", names.ToArray(), role);
+    /// <summary>Shows or hides fascia and membranes, which wrap (and would hide) the parts beneath.</summary>
+    public Task SetCoverings(bool shown) => CallAsync("setCoverings", shown);
     public Task FocusBox(double[] min, double[] max) => CallAsync("focusBox", min, max);
 
     /// <summary>Selects and frames a part by its node name; the selection also arrives through OnPartSelected. Returns the part id or null.</summary>
