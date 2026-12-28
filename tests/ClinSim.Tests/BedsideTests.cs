@@ -398,6 +398,15 @@ public class PatientPerCaseTests : IDisposable
         bedside.ApplyTo(BodyRegion.Face, "nasal-cannula");
         Assert.True(bedside.IsAttached("nasal-cannula"));
         Assert.True(_engine.IsActive("o2-cannula"));
+
+        // The actions panel beside the bedside swaps and stops the same oxygen.
+        Assert.True(_engine.Perform("o2-nrb").Accepted);
+        bedside.SyncDevices();
+        Assert.True(bedside.IsAttached("nrb-mask"));
+        Assert.False(bedside.IsAttached("nasal-cannula"));
+        _engine.Stop("o2-nrb");
+        bedside.SyncDevices();
+        Assert.False(bedside.IsAttached("nrb-mask"));
     }
 
     public static IEnumerable<object[]> AllCases() => BedsideDataService.CaseIds.Select(id => new object[] { id });

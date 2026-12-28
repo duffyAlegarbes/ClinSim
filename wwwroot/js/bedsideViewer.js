@@ -37,6 +37,7 @@ import { createEnvironment, createLights, createStage } from './viewer/look.js';
 const REGIONS = ['face', 'chest', 'upper-arm', 'finger', 'forearm', 'groin']; // shader index = position + 1
 const GLOW = new THREE.Color(0x38bdf8);
 const CLICK_SLOP_PX = 4;
+const TOUCH_SLOP_PX = 12; // a fingertip rolls a little during a tap
 const BREATH_DEPTH_M = 0.007; // chest wall travel at peak inspiration (display only)
 const CLAVICLE_LIFT_M = 0.012;
 const QUALITY = {
@@ -248,6 +249,7 @@ function keepParts(root, seeds, tolerance) {
 export class BedsideViewer {
     constructor() {
         this.disposed = false;
+        this.abort = new AbortController(); // stops downloads when the learner leaves the bedside
         this.running = false;
         this.visible = true;
         this.contextLost = false;
@@ -401,9 +403,11 @@ export class BedsideViewer {
 
         // Optional scenery; reported but never replaced by a stand-in.
         const bed = cfg.bed ? await this.loadOptional(cfg.bed.model) : null;
+        if (this.disposed) return { status: 'cancelled', missing: [] };
         this.placeBed(bed);
         for (const prop of cfg.props ?? []) {
             const obj = await this.loadOptional(prop.model);
+            if (this.disposed) return { status: 'cancelled', missing: [] };
             if (!obj) continue;
             const placed = prop.placed ? this.placeAsBuilt(obj) : this.placeScenery(obj, prop.size, prop.position, prop.rotationY);
             if (prop.with) {
@@ -426,7 +430,7 @@ export class BedsideViewer {
 
     async loadGltf(path) {
         const url = new URL(path, document.baseURI).href;
-        const buffer = await fetchGlb(url);
+        const buffer = await fetchGlb(url, this.abort.signal);
         return getLoader().parseAsync(buffer, url.substring(0, url.lastIndexOf('/') + 1));
     }
 
@@ -436,6 +440,7 @@ export class BedsideViewer {
     }
 
     async loadOptional(path) {
+        if (this.disposed) return null;
         if (!this.isInstalled(path)) {
             this.missing.add(path);
             return null;
@@ -448,6 +453,7 @@ export class BedsideViewer {
             }
             return gltf.scene;
         } catch (err) {
+            if (this.disposed) return null;
             this.missing.add(path);
             if (!(err instanceof ModelMissingError)) console.warn(`[bedsideViewer] ${path}:`, err);
             return null;
@@ -623,7 +629,10 @@ export class BedsideViewer {
     }
 
     ensureDevice(id) {
-        if (this.devices.has(id)) return Promise.resolve(this.devices.get(id));
+        const known = this.devices.get(id);
+        const failed = known?.status === 'missing' || known?.status === 'error';
+        if (known && !failed) return Promise.resolve(known);
+        if (failed) this.missing.delete(known.path); // try the download again
         if (this.deviceLoads.has(id)) return this.deviceLoads.get(id);
         const p = (async () => {
             const base = this.config?.devices?.[id];
@@ -855,13 +864,18 @@ export class BedsideViewer {
     }
 
     onPointerDown(e) {
+        if (e.isPrimary === false) { // a second finger: pinch or pan, not a tap
+            this.pointerDown = null;
+            return;
+        }
         this.pointerDown = { x: e.clientX, y: e.clientY };
     }
 
     onPointerUp(e) {
         const d = this.pointerDown;
         this.pointerDown = null;
-        if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > CLICK_SLOP_PX) return;
+        const slop = e.pointerType === 'touch' ? TOUCH_SLOP_PX : CLICK_SLOP_PX;
+        if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > slop) return;
         const region = this.regionAt(e.clientX, e.clientY);
         if (region) this.dotNet?.invokeMethodAsync('OnRegionPicked', region, false).catch(() => {});
     }
@@ -910,11 +924,15 @@ export class BedsideViewer {
     onContextRestored() {
         this.contextLost = false;
         this.environment?.regenerate();
-        this.status('ready', '');
+        this.status(...(this.lastStatus ?? ['loading', ''])); // the patient may still be loading, or have failed
         this.updateRunning();
     }
 
     status(state, message) {
+        if (state !== 'contextlost') {
+            this.lastStatus = [state, message];
+            if (this.contextLost) return; // reported once the context is back
+        }
         this.dotNet?.invokeMethodAsync('OnViewerStatus', state, message ?? '').catch(() => {});
     }
 
@@ -973,6 +991,7 @@ export class BedsideViewer {
     dispose() {
         if (this.disposed) return;
         this.disposed = true;
+        this.abort.abort();
         this.renderer.setAnimationLoop(null);
         this.running = false;
         this.resizeObserver?.disconnect();
