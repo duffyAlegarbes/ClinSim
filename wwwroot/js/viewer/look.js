@@ -172,7 +172,11 @@ export function loadMaterialConfig() {
                 })),
             };
         })
-        .catch(() => null);
+        .catch(() => null)
+        .then((cfg) => {
+            if (!cfg) configPromise = null; // failed download: the next model tries again
+            return cfg;
+        });
     return configPromise;
 }
 

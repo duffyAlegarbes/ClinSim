@@ -27,6 +27,7 @@ import { annotateOriginalNames, buildPartIndex, partOf, explodeTargets, HoverOut
 
 const HIGHLIGHT = new THREE.Color(0x38bdf8);
 const CLICK_SLOP_PX = 4;
+const TOUCH_SLOP_PX = 12; // a fingertip rolls a little during a tap
 const COVERING = 'fascia'; // tissue preset of the sheets that wrap other parts
 const AO_FULL = 1;
 const AO_PARTS_REMOVED = 0.35; // the shading was baked with every neighbour in place
@@ -292,6 +293,11 @@ export class ViewerInstance {
             loaded.forEach((m) => m && disposeObject(m.object));
             return { status: 'cancelled', missing: [] };
         }
+        // Another call may have added the same role while this one was downloading.
+        for (const m of loaded.filter((x) => this.modelByRole(x.role))) {
+            disposeObject(m.object);
+            loaded.splice(loaded.indexOf(m), 1);
+        }
         if (missing.length || failure) {
             loaded.forEach((m) => m && disposeObject(m.object));
             if (failure) console.error('[anatomyViewer] add failed', failure);
@@ -311,7 +317,7 @@ export class ViewerInstance {
     setCoverings(shown) {
         this.coveringsShown = !!shown;
         this.root.traverse((o) => {
-            if (o.userData.isCovering) o.visible = this.coveringsShown;
+            if (o.userData.isCovering) o.visible = this.coveringsShown && !o.userData.dissected;
         });
         this.hover.clear();
         return this.coveringsShown;
@@ -444,6 +450,7 @@ export class ViewerInstance {
         this.highlighted.clear();
         this.selectedPart = null;
         this.clip = { enabled: false, axis: 'sagittal', position: 0 };
+        this.explodeFactor = 0;
         this.aoStrength.value = AO_FULL;
         this.renderer.clippingPlanes = [];
     }
@@ -606,8 +613,18 @@ export class ViewerInstance {
 
     setMeshesVisible(node, visible) {
         node.traverse((o) => {
-            if (o.isMesh && !o.userData.isOutline) o.visible = visible;
+            if (!o.isMesh || o.userData.isOutline) return;
+            o.userData.dissected = !visible;
+            o.visible = visible && (this.coveringsShown || !o.userData.isCovering);
         });
+        this.updateShading();
+    }
+
+    /** The crease shading is only right while every part is in its place. */
+    updateShading() {
+        let removed = this.explodeFactor > 0;
+        if (!removed) this.root.traverse((o) => (removed ||= !!o.userData.dissected));
+        this.aoStrength.value = removed ? AO_PARTS_REMOVED : AO_FULL;
     }
 
     /** Show a part without bringing up fascia that belongs to it, unless the part is itself a covering. */
@@ -615,16 +632,22 @@ export class ViewerInstance {
         const meshes = [];
         node.traverse((o) => o.isMesh && !o.userData.isOutline && meshes.push(o));
         const all = this.coveringsShown || meshes.every((o) => o.userData.isCovering);
-        for (const o of meshes) if (all || !o.userData.isCovering) o.visible = true;
+        for (const o of meshes) {
+            o.userData.dissected = false;
+            if (all || !o.userData.isCovering) o.visible = true;
+        }
+        this.updateShading();
     }
 
     isolateNodes(nodes) {
-        this.aoStrength.value = AO_PARTS_REMOVED;
         const keep = new Set();
         for (const n of nodes) n.traverse((o) => keep.add(o));
         this.root.traverse((o) => {
-            if (o.isMesh && !o.userData.isOutline) o.visible = keep.has(o);
+            if (!o.isMesh || o.userData.isOutline) return;
+            o.userData.dissected = !keep.has(o); // the fascia switch must not bring these back
+            if (!keep.has(o)) o.visible = false;
         });
+        for (const n of nodes) this.revealMeshes(n);
     }
 
     /** Show only a manifest structure. */
@@ -649,7 +672,6 @@ export class ViewerInstance {
         const node = this.parts.get(partId);
         if (!node) return false;
         this.setMeshesVisible(node, false);
-        this.aoStrength.value = AO_PARTS_REMOVED;
         if (this.selectedPart === partId) this.clearSelection();
         this.hover.clear();
         return true;
@@ -664,9 +686,11 @@ export class ViewerInstance {
 
     showAll() {
         this.root.traverse((o) => {
-            if (o.isMesh && !o.userData.isOutline) o.visible = this.coveringsShown || !o.userData.isCovering;
+            if (!o.isMesh || o.userData.isOutline) return;
+            o.userData.dissected = false;
+            o.visible = this.coveringsShown || !o.userData.isCovering;
         });
-        this.aoStrength.value = this.explodeFactor ? AO_PARTS_REMOVED : AO_FULL;
+        this.updateShading();
     }
 
     /** Show or hide a set of structures (e.g. one anatomical layer). */
@@ -718,8 +742,7 @@ export class ViewerInstance {
     setExplode(factor) {
         const f = Math.max(0, Math.min(1, Number(factor) || 0));
         this.explodeFactor = f;
-        if (f > 0) this.aoStrength.value = AO_PARTS_REMOVED;
-        else if (this.getHiddenParts().length === 0) this.aoStrength.value = AO_FULL;
+        this.updateShading();
         for (const [part, base] of this.basePositions) part.position.copy(base);
         this.root.updateMatrixWorld(true);
         if (f === 0) return;
@@ -756,7 +779,8 @@ export class ViewerInstance {
         // Cut surfaces show the inside of each mesh, so draw back faces while clipping.
         this.root.traverse((o) => {
             if (!o.isMesh || o.userData.isOutline) return;
-            for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+            // A highlighted mesh shows a tinted copy: its own material needs the same change for later.
+            for (const m of [o.material, o.userData.originalMaterial ?? []].flat()) {
                 if (m.userData.originalSide === undefined) m.userData.originalSide = m.side;
                 const side = this.clip.enabled ? THREE.DoubleSide : m.userData.originalSide;
                 if (m.side !== side) {
@@ -818,13 +842,18 @@ export class ViewerInstance {
     }
 
     onPointerDown(e) {
+        if (e.isPrimary === false) { // a second finger: pinch or pan, not a tap
+            this.pointerDown = null;
+            return;
+        }
         this.pointerDown = { x: e.clientX, y: e.clientY };
     }
 
     onPointerUp(e) {
         const start = this.pointerDown;
         this.pointerDown = null;
-        if (!start || Math.hypot(e.clientX - start.x, e.clientY - start.y) > CLICK_SLOP_PX) return; // orbit drag
+        const slop = e.pointerType === 'touch' ? TOUCH_SLOP_PX : CLICK_SLOP_PX;
+        if (!start || Math.hypot(e.clientX - start.x, e.clientY - start.y) > slop) return; // orbit drag
         if (e.button !== 0 || this.parts.size === 0) return;
         const node = this.pick(e.clientX, e.clientY);
         if (!node) return;
@@ -906,11 +935,15 @@ export class ViewerInstance {
         // WebGLRenderer re-initialises its GL state; GPU resources re-upload on next render.
         this.contextLost = false;
         this.environment?.regenerate(); // PMREM render targets do not survive a lost context
-        this.status('ready', '');
+        this.status(...(this.lastStatus ?? ['loading', ''])); // the model may still be loading, or have failed
         this.updateRunning();
     }
 
     status(state, message) {
+        if (state !== 'contextlost') {
+            this.lastStatus = [state, message];
+            if (this.contextLost) return; // reported once the context is back
+        }
         this.dotNet?.invokeMethodAsync('OnViewerStatus', state, message ?? '').catch(() => {});
     }
 
