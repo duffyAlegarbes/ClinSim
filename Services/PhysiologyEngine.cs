@@ -208,7 +208,12 @@ public partial class PhysiologyEngine : IDisposable
         }
         var criticalWrong = action.Choices.Where(c => c.Critical && wrong.Contains(c.Id)).ToList();
         var correct = wrong.Count == 0;
-        _performed.Add(new PerformedAction(action.Id, action.Label, action.Category, ElapsedSeconds, correct, wrong, action.Distractor));
+        // The answers are shown after the first try, so stopping an infusion and starting it again with the right ones
+        // does not count as right. A try stopped by the safety check was never given, so a correct one after it does count.
+        var firstTry = correct
+            ? _performed.FirstOrDefault(p => p.ActionId == actionId && !p.Correct && !action.Choices.Any(c => c.Critical && p.WrongChoices.Contains(c.Id)))
+            : null;
+        _performed.Add(new PerformedAction(action.Id, action.Label, action.Category, ElapsedSeconds, firstTry == null && correct, firstTry?.WrongChoices ?? wrong, action.Distractor));
 
         if (criticalWrong.Count > 0)
         {
@@ -226,7 +231,7 @@ public partial class PhysiologyEngine : IDisposable
         if (action.Exclusive != null)
         {
             foreach (var other in _active.Where(a => a.Exclusive == action.Exclusive && a.ActionId != actionId).Select(a => a.ActionId!).ToList())
-                Stop(other);
+                TakeOff(other); // no state check until the new device is on: a swap is not a gap in treatment
         }
 
         foreach (var e in action.Effects.Where(e => e.Change != null))
@@ -246,19 +251,25 @@ public partial class PhysiologyEngine : IDisposable
         CurrentVitals = Project();
         OnVitalsUpdated?.Invoke(CurrentVitals);
         OnCaseChanged?.Invoke();
-        var message = action.Feedback ?? (correct ? "Done." : "Done, with mistakes to review in the debrief.");
+        var message = firstTry != null ? "Done. Your first answers are the ones that count." : action.Feedback ?? (correct ? "Done." : "Done, with mistakes to review in the debrief.");
         return new ActionOutcome(true, message, findings, wrong);
     }
 
     /// <summary>Stop a continuous action (oxygen off, infusion stopped); its effects end.</summary>
     public void Stop(string actionId)
     {
-        var active = _active.FirstOrDefault(a => a.ActionId == actionId);
-        if (active == null) return;
-        _active.Remove(active);
-        LogEvent("Action", $"Discontinued: {active.Name}. Its effect is wearing off.", "Trainee", "Warning");
+        if (Ended || !TakeOff(actionId)) return;
         CheckTransitions();
         OnCaseChanged?.Invoke();
+    }
+
+    private bool TakeOff(string actionId)
+    {
+        var active = _active.FirstOrDefault(a => a.ActionId == actionId);
+        if (active == null) return false;
+        _active.Remove(active);
+        LogEvent("Action", $"Discontinued: {active.Name}. Its effect is wearing off.", "Trainee", "Warning");
+        return true;
     }
 
     private RevealedFinding? Reveal(string findingId)
