@@ -85,6 +85,96 @@ public class AccountTests
     }
 
     [Fact]
+    public async Task A_second_tab_uses_the_session_the_first_one_refreshed()
+    {
+        var server = new FakeServer();
+        var first = new Device(server);
+        await first.Account.SignInAsync("ana@school.test", "password");
+        var second = new Device(server, first.Js); // the same browser
+        await second.Account.LoadAsync();
+        await second.Account.TryRefreshAsync();
+        server.ExpireTokens();
+        Assert.True(await first.Account.TryRefreshAsync());
+        Assert.True(await second.Account.TryRefreshAsync()); // its own refresh token is used up
+        Assert.Equal(1, server.Refreshes);
+
+        await first.Account.SignOutAsync(clearDevice: false);
+        await first.Account.SignInAsync("ben@school.test", "password");
+        server.ExpireTokens();
+        Assert.False(await second.Account.TryRefreshAsync()); // never goes on as someone else
+        Assert.True(await first.Account.TryRefreshAsync()); // and does not sign the other tab out
+        Assert.Equal("Ben Diaz", first.Account.Me?.FullName);
+    }
+
+    [Fact]
+    public async Task Too_many_requests_does_not_end_the_session()
+    {
+        var server = new FakeServer();
+        var d = new Device(server);
+        await d.Account.SignInAsync("ana@school.test", "password");
+        server.ExpireTokens();
+        server.TooMany = true;
+        Assert.False(await d.Account.TryRefreshAsync());
+        Assert.NotNull(d.Backend.Session);
+        server.TooMany = false;
+        Assert.True(await d.Account.TryRefreshAsync());
+    }
+
+    [Fact]
+    public async Task A_refused_attempt_does_not_hold_up_the_other_work()
+    {
+        var server = new FakeServer { RefuseAttempt = "a" };
+        var d = new Device(server);
+        await d.Account.SignInAsync("ana@school.test", "password");
+        await d.Storage.SaveSessionAsync(new SimulationResult { Id = "a", ScenarioId = "x", SubmissionId = "s1" });
+        await d.Storage.SaveSessionAsync(new SimulationResult { Id = "b", ScenarioId = "x" });
+        Add(d, "Deck", "f");
+        Assert.False(await d.Sync.SyncAsync());
+        Assert.Equal(SyncState.Failed, d.Sync.State);
+        Assert.Contains("too large", d.Sync.Message);
+        Assert.Contains("ana:b", server.Attempts.Keys);
+        Assert.Equal(1, server.DeckRevision);
+        Assert.Equal(1, await d.Sync.WaitingAsync());
+        Assert.True((await d.Storage.GetSessionsAsync()).Single(s => s.Id == "a").HandedIn); // the graded copy still arrives
+    }
+
+    [Fact]
+    public async Task Text_written_while_the_case_is_handed_in_is_kept()
+    {
+        var server = new FakeServer();
+        var d = new Device(server);
+        await d.Account.SignInAsync("ana@school.test", "password");
+        var s = new SimulationResult { Id = "a", ScenarioId = "x", SubmissionId = "s1", Reflection = "first" };
+        await d.Storage.SaveSessionAsync(s);
+        server.DuringHandIn = async () => { s.Reflection = "first and second"; await d.Storage.SaveSessionAsync(s); };
+        await d.Sync.SyncAsync();
+        var now = Assert.Single(await d.Storage.GetSessionsAsync());
+        Assert.Equal(("first and second", false, true), (now.Reflection, now.Synced, now.HandedIn));
+    }
+
+    [Theory]
+    [InlineData("22P02", "invalid input syntax for type uuid", "not found")]
+    [InlineData("23514", "violates check constraint", "could not accept")]
+    [InlineData("P0001", "Enter a class name.", "Enter a class name.")]
+    public async Task Database_errors_are_shown_in_plain_words(string code, string message, string shown)
+    {
+        var server = new FakeServer { Error = (code, message) };
+        var d = new Device(server);
+        await d.Account.SignInAsync("ana@school.test", "password");
+        Assert.Contains(shown, (await Assert.ThrowsAsync<BackendException>(() => d.Backend.RpcAsync("other"))).Message);
+    }
+
+    [Fact]
+    public void Assignment_dates_are_checked_before_they_are_sent()
+    {
+        var now = DateTime.UtcNow;
+        Assert.Contains("after the opening", ClassWork.DateProblem(now, now, 1, false));
+        Assert.Contains("closing date", ClassWork.DateProblem(now, null, 1, true));
+        Assert.Contains("1 to 20", ClassWork.DateProblem(now, null, 0, false));
+        Assert.Null(ClassWork.DateProblem(now, now.AddHours(1), 20, true));
+    }
+
+    [Fact]
     public async Task Offline_keeps_the_session_and_the_saved_profile()
     {
         var server = new FakeServer();
@@ -266,7 +356,10 @@ public class AccountTests
 
     private sealed class FakeServer : HttpMessageHandler
     {
-        public bool Offline, RejectRefresh;
+        public bool Offline, RejectRefresh, TooMany;
+        public string? RefuseAttempt;
+        public (string Code, string Message) Error;
+        public Func<Task>? DuringHandIn;
         public int Refreshes, DeckRevision;
         public readonly Dictionary<string, JsonElement> Attempts = new();
         private readonly Dictionary<string, string> _access = new(), _refresh = new();
@@ -280,6 +373,7 @@ public class AccountTests
             if (path == "/data/backend.json") return Ok(new { url = "http://api.test", publishableKey = "sb_publishable_test" });
             if (Offline) throw new HttpRequestException("offline");
             await Task.Yield();
+            if (TooMany) return Json(HttpStatusCode.TooManyRequests, new { error_code = "over_request_rate_limit", code = 429 });
             var body = JsonDocument.Parse(await req.Content!.ReadAsStringAsync(ct)).RootElement;
             Assert.Equal("sb_publishable_test", req.Headers.GetValues("apikey").Single());
             if (path.Contains("grant_type=password"))
@@ -301,8 +395,13 @@ public class AccountTests
                     return Ok(new { id = user, fullName = user == "ana" ? "Ana Cruz" : "Ben Diaz", role = "student", consentVersion = AccountService.PrivacyVersion });
                 case "submit_attempt":
                     var a = body.GetProperty("p_attempt").Clone();
+                    if (a.GetProperty("id").GetString() == RefuseAttempt) return Json(HttpStatusCode.BadRequest, new { code = "P0001", message = "The attempt is too large." });
                     Attempts[$"{user}:{a.GetProperty("id").GetString()}"] = a;
                     return Ok(null);
+                case "submit_case":
+                    if (DuringHandIn != null) await DuringHandIn();
+                    return Ok(null);
+                case "other": return Json(HttpStatusCode.BadRequest, new { code = Error.Code, message = Error.Message });
                 case "my_attempts": return Ok(Attempts.Where(x => x.Key.StartsWith(user + ":")).Select(x => x.Value));
                 case "pull_user_data":
                     return Ok(_decks.TryGetValue(user, out var d) ? new { revision = d.Revision, value = d.Value } : null);

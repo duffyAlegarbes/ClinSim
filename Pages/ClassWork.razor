@@ -313,6 +313,9 @@
 
     private Task Assign() => Run(async () =>
     {
+        if (DateProblem(form!.OpensAt, form.ClosesAt, form.MaxAttempts, form.Kind == ContentKind.Quiz && form.Rationales == "after_close") is { } wrong) { error = wrong; return; }
+        if (form.TimeLimitMinutes > 600) { error = "The time limit can be at most 600 minutes."; return; }
+        if (form.Points is < 0 or > 1000) { error = "Points must be 0 to 1000."; return; }
         var c = choices.First(x => x.Key == chosen);
         if (c.Mine)
         {
@@ -346,10 +349,18 @@
         return new() { CaseId = caseId, Body = body, Key = CaseKey.From(def) };
     }
 
+    /// <summary>What the database would refuse, in plain words.</summary>
+    internal static string? DateProblem(DateTime? opens, DateTime? closes, int attempts, bool answersAfterClosing) =>
+        closes <= (opens ?? DateTime.UtcNow) ? "The closing date must be after the opening date."
+        : closes == null && answersAfterClosing ? "Set a closing date: the answers are shown after it."
+        : attempts is < 1 or > 20 ? "Attempts must be 1 to 20."
+        : null;
+
     private void StartChange(ClassAssignment a) => (changing, newOpens, newCloses, newAttempts) = (a.Id, a.OpensAt, a.ClosesAt, a.MaxAttempts);
 
     private Task Change(ClassAssignment a) => Run(async () =>
     {
+        if (DateProblem(newOpens ?? a.OpensAt, newCloses, newAttempts, false) is { } wrong) { error = wrong; return; }
         await Backend.RpcAsync("change_assignment", new { p_id = a.Id, p_opens = newOpens ?? a.OpensAt, p_closes = newCloses, p_attempts = newAttempts });
         changing = null;
         await LoadAssignments();
