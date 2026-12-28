@@ -32,13 +32,23 @@ public class OfflineStorageService
         try
         {
             var json = await _js.InvokeAsync<string>("clinsimStorage.getSessions");
-            return JsonSerializer.Deserialize<List<SimulationResult>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) 
-                   ?? new List<SimulationResult>();
+            // One by one: a damaged attempt (a hand-edited backup) must not hide all the others.
+            return (JsonSerializer.Deserialize<List<JsonElement>>(json) ?? new()).Select(Read).OfType<SimulationResult>().ToList();
         }
         catch
         {
             return new List<SimulationResult>();
         }
+    }
+
+    private static SimulationResult? Read(JsonElement e)
+    {
+        try
+        {
+            var s = e.Deserialize<SimulationResult>(JsonSerializerOptions.Web);
+            return s is { Id: not null, ScenarioId: not null, Title: not null, Actions: not null, Reactions: not null, Reflection: not null, Charts: not null, Plans: not null, Handoff: not null } ? s : null;
+        }
+        catch (JsonException) { return null; }
     }
 
     public async Task<bool> ExportBackupAsync()
@@ -57,6 +67,8 @@ public class OfflineStorageService
     {
         try
         {
+            using var doc = JsonDocument.Parse(jsonContent);
+            if (!doc.RootElement.TryGetProperty("sessions", out var sessions) || sessions.EnumerateArray().Any(s => Read(s) == null)) return false;
             return await _js.InvokeAsync<bool>("clinsimStorage.importBackupData", jsonContent);
         }
         catch

@@ -26,6 +26,8 @@ window.clinsimStorage = {
 
             request.onsuccess = (event) => {
                 this.db = event.target.result;
+                // The browser can close the database (site data cleared, storage trouble): open it again on the next call.
+                this.db.onclose = () => { this.db = this.opening = null; };
                 resolve(true);
             };
 
@@ -37,6 +39,8 @@ window.clinsimStorage = {
         });
     },
 
+    // Writes that do not fit (storage full) end with "abort" and no "error": both must settle the promise,
+    // or every later save would wait forever behind it.
     saveSession: async function (sessionJson) {
         await this.initDb();
         return new Promise((resolve, reject) => {
@@ -45,7 +49,7 @@ window.clinsimStorage = {
             const data = JSON.parse(sessionJson);
             store.put(data);
             tx.oncomplete = () => resolve(true);
-            tx.onerror = () => reject(false);
+            tx.onerror = tx.onabort = () => reject(false);
         });
     },
 
@@ -67,7 +71,7 @@ window.clinsimStorage = {
             const store = tx.objectStore('settings');
             store.put({ key: key, value: value });
             tx.oncomplete = () => resolve(true);
-            tx.onerror = () => reject(false);
+            tx.onerror = tx.onabort = () => reject(false);
         });
     },
 
@@ -94,7 +98,7 @@ window.clinsimStorage = {
             const keys = settings.getAllKeys();
             keys.onsuccess = () => keys.result.filter(k => !keep.includes(k)).forEach(k => settings.delete(k));
             tx.oncomplete = () => resolve(true);
-            tx.onerror = () => reject(false);
+            tx.onerror = tx.onabort = () => reject(false);
         });
     },
 
@@ -150,7 +154,7 @@ window.clinsimStorage = {
             }
             return new Promise((res) => {
                 tx.oncomplete = () => res(true);
-                tx.onerror = () => res(false);
+                tx.onerror = tx.onabort = () => res(false);
             });
         } catch (e) {
             console.error('Import parse error:', e);
