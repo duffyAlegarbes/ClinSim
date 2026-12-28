@@ -6,6 +6,7 @@
 @inject NavigationManager Nav
 @inject AccountService Account
 @inject BackendClient Backend
+@implements IDisposable
 
 <PageTitle>ClinSim: Home</PageTitle>
 
@@ -151,7 +152,10 @@
 
     protected override async Task OnInitializedAsync()
     {
-        dueCount = DeckService.GetDueCount();
+        // The saved schedules load after the first paint, and sync can change them later.
+        DeckService.OnChanged += CountDue;
+        await DeckService.LoadAsync();
+        CountDue();
         showGuide = await Storage.GetSettingAsync(OfflineStorageService.OnboardedKey, "false") != "true";
         await LoadAsync();
         await Account.LoadAsync();
@@ -159,6 +163,14 @@
         try { assigned = await Backend.RpcAsync<List<MyAssignment>>("my_assignments") ?? new(); }
         catch (BackendException) { } // offline: Home works without it
     }
+
+    private void CountDue()
+    {
+        dueCount = DeckService.GetDueCount();
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose() => DeckService.OnChanged -= CountDue;
 
     private async Task LoadAsync()
     {
