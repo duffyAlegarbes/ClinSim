@@ -138,7 +138,8 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        scenario = await Provider.GetScenarioByIdAsync(Id ?? "respiratory-distress");
+        // An unknown id says so, like the simulation page, instead of briefing the student on another patient.
+        scenario = Id == null || ScenarioProvider.IsPlayable(Id) ? await Provider.GetScenarioByIdAsync(Id ?? "respiratory-distress") : null;
         notFound = scenario == null;
     }
 }

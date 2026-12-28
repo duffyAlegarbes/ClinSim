@@ -36,6 +36,18 @@
         </div>
     </section>
 }
+else if (loadFailed)
+{
+    <section class="max-w-2xl mx-auto bg-white border border-studio-border rounded-panel p-8 shadow-soft space-y-4" role="alert" data-case-load-failed>
+        <LucideIcon Name="circle-alert" Size="28" Class="text-slate-500" />
+        <h1 class="text-2xl font-extrabold text-slate-900">This case could not be loaded</h1>
+        <p class="text-sm text-slate-600">Check your internet connection, then try again.</p>
+        <div class="flex flex-wrap gap-3">
+            <button type="button" @onclick="LoadAsync" class="px-5 py-2.5 rounded-full bg-studio-blue text-white text-sm font-bold hover:bg-blue-600" data-load-again>Try again</button>
+            <a href="scenarios" class="px-5 py-2.5 rounded-full border border-studio-border text-sm font-bold text-slate-700 hover:bg-slate-50">Open the case library</a>
+        </div>
+    </section>
+}
 else
 {
 @if (Submission != null)
@@ -81,7 +93,7 @@ else
             }
         </div>
 
-        <button @onclick="EndSimulation" class="shrink-0 inline-flex items-center gap-1.5 bg-studio-blue hover:bg-blue-600 text-white font-semibold text-sm px-5 py-2.5 rounded-full transition shadow-floating">
+        <button @onclick="EndSimulation" disabled="@(!caseReady)" class="disabled:opacity-50 shrink-0 inline-flex items-center gap-1.5 bg-studio-blue hover:bg-blue-600 text-white font-semibold text-sm px-5 py-2.5 rounded-full transition shadow-floating">
             End simulation and debrief <LucideIcon Name="arrow-right" Size="16" />
         </button>
     </header>
@@ -222,6 +234,10 @@ else
     private string ScenarioId => Id ?? ScenarioProvider.ActiveScenarioId;
     private bool playable => !notFound && (Id is null || ScenarioProvider.IsPlayable(Id));
     private bool notFound;
+    private bool loadFailed;
+    private bool disposed;
+    /// <summary>The case and assigned attempt this page has loaded; the router reuses the page when only the address changes.</summary>
+    private (string, string?)? loaded;
     /// <summary>True once the case is loaded into the engine.</summary>
     private bool caseReady;
     /// <summary>Only cases with data/bedside/&lt;id&gt;.json have the bedside scene.</summary>
@@ -242,26 +258,55 @@ else
     /// <summary>Organ word in the title, from stages.json ("organ", else "label").</summary>
     private string OrganTitle => stage == null ? "" : string.IsNullOrWhiteSpace(stage.Organ) ? stage.Label : stage.Organ;
 
-    protected override async Task OnInitializedAsync()
+    protected override Task OnParametersSetAsync()
     {
-        scenario = await Scenarios.GetScenarioByIdAsync(ScenarioId);
+        if (loaded == (ScenarioId, Submission)) return Task.CompletedTask;
+        // On the way to another page the query value empties before this page is gone: that is not a new case.
+        if (loaded != null && !Nav.ToBaseRelativePath(Nav.Uri).StartsWith("simulation", StringComparison.OrdinalIgnoreCase)) return Task.CompletedTask;
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var wanted = (ScenarioId, Submission);
+        loaded = wanted;
+        (caseReady, notFound, loadFailed, scenario) = (false, false, false, null);
+        stageMode = StageMode.Bedside;
+        try
+        {
+            await LoadCoreAsync(() => disposed || loaded != wanted);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException)
+        {
+            Console.WriteLine($"[Simulation] Could not load {wanted.ScenarioId}: {ex.Message}");
+            if (loaded == wanted) loadFailed = true;
+        }
+    }
+
+    /// <param name="left">True once the student left this page or opened another case: then nothing may start.</param>
+    private async Task LoadCoreAsync(Func<bool> left)
+    {
+        var found = await Scenarios.GetScenarioByIdAsync(ScenarioId);
+        if (left()) return;
+        scenario = found;
+        if (scenario == null && !ContentService.IsAuthoredCase(ScenarioId)) { loadFailed = true; return; }
         notFound = scenario == null; // an instructor's case that was taken back
         if (!playable) return;
         if (ScenarioId != ContentService.PreviewId && !ScenarioId.StartsWith(ContentService.AssignedPrefix)) await Storage.SaveSettingAsync(OfflineStorageService.LastCaseKey, ScenarioId);
         hasBedside = BedsideDataService.HasCase(ScenarioId);
         if (!hasBedside) stageMode = StageMode.Body;
 
-        // Keep a case that is already running (coming back from another page); otherwise start this one.
-        if (Sim.Case == null || Sim.Ended || (Submission != null && Sim.SubmissionId != Submission) || !string.Equals(Sim.ScenarioId, ScenarioId, StringComparison.OrdinalIgnoreCase))
+        // Keep a case that is already running (coming back from another page); otherwise start this one. A practice run
+        // never continues an assigned one (it would be handed in), or the other way round.
+        if (Sim.Case == null || Sim.Ended || Sim.SubmissionId != Submission || !string.Equals(Sim.ScenarioId, ScenarioId, StringComparison.OrdinalIgnoreCase))
         {
             var def = await Cases.GetCaseAsync(ScenarioId, scenario?.Patient);
-            if (def != null && scenario != null) 
-            {
-                Sim.LoadCase(def, scenario.Patient.Vitals, scenario.Title);
-                Sim.SubmissionId = Submission;
-            }
+            if (left()) return;
+            if (def == null || scenario == null) { loadFailed = true; return; }
+            Sim.LoadCase(def, scenario.Patient.Vitals, scenario.Title);
+            Sim.SubmissionId = Submission;
         }
-        caseReady = Sim.Case != null;
+        caseReady = true;
 
         stageId = string.IsNullOrWhiteSpace(scenario?.PrimaryOrganSystem) ? "respiratory" : scenario.PrimaryOrganSystem;
         stage = await Stages.GetStageAsync(stageId);
@@ -307,6 +352,7 @@ else
 
     public void Dispose()
     {
+        disposed = true;
         Sim.OnTick -= HandleEngineTick;
         Sim.OnVitalsUpdated -= HandleVitalsUpdated;
         Sim.OnSimEventLogged -= HandleEventLogged;
@@ -315,9 +361,10 @@ else
 
     private void EndSimulation()
     {
+        if (!caseReady || Sim.Ended) return;
         Sim.EndCase();
-        // Feed action log into Learner Model diagnostic engine (§8 acceptance check)
-        LearnerModel.IngestEventLog(Sim.EventLog, scenario?.Title ?? Sim.CaseTitle);
+        // Feed action log into Learner Model diagnostic engine (§8 acceptance check), but not an instructor's preview
+        if (ScenarioId != ContentService.PreviewId) LearnerModel.IngestEventLog(Sim.EventLog, scenario?.Title ?? Sim.CaseTitle);
         Nav.NavigateTo("debrief");
     }
 }
