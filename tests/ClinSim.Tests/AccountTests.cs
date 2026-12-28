@@ -164,6 +164,19 @@ public class AccountTests
         Assert.Contains(shown, (await Assert.ThrowsAsync<BackendException>(() => d.Backend.RpcAsync("other"))).Message);
     }
 
+    [Theory]
+    [InlineData("{\"reflection\":\"ok\",\"charts\":[]}", "[]", "ok")]
+    [InlineData("{\"charts\":null}", "[]", "(This student")]
+    [InlineData("{\"plans\":[{\"relatedTo\":null}]}", "[]", "(This student")]
+    [InlineData("{}", "[{\"id\":null}]", "(This student")]
+    [InlineData("{\"charts\":\"x\"}", "[]", "(This student")]
+    public void One_students_malformed_work_does_not_block_grading(string written, string log, string shown)
+    {
+        var row = ClassWork.ReadRow(JsonDocument.Parse($"{{\"id\":\"s\",\"student\":\"Ana\",\"rubric\":[],\"written\":{written},\"log\":{log}}}").RootElement);
+        Assert.Equal("Ana", row.Student);
+        Assert.StartsWith(shown, row.Written.Reflection);
+    }
+
     [Fact]
     public void Assignment_dates_are_checked_before_they_are_sent()
     {
