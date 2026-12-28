@@ -79,6 +79,8 @@ public static partial class QuizFiles
             // Matching (->), numeric (#) and short-answer (only "=") questions are not choice questions.
             var marks = GiftOption().Matches(answer);
             if (answer.StartsWith('#') || answer.Contains("->") || marks.Count < 2 || marks.All(m => m.Groups[1].Value == "=")) { result.Skipped.Add(Short(raw)); continue; }
+            // With an "=" answer the question has one right option; a weight on another option is part credit, not a second answer.
+            var single = marks.Any(m => m.Groups[1].Value == "=");
             var options = new List<string>();
             var correct = new List<int>();
             var why = new List<string>();
@@ -88,7 +90,7 @@ public static partial class QuizFiles
                 var value = parts[0].Trim();
                 var weight = GiftWeight().Match(value);
                 if (weight.Success) value = value[weight.Length..].Trim();
-                var right = m.Groups[1].Value == "=" || (weight.Success && double.TryParse(weight.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture, out var w) && w > 0);
+                var right = m.Groups[1].Value == "=" || (!single && weight.Success && double.TryParse(weight.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture, out var w) && w > 0);
                 if (right) { correct.Add(options.Count); if (parts.Length > 1) why.Add(Restore(parts[1]).Trim()); }
                 options.Add(Restore(value));
             }
@@ -121,7 +123,8 @@ public static partial class QuizFiles
         foreach (var row in rows.Skip(1).Where(r => r.Any(c => !string.IsNullOrWhiteSpace(c))))
         {
             string Cell(string name) => header.IndexOf(name.ToLowerInvariant()) is >= 0 and var i && i < row.Count ? row[i].Trim() : "";
-            var options = Cell("options").Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToList();
+            var options = Cell("options").Split('|', StringSplitOptions.TrimEntries).ToList();
+            if (options.All(o => o.Length == 0)) options.Clear();
             var answers = Cell("correct").Split('|', ',', ';').Select(a => a.Trim()).Where(a => a.Length > 0).ToList();
             if (options.Count == 0 && answers is [var only] && (only.Equals("true", StringComparison.OrdinalIgnoreCase) || only.Equals("false", StringComparison.OrdinalIgnoreCase)))
             {
@@ -129,7 +132,11 @@ public static partial class QuizFiles
                 answers = new() { only.Equals("true", StringComparison.OrdinalIgnoreCase) ? "1" : "2" };
             }
             var correct = answers.Select(a => int.TryParse(a, out var n) ? n - 1 : a.Length == 1 ? char.ToUpperInvariant(a[0]) - 'A' : -1).ToList();
-            if (Cell("stem").Length == 0 || options.Count < 2 || correct.Count == 0 || correct.Any(c => c < 0 || c >= options.Count)) { result.Skipped.Add(Short(string.Join(", ", row))); continue; }
+            if (Cell("stem").Length == 0 || options.Count < 2 || correct.Count == 0 || correct.Any(c => c < 0 || c >= options.Count || options[c].Length == 0)) { result.Skipped.Add(Short(string.Join(", ", row))); continue; }
+            // Empty options go only now, so the numbers in "correct" still point at the option they were written for.
+            correct = correct.Select(c => options.Take(c).Count(o => o.Length > 0)).ToList();
+            options.RemoveAll(o => o.Length == 0);
+            if (options.Count < 2) { result.Skipped.Add(Short(string.Join(", ", row))); continue; }
             var tf = options is ["True", "False"];
             var item = Item(Cell("stem"), options, correct.Distinct().Order().ToList(), tf ? "truefalse" : correct.Count > 1 ? "multiple" : "single");
             (item.Rationale, item.Reference, item.Competency, item.KeyArea) = (Cell("rationale"), Cell("reference"), Cell("competency"), Cell("keyArea"));
