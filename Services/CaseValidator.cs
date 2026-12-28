@@ -34,7 +34,11 @@ public static class CaseValidator
         foreach (var st in def.States)
         {
             if (string.IsNullOrWhiteSpace(st.Label)) Add("States", $"Name the state \"{st.Id}\".");
-            foreach (var (param, t) in st.Targets) Range("States", param, t.Value, $"target in \"{st.Label}\"");
+            foreach (var (param, t) in st.Targets)
+            {
+                Range("States", param, t.Value, $"target in \"{st.Label}\"");
+                if (t.Rate is <= 0) Add("States", $"The speed of {CaseParams.Spec(param).Label} in \"{st.Label}\" must be more than 0.");
+            }
             if (st.Id != def.InitialState && st.Targets.Count == 0 && st.Flows.Count == 0)
                 Add("States", $"\"{st.Label}\" changes no vital sign. Set where the vitals go in it.", blocks: false);
         }
@@ -78,6 +82,7 @@ public static class CaseValidator
                 if (!CaseParams.Specs.ContainsKey(e.Param)) Add("Actions", $"Choose which vital sign \"{name}\" changes.");
                 else if (e.Target == null && e.Change == null && e.Flow == null) Add("Actions", $"Set how much \"{name}\" changes {CaseParams.Spec(e.Param).Label}.");
                 else if (e.Target is { } target) Range("Actions", e.Param, target, $"effect of \"{name}\"");
+                if (e.Rate is <= 0) Add("Actions", $"The speed of an effect of \"{name}\" must be more than 0."); // 0 never gets there, below 0 runs away from the target
             }
             foreach (var c in a.Choices)
             {

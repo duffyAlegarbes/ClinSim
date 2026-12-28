@@ -82,6 +82,29 @@ public class CaseLoopholeTests : IDisposable
         Assert.Equal((events, states), (_engine.EventLog.Count, _engine.StateHistory.Count));
     }
 
+    [Fact]
+    public void An_effect_that_runs_away_from_its_target_blocks_an_authored_case()
+    {
+        var def = TestCases.Load("respiratory-distress");
+        List<ContentProblem> Speed() => CaseValidator.Check(new AuthoredCase { Scenario = TestCases.Scenario("respiratory-distress"), Case = def }, TestCases.Catalog())
+            .Where(p => p.Message.Contains("speed", StringComparison.OrdinalIgnoreCase)).ToList();
+        Assert.Empty(Speed());
+
+        def.Action("o2-nrb")!.Effects[0].Rate = -1;
+
+        Assert.True(Assert.Single(Speed()).Blocks);
+    }
+
+    [Theory]
+    [InlineData("Jo Ng", "Ms Ng, 30", true)]
+    [InlineData("Jo Ng", "the patient, 30", false)]
+    [InlineData("Maria D. Santos", "D., 30", false)]
+    public void Handoff_finds_a_patient_with_a_short_name(string name, string identify, bool found)
+    {
+        var items = HandoffCheck.Check(new IsbarHandoff { Identify = identify }, new Patient { FullName = name }, new PatientVitals());
+        Assert.Equal(found, items.Single(i => i.Text == "The patient's name").Found);
+    }
+
     /// <summary>Random play, right and wrong answers, starting and stopping, for 15 minutes of case time.</summary>
     [Theory]
     [MemberData(nameof(CaseIds))]
