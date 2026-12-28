@@ -79,7 +79,15 @@ public static class DeckFiles
         return sb.ToString();
     }
 
-    private static string Quote(string v) =>
+    /// <summary>
+    /// Text a spreadsheet would run as a formula gets a leading apostrophe, so a shared deck cannot carry one.
+    /// Import takes it off again.
+    /// </summary>
+    private static string Quote(string v) => QuoteCsv(IsFormula(v) ? "'" + v : v);
+    private static string Unguard(string v) => v.StartsWith('\'') && IsFormula(v) ? v[1..] : v;
+    private static bool IsFormula(string v) => v.TrimStart('\'') is [('=' or '+' or '-' or '@' or '\t' or '\r'), ..];
+
+    private static string QuoteCsv(string v) =>
         v.IndexOfAny(new[] { ',', '"', '\n', '\r' }) >= 0 || v != v.Trim() ? "\"" + v.Replace("\"", "\"\"") + "\"" : v;
 
     /// <summary>Reads a deck file (JSON) or a CSV with a header row. Throws <see cref="FormatException"/> with a reason.</summary>
@@ -93,6 +101,8 @@ public static class DeckFiles
             try { file = JsonSerializer.Deserialize<DeckFile>(content, Json); }
             catch (JsonException ex) { throw new FormatException($"Not a ClinSim deck file: {ex.Message}"); }
             if (file == null || file.Format != DeckFile.FormatName) throw new FormatException("Not a ClinSim deck file (format is not \"clinsim-deck\").");
+            if (file.Cards == null) throw new FormatException("This deck file has no list of cards.");
+            file.Cards.RemoveAll(c => c == null);
             return file;
         }
         return FromCsv(content, Path.GetFileNameWithoutExtension(fileName));
@@ -105,14 +115,14 @@ public static class DeckFiles
         var header = rows[0].Select(h => h.Trim()).ToList();
         int Col(string c) => header.FindIndex(h => string.Equals(h, c, StringComparison.OrdinalIgnoreCase));
         if (Col("front") < 0) throw new FormatException("The CSV needs a header row with at least \"front\" and \"back\" columns.");
-        string Get(List<string> r, string c) => Col(c) is var i and >= 0 && i < r.Count ? r[i] : "";
+        string Get(List<string> r, string c) => Col(c) is var i and >= 0 && i < r.Count ? Unguard(r[i]) : "";
 
         var file = new DeckFile { Name = string.IsNullOrWhiteSpace(name) ? "Imported deck" : name };
         foreach (var r in rows.Skip(1).Where(r => r.Any(v => v.Length > 0)))
         {
             var kind = Get(r, "kind").Trim().ToLowerInvariant();
             if (kind is not (CardKind.Cloze or CardKind.Mcq)) kind = CardKind.Basic;
-            var options = Get(r, "options").Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToList();
+            var options = Get(r, "options").Split('|', StringSplitOptions.TrimEntries).ToList(); // empty ones stay, so "correct" still points at its option
             file.Cards.Add(new DeckFileCard
             {
                 Kind = kind,
@@ -139,6 +149,7 @@ public static class DeckFiles
         var row = new List<string>();
         var field = new StringBuilder();
         var quoted = false;
+        var blank = true; // nothing but spaces in this field yet
         for (var i = 0; i < text.Length; i++)
         {
             var c = text[i];
@@ -148,15 +159,15 @@ public static class DeckFiles
                 else if (c == '"') quoted = false;
                 else field.Append(c);
             }
-            else if (c == '"') quoted = true;
-            else if (c == ',') { row.Add(field.ToString()); field.Clear(); }
+            else if (c == '"' && blank) { quoted = true; blank = false; } // elsewhere it is just a quote mark (5" tube)
+            else if (c == ',') { row.Add(field.ToString()); field.Clear(); blank = true; }
             else if (c is '\n' or '\r')
             {
                 if (c == '\r' && i + 1 < text.Length && text[i + 1] == '\n') i++;
                 row.Add(field.ToString()); field.Clear();
-                rows.Add(row); row = new();
+                rows.Add(row); row = new(); blank = true;
             }
-            else field.Append(c);
+            else { field.Append(c); blank &= char.IsWhiteSpace(c); }
         }
         if (field.Length > 0 || row.Count > 0) { row.Add(field.ToString()); rows.Add(row); }
         return rows;
