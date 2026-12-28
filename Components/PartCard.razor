@@ -58,8 +58,7 @@ else
             <h2 class="text-lg font-extrabold text-slate-900 break-words">@Selection.Label</h2>
         </div>
         <p class="text-xs text-slate-500 leading-relaxed">
-            Study notes for this part are not written yet. Parts marked <span class="font-mono text-emerald-700">notes</span>
-            in the structure list have full notes.
+            @(Loading ? "Loading study notes…" : "Study notes for this part are not written yet.")
         </p>
     </div>
 }
@@ -71,6 +70,9 @@ else
 
     /// <summary>A note given directly (a whole-body part's own note) instead of looked up by id.</summary>
     [Parameter] public AnatomyStructure? Note { get; set; }
+
+    /// <summary>The note is still being looked up.</summary>
+    [Parameter] public bool Loading { get; set; }
 
     private AnatomyStructure? Structure =>
         Note ?? (Selection?.StructureId is { } id ? Structures.FirstOrDefault(s => s.Id == id) : null);

@@ -58,33 +58,78 @@ public class AnatomyCatalogService
         if (file == null) return null;
         var name = PartNote.BaseName(part.Name);
         var note = file.Notes.FirstOrDefault(n => n.Parts.Contains(name)) ?? file.Patterns.Select(p => p.Expand(name)).FirstOrDefault(n => n != null);
-        if (note == null) return null;
-        var side = part.Label.EndsWith(" (left)") ? " (left)" : part.Label.EndsWith(" (right)") ? " (right)" : "";
-        return new AnatomyStructure
+        return note == null ? null : ToStructure(note, file, $"part:{part.System}:{name}", BodyLabels.Pretty(name).Trim('(', ')', ' '), SideOf(part.Label), systemLabel);
+    }
+
+    /// <summary>Notes for parts that exist only in the organ close-ups (the Allen brain, the lungs and heart overview).</summary>
+    public const string CloseUpNotes = "closeups";
+
+    private static readonly Dictionary<string, string> SystemLabels = new()
+    {
+        ["skeletal"] = "Bones", ["muscular"] = "Muscles", ["nervous"] = "Nervous system", ["cardiovascular"] = "Heart and vessels",
+        ["visceral"] = "Organs", ["lymphatic"] = "Lymphatic system", ["joints"] = "Joints and ligaments",
+    };
+
+    private Task<(BodyCatalog? Catalog, AnatomyStageFile? Stages)>? _closeUpData;
+
+    /// <summary>
+    /// The note for a part picked in an organ close-up, found by its label ("Angular gyrus (left)"). Looks in the close-up
+    /// notes, then in the whole-body notes (the Z-Anatomy close-ups use the same part names), then for the organ note the
+    /// part is linked to in the whole body. Null when none is written.
+    /// </summary>
+    public async Task<AnatomyStructure?> GetCloseUpNoteAsync(string stageId, string label)
+    {
+        var side = SideOf(label);
+        var name = label[..^side.Length];
+        if (stageId is "neurological" or "respiratory")
         {
-            Id = $"part:{part.System}:{name}",
-            Name = (note.Title ?? BodyLabels.Pretty(name).Trim('(', ')', ' ')) + side,
+            if (!_partNotes.TryGetValue(CloseUpNotes, out var load)) _partNotes[CloseUpNotes] = load = LoadPartNotesAsync(CloseUpNotes);
+            if (await load is { } file && file.Notes.FirstOrDefault(n => n.Parts.Any(p => BodyLabels.Pretty(p) == name)) is { } note)
+                return ToStructure(note, file, $"part:{CloseUpNotes}:{name}", name, side, stageId == "neurological" ? "Brain" : "Lungs and heart",
+                    stageId == "neurological" ? "NIH 3D mesh" : "Sketchfab model", "Mesh: CC BY 4.0; text: ClinSim");
+        }
+
+        var (catalog, stages) = await (_closeUpData ??= LoadCloseUpDataAsync());
+        var part = catalog?.Structures.FirstOrDefault(s => s.Label == label);
+        if (part == null) return null;
+        if (await GetPartNoteAsync(part, SystemLabels.GetValueOrDefault(part.System, part.System)) is { } own) return own;
+        var organ = stages?.Stages.FirstOrDefault(s => s.Id == "body")?.Structures.FirstOrDefault(s => s.Value.Contains(part.Name)).Key;
+        return organ == null ? null : (await GetStructuresAsync()).FirstOrDefault(s => s.Id == organ);
+    }
+
+    private async Task<(BodyCatalog?, AnatomyStageFile?)> LoadCloseUpDataAsync() =>
+        (await ReadAsync<BodyCatalog>(BodyService.CatalogPath), await ReadAsync<AnatomyStageFile>(AnatomyStageService.StagesPath));
+
+    private static string SideOf(string label) => label.EndsWith(" (left)") ? " (left)" : label.EndsWith(" (right)") ? " (right)" : "";
+
+    private static AnatomyStructure ToStructure(PartNote note, PartNoteFile file, string id, string name, string side, string systemLabel,
+        string provenance = "Z-Anatomy mesh", string license = "Mesh: CC BY-SA 4.0 (Z-Anatomy); text: ClinSim") =>
+        new()
+        {
+            Id = id,
+            Name = (note.Title ?? name) + side,
             FilipinoName = note.Filipino ?? string.Empty,
             System = systemLabel,
-            Provenance = "Z-Anatomy mesh",
-            License = "Mesh: CC BY-SA 4.0 (Z-Anatomy); text: ClinSim",
+            Provenance = provenance,
+            License = license,
             Description = note.Description,
             Function = note.Function,
             ClinicalNotes = note.Clinical,
             ReviewStatus = file.ReviewStatus,
             ReviewNotes = file.ReviewNotes,
         };
-    }
 
-    private async Task<PartNoteFile?> LoadPartNotesAsync(string system)
+    private Task<PartNoteFile?> LoadPartNotesAsync(string system) => ReadAsync<PartNoteFile>(PartNotesPath(system));
+
+    private async Task<T?> ReadAsync<T>(string path) where T : class
     {
         try
         {
-            return await _http.GetFromJsonAsync<PartNoteFile>(PartNotesPath(system));
+            return await _http.GetFromJsonAsync<T>(path);
         }
         catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or NotSupportedException)
         {
-            Console.WriteLine($"Part notes not loaded ({system}): {ex.Message}");
+            Console.WriteLine($"Not loaded ({path}): {ex.Message}");
             return null;
         }
     }

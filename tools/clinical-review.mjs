@@ -250,7 +250,7 @@ const notesDir = path.join(DATA, 'anatomy', 'notes');
 const partNotes = fs.readdirSync(notesDir).filter((f) => f.endsWith('.json')).sort().map((f) => ({ file: f, ...read(path.join(notesDir, f)) }));
 const noteCount = partNotes.reduce((s, f) => s + (f.notes ?? []).length + (f.patterns ?? []).length, 0);
 L.push('## Body part study notes (Learn page)', '');
-L.push(`Shown when a student picks a part of the whole-body model. ${noteCount} notes in ${partNotes.length} files; each file is reviewed as a whole (its \`reviewStatus\`). A note may cover several parts; a pattern covers a numbered series, with $1, $2 filled in from the part name. Filipino names are given only where one is in common use: please check them too. \`node tools/anatomy-notes.mjs\` checks that every part has a note.`, '');
+L.push(`Shown when a student picks a part of the whole-body model or an organ close-up. ${noteCount} notes in ${partNotes.length} files; each file is reviewed as a whole (its \`reviewStatus\`). A note may cover several parts; a pattern covers a numbered series, with $1, $2 filled in from the part name. Filipino names are given only where one is in common use: please check them too. \`node tools/anatomy-notes.mjs\` checks that every part has a note.`, '');
 for (const f of partNotes) {
   L.push(`### ${f.system} (\`wwwroot/data/anatomy/notes/${f.file}\`)`, '');
   L.push(`${f.reviewStatus === 'reviewed' ? 'Reviewed' : 'Draft content'}`, '');

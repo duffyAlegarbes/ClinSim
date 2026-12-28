@@ -55,10 +55,6 @@
                         <span class="w-5 h-5"></span>
                     }
                     <span class="flex-1 truncate @(n.IsModel ? "font-bold text-slate-900" : "")" title="@n.Label">@Highlight(n.Label)</span>
-                    @if (n.Structure != null)
-                    {
-                        <span class="text-caption font-mono text-emerald-700 shrink-0" title="Study notes available">notes</span>
-                    }
                     @if (!n.IsModel && OnToggleVisibility.HasDelegate)
                     {
                         <button type="button" tabindex="-1" @onclick="() => OnToggleVisibility.InvokeAsync(n)" @onclick:stopPropagation="true"
