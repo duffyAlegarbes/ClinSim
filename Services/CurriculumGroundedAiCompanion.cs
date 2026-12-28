@@ -27,7 +27,7 @@ public class CurriculumGroundedAiCompanion : IAiCompanion
         catch (Exception ex)
         {
             Console.WriteLine($"[AiCompanion] Glossary note: {ex.Message}");
-            _glossaryCache = new List<AiGlossaryEntry>();
+            return new List<AiGlossaryEntry>(); // not kept: the next question tries again
         }
 
         return _glossaryCache;
@@ -105,7 +105,7 @@ public class CurriculumGroundedAiCompanion : IAiCompanion
         }
 
         // 5. Tuberculosis Query
-        if (lower.Contains("tb") || lower.Contains("tuberculosis") || lower.Contains("genexpert") || lower.Contains("n95"))
+        if (System.Text.RegularExpressions.Regex.IsMatch(lower, @"\b(p?tb)\b") || lower.Contains("tuberculosis") || lower.Contains("genexpert") || lower.Contains("n95"))
         {
             var entry = glossary.FirstOrDefault(g => g.Term.Contains("Airborne"));
             return new AiResponse
@@ -173,6 +173,8 @@ public class CurriculumGroundedAiCompanion : IAiCompanion
         var lower = prompt.ToLowerInvariant();
         return lower.Contains("my father has") || lower.Contains("my mother is") ||
                lower.Contains("i feel sick") || lower.Contains("can i take") ||
-               lower.Contains("what medicine should i drink") || lower.Contains("my patient in real life");
+               lower.Contains("what medicine should i drink") || lower.Contains("my patient in real life") ||
+               lower.Contains("should i take") || lower.Contains("diagnose me") ||
+               System.Text.RegularExpressions.Regex.IsMatch(lower, @"\bmy (father|dad|papa|mother|mom|mum|mama|parent|son|daughter|child|baby|wife|husband|partner|boyfriend|girlfriend|brother|sister|grandmother|grandfather|lola|lolo|aunt|uncle|cousin|friend|neighbou?r)s?\b");
     }
 }
