@@ -227,20 +227,21 @@
     private async Task SaveCore()
     {
         Recheck();
+        var sent = Snapshot();
         await Backend.RpcAsync("save_content", new
         {
             p_id = Id, p_kind = row!.Kind, p_title = title, p_body = JsonSerializer.SerializeToElement(body, ContentService.Json),
             p_sources = CaseEditor.Lines(sources), p_base = row.Version,
         });
-        await Reload("Saved.");
+        await Reload("Saved.", sent);
     }
 
     /// <summary>Reads the status and version again; the body stays as it is on the page.</summary>
-    private async Task Reload(string message)
+    private async Task Reload(string message, string stored)
     {
         row = await Backend.RpcAsync<ContentRow>("get_content", new { p_id = Id });
-        saved = Snapshot();
-        dirty = false;
+        saved = stored;
+        dirty = Snapshot() != saved; // typed while it was being saved
         info = message;
     }
 
@@ -250,7 +251,7 @@
     {
         if (dirty) await SaveCore();
         await Backend.RpcAsync("submit_for_review", new { p_id = Id, p_version = row!.Version });
-        await Reload("Sent. Another instructor can now review it.");
+        await Reload("Sent. Another instructor can now review it.", saved);
     });
 
     private Task Act(string function, string done) => Run(async () =>
