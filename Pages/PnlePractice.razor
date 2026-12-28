@@ -48,7 +48,7 @@
 
     @if (questions.Count == 0)
     {
-        <p class="text-sm text-slate-500" data-pnle-empty>@(loading ? "Loading questions..." : "No questions are available.")</p>
+        <p class="text-sm text-slate-500" data-pnle-empty>@(loading ? "Loading questions..." : "No questions could be loaded. Check your connection, then press Restart.")</p>
     }
     else if (!testSubmitted)
     {
@@ -183,7 +183,10 @@
     private bool testSubmitted = false;
 
     private System.Timers.Timer? timer;
-    private int secondsElapsed = 0;
+    // Real time, not timer ticks: browsers slow the timers of a hidden tab, which made the test look faster.
+    private readonly System.Diagnostics.Stopwatch watch = new();
+    private int secondsElapsed => (int)watch.Elapsed.TotalSeconds;
+    private bool disposed;
 
     private PnleQuestion CurrentQ => questions[currentQuestionIndex];
 
@@ -197,17 +200,15 @@
         bank = await Pnle.GetBankAsync();
         questions = await Pnle.GetSetAsync(area);
         loading = false;
+        if (disposed) return; // left the page before the questions arrived
 
         timer = new System.Timers.Timer(1000);
         timer.Elapsed += (s, e) =>
         {
-            if (!testSubmitted)
-            {
-                secondsElapsed++;
-                InvokeAsync(StateHasChanged);
-            }
+            if (!testSubmitted) InvokeAsync(StateHasChanged);
         };
         timer.Start();
+        if (questions.Count > 0) watch.Start();
     }
 
     private void SelectOption(string qId, int optIdx)
@@ -228,6 +229,7 @@
     private void SubmitTest()
     {
         testSubmitted = true;
+        watch.Stop();
         timer?.Stop();
     }
 
@@ -241,11 +243,14 @@
 
     private async Task NewSet()
     {
+        bank = await Pnle.GetBankAsync(); // again, when the first load failed
         questions = await Pnle.GetSetAsync(area);
+        if (disposed) return;
         userAnswers.Clear();
         currentQuestionIndex = 0;
         testSubmitted = false;
-        secondsElapsed = 0;
+        watch.Reset();
+        if (questions.Count > 0) watch.Start();
         timer?.Start();
     }
 
@@ -256,6 +261,7 @@
 
     public void Dispose()
     {
+        disposed = true;
         timer?.Stop();
         timer?.Dispose();
     }
