@@ -20,8 +20,8 @@ public class PnleService
     {
         if (_bank != null) return _bank;
         try { _bank = await _http.GetFromJsonAsync<PnleBank>(BankPath, Json); }
-        catch (Exception e) when (e is HttpRequestException or JsonException or NotSupportedException) { _bank = null; }
-        return _bank ??= new PnleBank();
+        catch (Exception e) when (e is HttpRequestException or JsonException or NotSupportedException or TaskCanceledException) { }
+        return _bank ?? new PnleBank(); // a failed load is not kept: the next set tries again
     }
 
     /// <summary>A practice set: up to <paramref name="count"/> questions in random order, from one area (NP1..NP5) or all.</summary>

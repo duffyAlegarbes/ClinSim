@@ -157,7 +157,8 @@
                             @for (int r = 1; r <= 4; r++)
                             {
                                 int rankNum = r;
-                                <button @onclick="() => pt.StudentAssignedRank = rankNum" 
+                                <button @onclick="() => SetRank(pt, rankNum)" data-triage-rank="@($"{pt.Id}-{rankNum}")" 
+                                        aria-label="@($"Rank {rankNum} for {pt.PatientName}")" aria-pressed="@(pt.StudentAssignedRank == rankNum ? "true" : "false")"
                                         class="w-7 h-7 rounded-lg border font-bold text-xs transition @(pt.StudentAssignedRank == rankNum ? "bg-studio-blue text-white border-studio-blue" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100")">
                                     @rankNum
                                 </button>
@@ -168,11 +169,15 @@
             </div>
 
             <div class="pt-2 flex justify-end">
-                <button @onclick="EvaluateTriage" class="px-6 py-2.5 bg-studio-blue text-white font-bold text-xs rounded-full shadow-floating hover:opacity-90 transition font-mono">
+                <button @onclick="EvaluateTriage" data-triage-submit class="px-6 py-2.5 bg-studio-blue text-white font-bold text-xs rounded-full shadow-floating hover:opacity-90 transition font-mono">
                     Submit Triage Evaluation &rarr;
                 </button>
             </div>
 
+            @if (triageMessage != null)
+            {
+                <p class="text-xs font-bold text-slate-800" role="status" data-triage-result>@triageMessage</p>
+            }
             @if (triageSubmitted)
             {
                 <div class="p-4 bg-blue-50/80 border border-blue-200 rounded-2xl text-xs space-y-2">
@@ -292,5 +297,20 @@
     };
 
     private bool triageSubmitted = false;
-    private void EvaluateTriage() => triageSubmitted = true;
+    private string? triageMessage;
+
+    private void SetRank(TriagePatient pt, int rank)
+    {
+        pt.StudentAssignedRank = rank;
+        (triageSubmitted, triageMessage) = (false, null); // the feedback was for the old ranking
+    }
+
+    /// <summary>The answers show only for a full ranking: every patient, each rank once.</summary>
+    private void EvaluateTriage()
+    {
+        triageSubmitted = triagePatients.Select(p => p.StudentAssignedRank ?? 0).Order().SequenceEqual(triagePatients.Select(p => p.CorrectPriorityRank).Order());
+        triageMessage = triageSubmitted
+            ? $"You ranked {triagePatients.Count(p => p.StudentAssignedRank == p.CorrectPriorityRank)} of {triagePatients.Count} patients correctly."
+            : "Give each patient a different rank from 1 to 4 first.";
+    }
 }

@@ -152,6 +152,7 @@ public class SpacedRepetitionService
             case CardKind.Mcq:
                 var options = c.Options.Where(o => !string.IsNullOrWhiteSpace(o)).ToList();
                 if (options.Count < 2) return "Give at least two options.";
+                if (options.Select(o => o.Trim()).Distinct().Count() < options.Count) return "Two options are the same.";
                 if (c.CorrectOption < 0 || c.CorrectOption >= c.Options.Count || string.IsNullOrWhiteSpace(c.Options[c.CorrectOption])) return "Choose the correct option.";
                 if (string.IsNullOrWhiteSpace(c.Back)) return "Write the rationale: why the answer is right.";
                 break;
@@ -293,28 +294,43 @@ public class SpacedRepetitionService
         try { file = DeckFiles.Parse(content, fileName); }
         catch (FormatException ex) { return new ImportResult(false, ex.Message); }
 
-        var deck = CreateDeck(file.Name);
-        int added = 0, skipped = 0;
+        var cards = new List<Flashcard>();
+        var skipped = 0;
         foreach (var n in file.Cards)
         {
             var card = new Flashcard
             {
-                DeckId = deck.Id,
                 Kind = n.Kind is CardKind.Cloze or CardKind.Mcq ? n.Kind : CardKind.Basic,
                 Front = n.Front ?? "",
                 Back = n.Back ?? "",
                 Options = n.Options ?? new(),
                 CorrectOption = n.Correct ?? -1,
-                Tags = n.Tags ?? new(),
+                Tags = n.Tags?.Where(t => t != null).ToList() ?? new(),
                 NpArea = PnleArea.Short(n.NpArea) != null ? n.NpArea : null,
                 CaseId = n.CaseId,
                 Structure = n.Structure,
                 StructureLabel = n.StructureLabel,
                 Category = "Student card",
             };
-            if (Validate(card) != null) { skipped++; continue; }
-            added += SaveCard(card).Count;
+            if (Validate(card) == null) cards.Add(card); else skipped++;
         }
+        if (cards.Count == 0) return new ImportResult(false, skipped == 0 ? "This file has no cards." : $"No card could be imported: {skipped} incomplete.");
+
+        // One save and one screen update for the whole file: with one per card a large deck froze the page.
+        _batch = true;
+        FlashcardDeck deck;
+        var added = 0;
+        try
+        {
+            deck = CreateDeck(file.Name);
+            foreach (var card in cards)
+            {
+                card.DeckId = deck.Id;
+                added += SaveCard(card).Count;
+            }
+        }
+        finally { _batch = false; }
+        Changed();
         var msg = $"Imported \"{deck.Name}\": {added} card{(added == 1 ? "" : "s")}" + (skipped > 0 ? $", {skipped} skipped (incomplete)." : ".");
         return new ImportResult(true, msg, deck, added);
     }
@@ -383,8 +399,10 @@ public class SpacedRepetitionService
         try { state = JsonSerializer.Deserialize<StoredState>(json, DeckFiles.Json); }
         catch (JsonException) { return; }
         if (state == null) return;
+        Repair(state);
         if (replace)
         {
+            _overwrite = true;
             _deck.RemoveAll(c => !IsReadOnly(c));
             _decks.RemoveAll(d => !d.ReadOnly);
             _waiting.Clear();
@@ -413,6 +431,21 @@ public class SpacedRepetitionService
         OnChanged?.Invoke();
     }
 
+    /// <summary>Saved data with missing pieces (edited by hand, or half written) loses those pieces, not the whole library.</summary>
+    private static void Repair(StoredState s)
+    {
+        s.Decks = (s.Decks ?? new()).Where(d => d is { Id: not null, Name: not null }).DistinctBy(d => d.Id).ToList();
+        s.Cards = (s.Cards ?? new()).Where(c => c is { Id: not null, DeckId: not null, Front: not null }).DistinctBy(c => c.Id).ToList();
+        s.Starter = (s.Starter ?? new()).Where(p => p.Value != null).ToDictionary();
+        foreach (var c in s.Cards)
+        {
+            c.Kind ??= CardKind.Basic;
+            c.Back ??= "";
+            c.Options = c.Options?.Where(o => o != null).ToList() ?? new();
+            c.Tags = c.Tags?.Where(t => t != null).ToList() ?? new();
+        }
+    }
+
     /// <summary>
     /// Combines a copy saved on another device with this one (both changed): decks and cards from both are kept, and a
     /// card on both takes the schedule of the later review. A card deleted on one side only comes back.
@@ -423,6 +456,7 @@ public class SpacedRepetitionService
         try { other = JsonSerializer.Deserialize<StoredState>(json, DeckFiles.Json); }
         catch (JsonException) { return; }
         if (other == null) return;
+        Repair(other);
         ImportState(json, replace: false);
         foreach (var theirs in other.Cards)
             if (_deck.FirstOrDefault(c => c.Id == theirs.Id) is { } c)
@@ -447,6 +481,7 @@ public class SpacedRepetitionService
         _deck.RemoveAll(c => !IsReadOnly(c));
         _decks.RemoveAll(d => !d.ReadOnly);
         _waiting.Clear();
+        _overwrite = true;
         foreach (var c in _deck) (c.EaseFactor, c.IntervalDays, c.Repetitions, c.DueDate) = (2.5, 0, 0, DateTime.UtcNow);
         Changed();
         await SavedAsync();
@@ -464,6 +499,7 @@ public class SpacedRepetitionService
         try
         {
             var json = await _js.InvokeAsync<string>("clinsimStorage.getSetting", StorageKey, "");
+            _stored = json;
             if (!string.IsNullOrEmpty(json)) ImportState(json, replace: false);
         }
         catch (Exception)
@@ -473,10 +509,16 @@ public class SpacedRepetitionService
     }
 
     private Task _saves = Task.CompletedTask;
+    private bool _batch;
+    /// <summary>What this tab last read or wrote. Different text in storage means another tab saved since.</summary>
+    private string? _stored;
+    /// <summary>The next save replaces what is stored (a sync or a sign-out decided so) instead of combining with it.</summary>
+    private bool _overwrite;
 
     /// <summary>Saves run one after another, each writing the latest state, so an older snapshot never lands last.</summary>
     private void Changed()
     {
+        if (_batch) return;
         OnChanged?.Invoke();
         _saves = SaveAfter(_saves);
     }
@@ -496,7 +538,13 @@ public class SpacedRepetitionService
         try
         {
             await LoadAsync(); // never overwrite saved decks before they are read (the load merges)
-            await _js.InvokeAsync<bool>("clinsimStorage.saveSetting", StorageKey, ExportState());
+            var now = await _js.InvokeAsync<string>("clinsimStorage.getSetting", StorageKey, "");
+            // Another tab saved: keep its decks and reviews too, instead of writing this tab's older copy over them.
+            if (!_overwrite && !string.IsNullOrEmpty(now) && now != _stored) MergeState(now);
+            _overwrite = false;
+            var state = ExportState();
+            await _js.InvokeAsync<bool>("clinsimStorage.saveSetting", StorageKey, state);
+            _stored = state;
         }
         catch (Exception)
         {

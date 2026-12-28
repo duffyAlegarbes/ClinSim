@@ -135,6 +135,8 @@
     private bool isOnline = true;
     private bool lowBandwidth = false;
     private string? statusMessage;
+    /// <summary>Every attempt keeps its log and notes, so a backup soon passes the 500 KB default.</summary>
+    private const long MaxBackupBytes = 50 * 1024 * 1024;
 
     protected override async Task OnInitializedAsync()
     {
@@ -158,8 +160,9 @@
 
     private async Task ExportRecords()
     {
-        await Storage.ExportBackupAsync();
-        statusMessage = "Clinical backup successfully downloaded as clinsim-backup.json.";
+        statusMessage = await Storage.ExportBackupAsync()
+            ? "Your attempts were downloaded as a backup file. Flashcards are not in it: export each deck from its own page."
+            : "The backup could not be made: this browser's storage is not available.";
     }
 
     private async Task HandleFileImport(InputFileChangeEventArgs e)
@@ -167,7 +170,7 @@
         try
         {
             var file = e.File;
-            using var stream = file.OpenReadStream();
+            using var stream = file.OpenReadStream(MaxBackupBytes);
             using var reader = new StreamReader(stream);
             var content = await reader.ReadToEndAsync();
 

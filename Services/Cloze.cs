@@ -13,7 +13,7 @@ public enum ClozePartKind { Text, Blank, Answer }
 /// </summary>
 public static partial class Cloze
 {
-    [GeneratedRegex(@"\{\{c(\d+)::(.*?)(?:::(.*?))?\}\}", RegexOptions.Singleline)]
+    [GeneratedRegex(@"\{\{c([0-9]{1,4})::(.*?)(?:::(.*?))?\}\}", RegexOptions.Singleline)]
     private static partial Regex Pattern();
 
     /// <summary>The deletion numbers used in the text, in order.</summary>

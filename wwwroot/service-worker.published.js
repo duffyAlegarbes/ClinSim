@@ -92,6 +92,9 @@ async function cacheFirst(cacheName, req, key = req) {
     const hit = await cache.match(key);
     if (hit) return hit;
     const res = await fetch(req);
-    if ((res.ok && (res.type === 'basic' || res.type === 'cors')) || res.type === 'opaque') await cache.put(key, res.clone());
+    if ((res.ok && (res.type === 'basic' || res.type === 'cors')) || res.type === 'opaque') {
+        // No room left on the device: still show the file, only without an offline copy.
+        await cache.put(key, res.clone()).catch(() => {});
+    }
     return res;
 }

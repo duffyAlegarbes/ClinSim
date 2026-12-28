@@ -71,7 +71,13 @@
             </div>
         }
 
-        @if (!deck.ReadOnly)
+        @if (deck.Credit != null)
+        {
+            <p class="text-xs text-slate-600 bg-slate-50 border border-studio-border rounded-card p-4">
+                This deck comes from your instructor. You can study and export it, but not change it.
+            </p>
+        }
+        else if (!deck.ReadOnly)
         {
             <section class="bg-white border border-studio-border rounded-card p-5 shadow-soft space-y-3" aria-labelledby="editor-title">
                 <h2 id="editor-title" class="text-sm font-bold text-slate-900">@(editing == null ? "Add a card" : "Edit card")</h2>
@@ -86,7 +92,6 @@
         {
             <p class="text-xs text-slate-600 bg-slate-50 border border-studio-border rounded-card p-4">
                 The starter deck holds the built-in sample cards. You can study and export it, but not change it.
-                Instructor decks will be separate (Phase 24).
             </p>
         }
 
@@ -211,7 +216,7 @@
         await Download(FileName(deck!.Name, "json"), Decks.ExportJson(Id), "application/json");
 
     private async Task ExportCsvAsync() =>
-        await Download(FileName(deck!.Name, "csv").Replace(".clinsim-deck", ""), Decks.ExportCsv(Id), "text/csv");
+        await Download(FileName(deck!.Name, "csv").Replace(".clinsim-deck", ""), "\uFEFF" + Decks.ExportCsv(Id), "text/csv"); // the mark tells Excel it is UTF-8 (SpO₂, ≤)
 
     private async Task Download(string fileName, string text, string mime)
     {
