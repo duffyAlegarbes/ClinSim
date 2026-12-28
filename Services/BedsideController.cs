@@ -35,10 +35,20 @@ public class BedsideController
         {
             if (_sim.ActiveInterventions.Any(a => a.Id == intervention.Id)) _attached[itemId] = BodyRegion.Face;
         }
+        SyncDevices();
+    }
+
+    /// <summary>
+    /// Match the devices on the patient to the case actions that are running: the actions panel next to the bedside
+    /// starts and stops the same oxygen. Call when the simulation changes.
+    /// </summary>
+    public void SyncDevices()
+    {
         foreach (var a in _sim.Case?.Actions ?? new())
         {
-            if (a.Equipment != null && a.Continuous && _sim.IsActive(a.Id) && _items.TryGetValue(a.Equipment, out var item))
-                _attached[a.Equipment] = item.Targets.FirstOrDefault() ?? BodyRegion.Face;
+            if (a.Equipment == null || !a.Continuous || !_items.TryGetValue(a.Equipment, out var item)) continue;
+            if (!_sim.IsActive(a.Id)) _attached.Remove(a.Equipment);
+            else if (!IsAttached(a.Equipment)) Attach(item, item.Targets.FirstOrDefault() ?? BodyRegion.Face);
         }
     }
 

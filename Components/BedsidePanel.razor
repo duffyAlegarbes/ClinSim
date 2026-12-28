@@ -124,6 +124,8 @@
         controller = new BedsideController(Sim, catalog, caseData);
     }
 
+    protected override void OnParametersSet() => controller?.SyncDevices();
+
     private SkinTone Tone => rules?.SkinTones.FirstOrDefault(t => t.Id == toneId) ?? rules?.SkinTones.FirstOrDefault() ?? new SkinTone();
 
     private PatientPresentation Presentation => PatientPresentation.From(Vitals, rules!, Tone, caseData?.SweatingStates.Contains(Sim.CurrentState?.Id ?? "") == true);

@@ -7,7 +7,7 @@
     <div class="@(Layout == "side" ? "lg:col-span-8 space-y-4" : "space-y-4")">
         <AnatomyViewport @ref="viewport" StageId="@StageId" Physiology="@Physiology" HeightClass="@HeightClass"
                          ShowHotspots="@showHotspots"
-                         OnPartSelected="OnPartPicked" OnPartTreeLoaded="OnTreeLoaded" />
+                         OnPartSelected="OnPartPicked" OnPartTreeLoaded="OnTreeLoaded" OnStateChanged="s => viewerState = s" />
 
         <DissectionTools Viewport="viewport" Selected="selection" StageKey="@StageId"
                          HasHotspots="@hasHotspots" @bind-ShowHotspots="showHotspots"
@@ -27,7 +27,7 @@
             </div>
             <StructureTree Nodes="tree" SelectedId="@selection?.PartId" HiddenIds="hidden"
                            OnSelect="SelectFromTreeAsync" OnToggleVisibility="ToggleVisibilityAsync"
-                           Title="@($"Structures in {StageId}")" EmptyText="Loading structures…" />
+                           Title="@($"Structures in {StageId}")" EmptyText="@(viewerState is "loading" or "contextlost" or "ready" ? "Loading structures…" : "The list appears when the 3D model is shown.")" />
         </div>
     </div>
 </div>
@@ -57,6 +57,7 @@
     private bool showHotspots = true;
     private bool hasHotspots;
     private string? lastStage;
+    private string viewerState = "loading";
 
     protected override async Task OnInitializedAsync()
     {
@@ -108,11 +109,13 @@
 
     private async Task SelectFromTreeAsync(PartNode node)
     {
-        selection = new PartSelection(node.Id, node.Label, node.Structure);
+        var picked = new PartSelection(node.Id, node.Label, node.Structure);
+        selection = picked;
         note = null; // never show the last part's note under this name
         noteLoading = true;
         if (viewport != null) await viewport.SelectPart(node.Id);
-        await LoadNoteAsync(selection);
+        if (selection != picked) return; // reset or another pick meanwhile
+        await LoadNoteAsync(picked);
         await OnSelectionChanged.InvokeAsync(selection);
     }
 

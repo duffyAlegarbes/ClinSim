@@ -39,7 +39,7 @@ public class AnatomyCatalogService
         catch (Exception ex)
         {
             Console.WriteLine($"Error loading anatomy manifest: {ex.Message}");
-            _cachedStructures = new List<AnatomyStructure>();
+            return new List<AnatomyStructure>(); // not kept: the next call tries again
         }
 
         return _cachedStructures;
@@ -53,8 +53,7 @@ public class AnatomyCatalogService
     /// <summary>The note for a part of the whole-body model, or null when none is written. Loads that system's file once.</summary>
     public async Task<AnatomyStructure?> GetPartNoteAsync(BodyStructure part, string systemLabel)
     {
-        if (!_partNotes.TryGetValue(part.System, out var load)) _partNotes[part.System] = load = LoadPartNotesAsync(part.System);
-        var file = await load;
+        var file = await PartNotesAsync(part.System);
         if (file == null) return null;
         var name = PartNote.BaseName(part.Name);
         var note = file.Notes.FirstOrDefault(n => n.Parts.Contains(name)) ?? file.Patterns.Select(p => p.Expand(name)).FirstOrDefault(n => n != null);
@@ -83,13 +82,13 @@ public class AnatomyCatalogService
         var name = label[..^side.Length];
         if (stageId is "neurological" or "respiratory")
         {
-            if (!_partNotes.TryGetValue(CloseUpNotes, out var load)) _partNotes[CloseUpNotes] = load = LoadPartNotesAsync(CloseUpNotes);
-            if (await load is { } file && file.Notes.FirstOrDefault(n => n.Parts.Any(p => BodyLabels.Pretty(p) == name)) is { } note)
+            if (await PartNotesAsync(CloseUpNotes) is { } file && file.Notes.FirstOrDefault(n => n.Parts.Any(p => BodyLabels.Pretty(p) == name)) is { } note)
                 return ToStructure(note, file, $"part:{CloseUpNotes}:{name}", name, side, stageId == "neurological" ? "Brain" : "Lungs and heart",
                     stageId == "neurological" ? "NIH 3D mesh" : "Sketchfab model", "Mesh: CC BY 4.0; text: ClinSim");
         }
 
         var (catalog, stages) = await (_closeUpData ??= LoadCloseUpDataAsync());
+        if (catalog == null || stages == null) _closeUpData = null; // failed download: try again next time
         var part = catalog?.Structures.FirstOrDefault(s => s.Label == label);
         if (part == null) return null;
         if (await GetPartNoteAsync(part, SystemLabels.GetValueOrDefault(part.System, part.System)) is { } own) return own;
@@ -119,7 +118,14 @@ public class AnatomyCatalogService
             ReviewNotes = file.ReviewNotes,
         };
 
-    private Task<PartNoteFile?> LoadPartNotesAsync(string system) => ReadAsync<PartNoteFile>(PartNotesPath(system));
+    /// <summary>A system's notes, downloaded once. A failed download is not kept, so the next pick tries again.</summary>
+    private async Task<PartNoteFile?> PartNotesAsync(string system)
+    {
+        if (!_partNotes.TryGetValue(system, out var load)) _partNotes[system] = load = ReadAsync<PartNoteFile>(PartNotesPath(system));
+        var file = await load;
+        if (file == null) _partNotes.Remove(system);
+        return file;
+    }
 
     private async Task<T?> ReadAsync<T>(string path) where T : class
     {

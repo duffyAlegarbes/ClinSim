@@ -39,7 +39,7 @@ public class BodyService
         catch (Exception ex)
         {
             Console.WriteLine($"[BodyService] Could not load {ConfigPath}: {ex.Message}");
-            _config = new BodyConfig();
+            return new BodyConfig(); // not kept: the next call tries again
         }
         return _config;
     }
@@ -54,7 +54,8 @@ public class BodyService
         catch (Exception ex)
         {
             Console.WriteLine($"[BodyService] Could not load {CatalogPath}: {ex.Message}");
-            _catalog = new List<BodyStructure>();
+            _index = new();
+            return Array.Empty<BodyStructure>(); // not kept: the next call tries again
         }
         _index = _catalog.Select(s => (s, Words(s.Label), s.Label.ToLowerInvariant())).ToList();
         return _catalog;
