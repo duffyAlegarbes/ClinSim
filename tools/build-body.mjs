@@ -4,7 +4,9 @@
 //   wwwroot/models/zanatomy/body/<system>.glb   simplified for whole-body viewing, Draco (BODY_COMPRESS=meshopt for meshopt)
 //   wwwroot/data/anatomy/body-catalog.json      every named structure: name, system, centre
 //
-// Usage (from the repo root or tools/): node tools/build-body.mjs
+// Usage (from the repo root or tools/): node tools/build-body.mjs [system ...]
+// With system ids, only those models are rebuilt and the catalogue is left alone (so systems can be built in parallel).
+// Crease shading (ambient occlusion) is baked into each model, one byte per vertex (lib/occlusion.mjs).
 //
 // The full-resolution system files stay as they are (tools/extract-zanatomy.mjs reads them).
 // Outputs are derivatives under the source licence (CC BY-NC-SA 4.0) and are credited in
@@ -18,6 +20,7 @@ import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { bakeOcclusion } from './lib/occlusion.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(here, '..');
@@ -64,7 +67,8 @@ fs.mkdirSync(OUT, { recursive: true });
 const entries = [];
 const summary = [];
 
-for (const sys of SYSTEMS) {
+const only = process.argv.slice(2);
+for (const sys of SYSTEMS.filter((s) => !only.length || only.includes(s.id))) {
   const doc = await io.read(path.join(SRC, `${sys.id}.glb`));
   const before = triangles(doc);
   doc.getRoot().listExtensionsUsed()
@@ -88,6 +92,7 @@ for (const sys of SYSTEMS) {
     entries.push({ n: name, s: sys.id, c: [0, 1, 2].map((i) => r3((min[i] + max[i]) / 2)) });
   }
 
+  bakeOcclusion(doc);
   await doc.transform(COMPRESS === 'draco' ? draco({ method: 'edgebreaker', quantizePosition: 14 }) : meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
   const after = triangles(doc);
   const file = path.join(OUT, `${sys.id}.glb`);
@@ -96,6 +101,8 @@ for (const sys of SYSTEMS) {
   summary.push({ system: sys.id, before, after, mb });
   console.log(`${sys.id}: ${before.toLocaleString()} -> ${after.toLocaleString()} triangles, ${mb.toFixed(2)} MB, ${seen.size} structures`);
 }
+
+if (only.length) process.exit(0);
 
 entries.sort((a, b) => a.s.localeCompare(b.s) || a.n.localeCompare(b.n));
 const catalog = {

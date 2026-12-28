@@ -2,13 +2,13 @@
   "_comment": "Whole-body viewer (Batch 2, Phase 20). systems: the Z-Anatomy system files simplified by tools/build-body.mjs; role is the system id used in body-catalog.json; sizeMb is the download size (checked by a test); defaultOn systems load with the page. regions: camera framing boxes in model coordinates (metres, Y up, +Z anterior; the body stands from y 0 to 1.71). organs: link a case's primaryOrganSystem to the body. 'structures' are highlighted and define which parts relate to the organ's cases; with 'matchRegion', every part of the organ's systems inside its region also relates (the brain is many gyri). 'focus' overrides the region box for framing. These are display settings, not clinical values.",
   "bounds": { "min": [-0.335, 0.0, -0.131], "max": [0.335, 1.708, 0.137] },
   "systems": [
-    { "id": "skeletal", "label": "Bones", "url": "models/zanatomy/body/skeletal.glb", "sizeMb": 1.23, "defaultOn": true },
-    { "id": "muscular", "label": "Muscles", "url": "models/zanatomy/body/muscular.glb", "sizeMb": 2.13 },
-    { "id": "nervous", "label": "Nervous system", "url": "models/zanatomy/body/nervous.glb", "sizeMb": 1.64 },
-    { "id": "cardiovascular", "label": "Heart and vessels", "url": "models/zanatomy/body/cardiovascular.glb", "sizeMb": 1.65 },
-    { "id": "visceral", "label": "Organs", "url": "models/zanatomy/body/visceral.glb", "sizeMb": 1.02 },
-    { "id": "lymphatic", "label": "Lymphatic system", "url": "models/zanatomy/body/lymphatic.glb", "sizeMb": 0.37 },
-    { "id": "joints", "label": "Joints and ligaments", "url": "models/zanatomy/body/joints.glb", "sizeMb": 0.67 }
+    { "id": "skeletal", "label": "Bones", "url": "models/zanatomy/body/skeletal.glb", "sizeMb": 1.37, "defaultOn": true },
+    { "id": "muscular", "label": "Muscles", "url": "models/zanatomy/body/muscular.glb", "sizeMb": 2.40 },
+    { "id": "nervous", "label": "Nervous system", "url": "models/zanatomy/body/nervous.glb", "sizeMb": 1.82 },
+    { "id": "cardiovascular", "label": "Heart and vessels", "url": "models/zanatomy/body/cardiovascular.glb", "sizeMb": 1.84 },
+    { "id": "visceral", "label": "Organs", "url": "models/zanatomy/body/visceral.glb", "sizeMb": 1.14 },
+    { "id": "lymphatic", "label": "Lymphatic system", "url": "models/zanatomy/body/lymphatic.glb", "sizeMb": 0.39 },
+    { "id": "joints", "label": "Joints and ligaments", "url": "models/zanatomy/body/joints.glb", "sizeMb": 0.74 }
   ],
   "regions": [
     { "id": "whole", "label": "Whole body", "min": [-0.335, 0.0, -0.131], "max": [0.335, 1.708, 0.137] },
