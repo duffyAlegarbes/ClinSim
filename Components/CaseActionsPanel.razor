@@ -80,10 +80,10 @@
     {
         <p class="text-xs text-slate-500">Assess the patient to see findings here.</p>
     }
-    @foreach (var f in Sim.RevealedFindings.Reverse().Take(MaxFindings))
+    @foreach (var (f, number) in Sim.RevealedFindings.Select((f, i) => (f, i)).Reverse().Take(MaxFindings))
     {
         var def = Sim.Case?.Finding(f.FindingId);
-        <article class="rounded-2xl border border-slate-100 bg-slate-50/60 p-3 space-y-1.5" data-finding-id="@f.FindingId" data-finding-kind="@f.Kind">
+        <article @key="number" class="rounded-2xl border border-slate-100 bg-slate-50/60 p-3 space-y-1.5" data-finding-id="@f.FindingId" data-finding-kind="@f.Kind">
             <div class="flex items-center justify-between gap-2">
                 <span class="text-caption font-bold uppercase tracking-wide text-studio-blue">@f.Label</span>
                 <span class="text-caption font-mono text-slate-400">@CaseScorer.Clock(f.Seconds)</span>

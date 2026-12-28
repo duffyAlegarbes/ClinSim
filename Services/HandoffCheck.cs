@@ -21,9 +21,12 @@ public static class HandoffCheck
         var all = string.Join(" \n ", h.All);
         bool Has(string word) => word.Length > 0 && Regex.IsMatch(all, $@"(?<!\w){Regex.Escape(word)}(?!\w)", RegexOptions.IgnoreCase);
         var readings = Readings(now).Count(n => Regex.IsMatch(h.Assessment, $@"(?<![\d.]){Regex.Escape(n)}(?![\d]|\.\d)"));
+        // Initials and particles do not identify a patient, unless the whole name is that short (Ng, Uy).
+        var names = patient.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var longer = names.Where(w => w.Length > 2).ToArray();
         return new HandoffItem[]
         {
-            new("Identify", "The patient's name", patient.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(w => w.Length > 2).Any(Has)),
+            new("Identify", "The patient's name", (longer.Length > 0 ? longer : names).Any(Has)),
             new("Identify", "The patient's age", Has(patient.Age.ToString(CultureInfo.InvariantCulture))),
             new("Identify", "Where the patient is", Has(patient.BedLocation)),
             new("Situation", "What is happening now", Words(h.Situation) >= 3),

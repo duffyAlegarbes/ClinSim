@@ -46,10 +46,9 @@
                             <span class="ml-1 text-caption font-bold @(wrong ? "text-rose-700" : "text-emerald-700")">@(wrong ? "Review" : "Right")</span>
                         }
                     </legend>
-                    @for (var i = 0; i < c.Options.Count; i++)
+                    @foreach (var index in OrderFor(c))
                     {
-                        var index = i;
-                        var o = c.Options[i];
+                        var o = c.Options[index];
                         var chosen = picked == index;
                         <label class="flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer text-sm transition @OptionClass(chosen, o)">
                             <input type="radio" name="@($"{Action.Id}-{c.Id}")" checked="@chosen" disabled="@(Outcome != null)"
@@ -100,6 +99,18 @@
     [Parameter] public EventCallback OnClose { get; set; }
 
     private readonly ChoiceAnswers answers = new();
+
+    // The case files list the right option first, so the options are shown in a random order. data-option and the
+    // answers keep the file's index.
+    private readonly Dictionary<string, int[]> order = new();
+
+    private int[] OrderFor(ActionChoice c)
+    {
+        if (order.TryGetValue(c.Id, out var o) && o.Length == c.Options.Count) return o;
+        o = Enumerable.Range(0, c.Options.Count).ToArray();
+        Random.Shared.Shuffle(o);
+        return order[c.Id] = o;
+    }
 
     private bool AllAnswered => Action.Choices.All(c => answers.ContainsKey(c.Id));
 

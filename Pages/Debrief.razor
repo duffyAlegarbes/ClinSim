@@ -40,7 +40,14 @@ else
         </div>
         <div class="flex gap-2">
             <button type="button" @onclick="Retry" class="px-4 py-2 bg-white border border-studio-border text-slate-700 font-bold text-xs rounded-full hover:bg-slate-50 transition shadow-sm inline-flex items-center gap-1.5" data-retry>
-                <LucideIcon Name="rotate-ccw" Size="14" /> Run the case again
+                @if (Sim.Ended)
+                {
+                    <LucideIcon Name="rotate-ccw" Size="14" /> <text>Run the case again</text>
+                }
+                else
+                {
+                    <LucideIcon Name="arrow-left" Size="14" /> <text>Back to the running case</text>
+                }
             </button>
             <a href="scenarios" class="px-5 py-2 bg-studio-blue text-white font-bold text-xs rounded-full shadow-floating hover:opacity-90 transition">Back to cases</a>
         </div>
@@ -293,7 +300,8 @@ else
 
     private readonly Dictionary<string, Flashcard> cardsFor = new();
 
-    private void Retry() => Nav.NavigateTo($"simulation/{report?.ScenarioId}");
+    // A run that has not ended goes on, including an assigned one; otherwise this starts a new practice run.
+    private void Retry() => Nav.NavigateTo($"simulation/{report?.ScenarioId}" + (!Sim.Ended && Sim.SubmissionId is { } id ? $"?submission={id}" : ""));
 
     private static string RubricLabel(string id) =>
         CaseScorer.Dimensions.FirstOrDefault(d => d.Id == id) is { Label: { } l } && l != null ? $"Lasater: {l}" : "";

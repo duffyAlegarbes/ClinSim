@@ -88,18 +88,19 @@ public class ScenarioProvider
             list = GetFallbackScenarios();
         }
 
-        _cachedScenarios = list;
-        return _cachedScenarios;
+        // Keep only a complete list: after a failed download the missing cases are asked for again next time.
+        if (list.Count == ScenarioFiles.Length) _cachedScenarios = list;
+        return list;
     }
 
-    /// <summary>The case with this id. An unknown id gives the first case, except an instructor's case that was taken back: null.</summary>
+    /// <summary>The case with this id. An unknown id gives the first case, except an instructor's case that was taken back, or a built-in case whose file could not be loaded: null, never another patient.</summary>
     public async Task<Scenario?> GetScenarioByIdAsync(string id)
     {
         if (ContentService.IsAuthoredCase(id))
             return _content == null ? null : (await _content.CasesAsync()).FirstOrDefault(c => c.Scenario.Id == id)?.Scenario;
         var all = await GetBuiltInAsync();
         return all.FirstOrDefault(s => string.Equals(s.Id, id, StringComparison.OrdinalIgnoreCase))
-               ?? all.FirstOrDefault();
+               ?? (IsPlayable(id) ? null : all.FirstOrDefault());
     }
 
     private List<Scenario> GetFallbackScenarios()
