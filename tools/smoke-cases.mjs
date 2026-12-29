@@ -6,6 +6,7 @@
 // correctly through the dialog, auscultation plays a sound (synthesised lungs, CirCor heart), and the
 // debrief shows every objective as met or not with evidence. No console errors.
 // Correct answers are read from the case files, the same data the app uses.
+// CASE_IDS=id,id runs only those cases (a slow computer can take over ten minutes for all of them).
 
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
@@ -19,7 +20,8 @@ const shots = process.argv[3] ?? null;
 const channel = process.env.BROWSER_CHANNEL ?? 'msedge';
 
 const catalog = JSON.parse(fs.readFileSync(path.join(casesDir, 'actions.json'), 'utf8'));
-const ids = fs.readdirSync(casesDir).filter((f) => f.endsWith('.json') && f !== 'actions.json' && f !== 'case.schema.json').map((f) => f.replace(/\.json$/, ''));
+const ids = fs.readdirSync(casesDir).filter((f) => f.endsWith('.json') && f !== 'actions.json' && f !== 'case.schema.json').map((f) => f.replace(/\.json$/, ''))
+  .filter((id) => !process.env.CASE_IDS || process.env.CASE_IDS.split(',').includes(id));
 
 /** The case's actions with catalogue defaults and the shared medication questions, like CaseService.Resolve. */
 function resolve(def) {
@@ -116,6 +118,10 @@ for (const id of ids) {
     if (type === 'lung') {
       // Vesicular, wheeze, crackles and bronchial play the real recording (audio/lung); the rest are synthesised.
       const pattern = await page.getAttribute('[data-sound=lung]', 'data-pattern');
+      // The button says Stop from the click; the caption names the recording once it has loaded.
+      if (['vesicular', 'wheeze', 'crackles', 'bronchial'].includes(pattern)) {
+        await page.waitForFunction(() => document.querySelector('[data-sound=lung] [data-sound-source]')?.textContent.includes(';'), null, { timeout: 15000 }).catch(() => {});
+      }
       const source = await page.getAttribute('[data-sound=lung] [data-sound-source]', 'data-sound-source');
       const caption = (await page.textContent('[data-sound=lung] [data-sound-source]')).trim();
       const recorded = ['vesicular', 'wheeze', 'crackles', 'bronchial'].includes(pattern);
@@ -148,7 +154,7 @@ for (const id of ids) {
     await shot('debrief-respiratory');
   }
 }
-check('heart sound recordings were fetched', heartFetched);
+if (ids.includes('respiratory-distress')) check('heart sound recordings were fetched', heartFetched);
 
 check('no console errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 await browser.close();

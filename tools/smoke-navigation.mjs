@@ -61,7 +61,7 @@ check('home: guide stays dismissed after reload', !(await page.isVisible('[data-
 await page.goto(`${base}/simulation/dengue-warning-signs`, { waitUntil: 'networkidle' });
 await page.waitForSelector('[data-case-actions]', { timeout: 60000 });
 check('dengue case runs with the monitor and its own actions', !!(await page.$('[data-vitals-monitor]')) && !!(await page.$('[data-case-state]')));
-check('dengue case without a bedside scene starts on Body', (await page.getAttribute('[data-stage-mode=body]', 'aria-pressed')) === 'true');
+check('dengue case starts at its bedside scene', (await page.getAttribute('[data-stage-mode=bedside]', 'aria-pressed')) === 'true');
 await page.goto(`${base}/simulation/no-such-case`, { waitUntil: 'networkidle' });
 await page.waitForSelector('h1', { timeout: 60000 });
 check('unknown case shows a notice, not another case', await page.isVisible('[data-not-playable]'));
