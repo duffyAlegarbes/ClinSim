@@ -247,14 +247,15 @@ public class BedsideController
         if (reason == null && CaseActionFor(item.Id) is { } caseAction)
         {
             // Case engine v2: the case action owns the vitals response and the score.
-            foreach (var other in _attached.Where(a => a.Value == BodyRegion.Face && a.Key != item.Id).Select(a => a.Key).ToList())
-                Remove(other);
             var outcome = _sim.Perform(caseAction.Id);
             if (!outcome.Accepted)
             {
                 Feedback = new(BedsideFeedback.Warning, item.Name, outcome.Message);
                 return;
             }
+            // Taken off only once the new device is accepted, so the patient is never without oxygen in between.
+            foreach (var other in _attached.Where(a => a.Value == BodyRegion.Face && a.Key != item.Id).Select(a => a.Key).ToList())
+                Remove(other);
             Attach(item, region);
             Feedback = new(BedsideFeedback.Success, $"{item.Name} on", "Oxygen is flowing. Watch SpO₂, heart rate and work of breathing respond.");
             return;

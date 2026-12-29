@@ -408,6 +408,22 @@ public class PatientPerCaseTests : IDisposable
         Assert.True(bedside.IsAttached("nasal-cannula"));
     }
 
+    [Fact]
+    public void Swapping_oxygen_devices_at_the_bedside_is_not_a_gap_in_oxygen()
+    {
+        var bedside = Start("respiratory-distress");
+        bedside.ApplyTo(BodyRegion.Face, "nasal-cannula");
+        Assert.True(_engine.IsActive("o2-cannula"));
+        var visits = _engine.StateHistory.Count;
+
+        bedside.ApplyTo(BodyRegion.Face, "nrb-mask");
+
+        Assert.Equal(visits, _engine.StateHistory.Count);
+        Assert.Equal(new[] { "o2-nrb" }, _engine.ActiveActionIds);
+        Assert.False(bedside.IsAttached("nasal-cannula"));
+        Assert.True(bedside.IsAttached("nrb-mask"));
+    }
+
     public static IEnumerable<object[]> AllCases() => BedsideDataService.CaseIds.Select(id => new object[] { id });
 
     [Theory]
